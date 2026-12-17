@@ -29,8 +29,8 @@ class VietQRService:
         encoded_name = urllib.parse.quote(account_name)
         amount_int = int(amount)
 
-        # URL hình ảnh VietQR chuẩn Napas247 (compact2 template)
-        qr_url = f"https://img.vietqr.io/image/{bank_id}-{account_no}-compact2.png?amount={amount_int}&addInfo={encoded_memo}&accountName={encoded_name}"
+        # URL hình ảnh VietQR chỉ hiển thị mã QR (qr_only template)
+        qr_url = f"https://img.vietqr.io/image/{bank_id}-{account_no}-qr_only.png?amount={amount_int}&addInfo={encoded_memo}&accountName={encoded_name}"
         
         return {
             "provider": "vietqr",

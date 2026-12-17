@@ -197,38 +197,66 @@ def create_address(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Thêm hoặc cập nhật địa chỉ giao hàng (iam.addresses)"""
-    if address_in.is_default:
+    """Thêm địa chỉ giao hàng mới vào sổ địa chỉ của User (hỗ trợ nhiều địa chỉ)"""
+    existing_count = db.query(Address).filter(Address.user_id == current_user.id).count()
+    should_be_default = bool(address_in.is_default) or existing_count == 0
+
+    if should_be_default:
         db.query(Address).filter(Address.user_id == current_user.id).update({"is_default": False})
 
-    # Tìm xem user đã có địa chỉ nào chưa
-    existing_addr = db.query(Address).filter(Address.user_id == current_user.id).first()
-    if existing_addr:
-        existing_addr.receiver_name = address_in.receiver_name
-        existing_addr.phone = address_in.phone
-        existing_addr.province = address_in.province
-        existing_addr.district = address_in.district
-        existing_addr.ward = address_in.ward
-        existing_addr.detail = address_in.detail
-        existing_addr.is_default = address_in.is_default
-        db.commit()
-        db.refresh(existing_addr)
-        return existing_addr
-    else:
-        new_address = Address(
-            user_id=current_user.id,
-            receiver_name=address_in.receiver_name,
-            phone=address_in.phone,
-            province=address_in.province,
-            district=address_in.district,
-            ward=address_in.ward,
-            detail=address_in.detail,
-            is_default=address_in.is_default
-        )
-        db.add(new_address)
-        db.commit()
-        db.refresh(new_address)
-        return new_address
+    new_address = Address(
+        user_id=current_user.id,
+        receiver_name=address_in.receiver_name,
+        phone=address_in.phone,
+        province=address_in.province,
+        district=address_in.district,
+        ward=address_in.ward,
+        detail=address_in.detail,
+        is_default=should_be_default,
+    )
+    db.add(new_address)
+    db.commit()
+    db.refresh(new_address)
+    return new_address
+
+
+@router.put("/addresses/{address_id}/default", response_model=AddressResponse)
+def set_default_address(
+    address_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Đặt một địa chỉ làm mặc định"""
+    addr = db.query(Address).filter(Address.id == address_id, Address.user_id == current_user.id).first()
+    if not addr:
+        raise HTTPException(status_code=404, detail="Không tìm thấy địa chỉ")
+    db.query(Address).filter(Address.user_id == current_user.id).update({"is_default": False})
+    addr.is_default = True
+    db.commit()
+    db.refresh(addr)
+    return addr
+
+
+@router.delete("/addresses/{address_id}")
+def delete_address(
+    address_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Xóa địa chỉ khỏi sổ địa chỉ"""
+    addr = db.query(Address).filter(Address.id == address_id, Address.user_id == current_user.id).first()
+    if not addr:
+        raise HTTPException(status_code=404, detail="Không tìm thấy địa chỉ")
+    was_default = addr.is_default
+    db.delete(addr)
+    db.commit()
+    if was_default:
+        first_left = db.query(Address).filter(Address.user_id == current_user.id).first()
+        if first_left:
+            first_left.is_default = True
+            db.commit()
+    return {"status": "deleted", "id": address_id}
+
 
 @router.get("/addresses", response_model=list[AddressResponse])
 def list_addresses(
@@ -236,7 +264,12 @@ def list_addresses(
     db: Session = Depends(get_db)
 ):
     """Lấy danh sách địa chỉ giao hàng của User hiện tại"""
-    return db.query(Address).filter(Address.user_id == current_user.id).all()
+    return (
+        db.query(Address)
+        .filter(Address.user_id == current_user.id)
+        .order_by(Address.is_default.desc(), Address.id.desc())
+        .all()
+    )
 
 @router.get("/users", response_model=list[UserResponse])
 def list_users(
@@ -270,29 +303,135 @@ def generate_recovery_key(
     }
 
 
+@router.post("/forgot-password")
+def forgot_password(req: dict, db: Session = Depends(get_db)):
+    """Gửi mã OTP khôi phục mật khẩu qua Gmail hoặc SĐT khi người dùng bấm Quên mật khẩu"""
+    import os
+    import secrets
+    import smtplib
+    from email.message import EmailMessage
+
+    identifier = (req.get("email") or req.get("identifier") or "").strip()
+    channel = (req.get("channel") or "email").strip().lower()
+    if not identifier:
+        raise HTTPException(status_code=400, detail="Vui lòng nhập Email hoặc Số điện thoại")
+
+    user = db.query(User).filter((User.email == identifier) | (User.phone == identifier)).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản tương ứng")
+
+    import time
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    expires_at = int(time.time()) + 180  # Hiệu lực 3 phút
+    user.recovery_code_hash = f"{expires_at}|{hash_password(otp)}"
+    db.commit()
+
+    smtp_user = os.getenv("SMTP_USER", "")
+    smtp_pass = os.getenv("SMTP_PASSWORD", "")
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+
+    if channel == "email" and smtp_user and smtp_pass and user.email:
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = "[Nếp Tre] Mã xác nhận đặt lại mật khẩu"
+            msg["From"] = smtp_user
+            msg["To"] = user.email
+            msg.set_content(
+                f"Xin chào {user.full_name or user.email},\n\n"
+                f"Mã xác nhận đặt lại mật khẩu Nếp Tre của bạn là: {otp}\n\n"
+                f"Nếu bạn không yêu cầu thao tác này, vui lòng bỏ qua email."
+            )
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+            return {
+                "status": "sent",
+                "email": user.email,
+                "message": f"Đã gửi mã xác nhận về Gmail {user.email}. Vui lòng kiểm tra hộp thư!",
+            }
+        except Exception as e:
+            print("SMTP error:", e)
+
+    return {
+        "status": "dev_fallback",
+        "email": user.email,
+        "dev_otp": otp,
+        "message": (
+            f"Hệ thống chưa cấu hình SMTP/SMS thật (cần SMTP_USER & SMTP_PASSWORD trong backend/.env). "
+            f"Mã xác nhận tạm để bạn kiểm thử: {otp}"
+        ),
+    }
+
+
+@router.post("/verify-otp")
+def verify_otp(req: dict, db: Session = Depends(get_db)):
+    """Xác thực mã OTP (hiệu lực 3 phút, dùng 1 lần) trước khi cho nhập mật khẩu mới"""
+    import time
+
+    identifier = (req.get("email") or req.get("identifier") or "").strip()
+    otp_code = (req.get("otp") or "").strip().upper()
+    if not identifier or not otp_code:
+        raise HTTPException(status_code=400, detail="Vui lòng nhập đầy đủ thông tin và mã OTP")
+
+    user = db.query(User).filter((User.email == identifier) | (User.phone == identifier)).first()
+    if not user or not user.recovery_code_hash or "|" not in user.recovery_code_hash:
+        raise HTTPException(status_code=400, detail="Mã OTP không hợp lệ hoặc đã hết hạn")
+
+    exp_str, hashed = user.recovery_code_hash.split("|", 1)
+    if int(time.time()) > int(exp_str):
+        user.recovery_code_hash = None
+        db.commit()
+        raise HTTPException(status_code=400, detail="Mã OTP đã hết hạn (3 phút). Vui lòng gửi lại mã mới.")
+
+    if not verify_password(otp_code, hashed):
+        raise HTTPException(status_code=400, detail="Mã OTP không chính xác")
+
+    # Đánh dấu OTP đã dùng và cấp reset_token ngắn hạn (5 phút)
+    user.recovery_code_hash = None
+    db.commit()
+    reset_token = create_access_token(subject=f"reset:{user.id}", expires_delta=timedelta(minutes=5))
+    return {
+        "status": "verified",
+        "reset_token": reset_token,
+        "message": "Xác nhận OTP thành công! Vui lòng nhập mật khẩu mới.",
+    }
+
+
 @router.post("/reset-password")
 def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
-    """Đặt lại mật khẩu bằng Khóa khôi phục (recovery_key) hoặc Số điện thoại đã đăng ký — giữ nguyên user_id & lịch sử"""
-    user = db.query(User).filter(User.email == req.email).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản với email này")
+    """Đặt lại / Đổi mật khẩu — bắt buộc đã xác thực OTP"""
+    import time
 
+    identifier = (req.email or "").strip()
+    user = db.query(User).filter((User.email == identifier) | (User.phone == identifier)).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản tương ứng")
+
+    token_or_otp = (req.recovery_key or "").strip()
     verified = False
-    if req.recovery_key and user.recovery_code_hash:
-        if verify_password(req.recovery_key.strip().upper(), user.recovery_code_hash):
+
+    # Kiểm tra reset_token (từ bước verify-otp)
+    if token_or_otp:
+        payload = decode_token(token_or_otp)
+        if payload and payload.get("sub") == f"reset:{user.id}":
             verified = True
-    if not verified and req.phone and user.phone:
-        if req.phone.strip() == user.phone.strip():
+
+    # Fallback kiểm tra trực tiếp OTP nếu còn hạn
+    if not verified and user.recovery_code_hash and "|" in user.recovery_code_hash:
+        exp_str, hashed = user.recovery_code_hash.split("|", 1)
+        if int(time.time()) <= int(exp_str) and verify_password(token_or_otp.upper(), hashed):
             verified = True
 
     if not verified:
         raise HTTPException(
             status_code=400,
-            detail="Khóa khôi phục hoặc số điện thoại xác minh không chính xác"
+            detail="Mã OTP hoặc phiên xác thực đã hết hạn. Vui lòng xác nhận lại OTP."
         )
 
     user.password_hash = hash_password(req.new_password)
-    # Thu hồi refresh tokens cũ để bảo mật
+    user.recovery_code_hash = None
     db.query(RefreshToken).filter(RefreshToken.user_id == user.id).update({"revoked": True})
     db.commit()
-    return {"status": "success", "message": "Đặt lại mật khẩu thành công! Toàn bộ lịch sử đơn hàng và địa chỉ của bạn vẫn được giữ nguyên."}
+    return {"status": "success", "message": "Đổi mật khẩu thành công!"}

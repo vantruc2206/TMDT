@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { SlidersHorizontal, Search, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
+import { SlidersHorizontal, Search, RotateCcw, ChevronDown, ChevronUp, MapPin } from 'lucide-react';
 import { Product, Category, api } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
 
@@ -17,6 +17,24 @@ const SORT_OPTIONS = [
   { value: 'name_asc', label: 'Tên: A → Z' },
 ];
 
+const CRAFT_VILLAGES = [
+  'Thái Mỹ - Củ Chi',
+  'Hòa Thành - Tây Ninh',
+  'Bình Dương',
+];
+
+const USAGE_NEEDS = [
+  'Dùng cá nhân',
+  'Set quà tặng',
+  'Quán cà phê - Homestay',
+];
+
+const PRICE_RANGES = [
+  { label: 'Dưới 200.000đ', min: '', max: '200000' },
+  { label: '200.000đ – 500.000đ', min: '200000', max: '500000' },
+  { label: 'Trên 500.000đ', min: '500000', max: '' },
+];
+
 export const CatalogPage: React.FC<CatalogPageProps> = ({
   categories,
   onSelectProduct,
@@ -27,37 +45,38 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [loading, setLoading] = useState(true);
   const [activeCategories, setActiveCategories] = useState<Category[]>(categories);
 
-  // UI state
   const [filtersVisible, setFiltersVisible] = useState(true);
   const [sortBy, setSortBy] = useState('default');
   const [sortOpen, setSortOpen] = useState(false);
 
-  // Collapsible filter sections
   const [catOpen, setCatOpen] = useState(true);
-  const [attrOpen, setAttrOpen] = useState(true);
+  const [villageOpen, setVillageOpen] = useState(true);
+  const [needOpen, setNeedOpen] = useState(true);
   const [priceOpen, setPriceOpen] = useState(true);
 
-  // Filter state
   const [search, setSearch] = useState(initialSearch);
   const [selectedCategory, setSelectedCategory] = useState<number | undefined>(undefined);
-  const [selectedAttrs, setSelectedAttrs] = useState<Record<string, string[]>>({});
+  const [selectedVillages, setSelectedVillages] = useState<string[]>([]);
+  const [selectedNeeds, setSelectedNeeds] = useState<string[]>([]);
   const [minPrice, setMinPrice] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<string>('');
 
   useEffect(() => {
-    api.getCategories().then(cats => {
+    api.getCategories().then((cats) => {
       if (cats && cats.length > 0) setActiveCategories(cats);
     }).catch(console.error);
   }, [categories]);
 
-  const fetchFilteredProducts = async () => {
+  const fetchFilteredProducts = async (overrideMin?: string, overrideMax?: string) => {
     setLoading(true);
+    const minVal = overrideMin !== undefined ? overrideMin : minPrice;
+    const maxVal = overrideMax !== undefined ? overrideMax : maxPrice;
     try {
       const data = await api.getProducts({
         category_id: selectedCategory,
         search: search || undefined,
-        min_price: minPrice ? Number(minPrice) : undefined,
-        max_price: maxPrice ? Number(maxPrice) : undefined,
+        min_price: minVal ? Number(minVal) : undefined,
+        max_price: maxVal ? Number(maxVal) : undefined,
       });
       setProducts(data || []);
     } catch (err) {
@@ -96,61 +115,45 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const handleResetFilters = () => {
     setSearch('');
     setSelectedCategory(undefined);
-    setSelectedAttrs({});
+    setSelectedVillages([]);
+    setSelectedNeeds([]);
     setMinPrice('');
     setMaxPrice('');
-    api.getProducts().then(setProducts);
+    fetchFilteredProducts('', '');
   };
 
-  const toggleAttributeFilter = (code: string, value: string) => {
-    setSelectedAttrs((prev) => {
-      const current = prev[code] || [];
-      const exists = current.includes(value);
-      const next = exists ? current.filter((v) => v !== value) : [...current, value];
-      if (next.length === 0) {
-        const copy = { ...prev };
-        delete copy[code];
-        return copy;
-      }
-      return { ...prev, [code]: next };
-    });
+  const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
+    setList(list.includes(val) ? list.filter((item) => item !== val) : [...list, val]);
   };
 
-  const filteredByAttrs = products.filter((p) => {
-    const activeEntries = Object.entries(selectedAttrs).filter(([, vals]) => vals.length > 0);
-    if (activeEntries.length === 0) return true;
-    return activeEntries.every(([code, expectedVals]) => {
-      const codeLower = code.toLowerCase();
-      return (p.variants || []).some((v) => {
-        if (!v.attributes) return false;
-        return Object.entries(v.attributes).some(([k, val]) => {
-          if (k.toLowerCase() !== codeLower || val === undefined || val === null) return false;
-          const tokens = String(val).split(/[,;/]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
-          return expectedVals.some((ev) => tokens.includes(ev.toLowerCase()));
-        });
+  const filteredProducts = products.filter((p) => {
+    const attrsText = (p.variants || [])
+      .map((v) => JSON.stringify(v.attributes || {}))
+      .join(' ')
+      .toLowerCase();
+    const fullText = `${p.name} ${p.description || ''} ${p.category?.name || ''} ${attrsText}`.toLowerCase();
+
+    if (selectedVillages.length > 0) {
+      const matchVillage = selectedVillages.some((v) => {
+        const key = v.split('-')[0].trim().toLowerCase();
+        return fullText.includes(key);
       });
-    });
+      if (!matchVillage) return false;
+    }
+
+    if (selectedNeeds.length > 0) {
+      const matchNeed = selectedNeeds.some((n) => {
+        if (n === 'Set quà tặng') return fullText.includes('quà') || fullText.includes('set');
+        if (n === 'Quán cà phê - Homestay') return fullText.includes('decor') || fullText.includes('đèn') || fullText.includes('cà phê') || fullText.includes('homestay');
+        return true; // Dùng cá nhân phù hợp hầu hết sản phẩm
+      });
+      if (!matchNeed) return false;
+    }
+
+    return true;
   });
 
-  const getDynamicAttributeOptions = (attrCode: string): string[] => {
-    const extracted = new Set<string>();
-    const codeLower = attrCode.toLowerCase();
-    products.forEach((p) => {
-      p.variants?.forEach((v) => {
-        if (v.attributes) {
-          Object.entries(v.attributes).forEach(([k, val]) => {
-            if (k.toLowerCase() === codeLower && val !== undefined && val !== null) {
-              const rawVal = String(val);
-              rawVal.split(/[,;/]+/).map((s) => s.trim()).filter(Boolean).forEach((vItem) => extracted.add(vItem));
-            }
-          });
-        }
-      });
-    });
-    return Array.from(extracted).filter(Boolean);
-  };
-
-  const sortedProducts = [...filteredByAttrs].sort((a, b) => {
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
     if (sortBy === 'price_asc') return (a.base_price || 0) - (b.base_price || 0);
     if (sortBy === 'price_desc') return (b.base_price || 0) - (a.base_price || 0);
     if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '');
@@ -158,284 +161,292 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   });
 
   const selectedCatObj = activeCategories.find((c) => c.id === selectedCategory);
-  const catAttrs = selectedCatObj?.category_attributes || [];
-
-  const pageTitle = selectedCatObj ? selectedCatObj.name : 'Tất cả sản phẩm';
+  const currentSortLabel = SORT_OPTIONS.find((s) => s.value === sortBy)?.label || 'Nổi bật nhất';
+  const activeFilterCount =
+    (selectedCategory ? 1 : 0) +
+    selectedVillages.length +
+    selectedNeeds.length +
+    (minPrice || maxPrice ? 1 : 0);
 
   return (
-    <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      {/* Full-width Hero Banner */}
-      <div className="relative w-full overflow-hidden" style={{ height: 320 }}>
-        <img
-          src="/images/catalog_hero_banner.png"
-          alt="Catalog Hero"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent" />
-      </div>
-
-      {/* Nike-style Toolbar: Title + Count | Sort + Hide Filters */}
-      <div className="flex items-center justify-between py-4 border-b border-[#e5e5e5]">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-xl font-black text-[#111111]">{pageTitle}</h1>
-          <span className="text-sm text-[#707072]">({sortedProducts.length})</span>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {/* Sort dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setSortOpen(!sortOpen)}
-              className="flex items-center gap-1.5 text-sm font-bold text-[#111111] hover:text-[#707072] transition-colors cursor-pointer"
-            >
-              Sắp xếp {sortOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </button>
-            {sortOpen && (
-              <div className="absolute right-0 top-8 bg-white border border-[#e5e5e5] rounded-xl shadow-xl z-50 min-w-[180px] overflow-hidden">
-                {SORT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => { setSortBy(opt.value); setSortOpen(false); }}
-                    className={`w-full text-left px-4 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                      sortBy === opt.value ? 'bg-[#111111] text-white font-bold' : 'text-[#111111] hover:bg-[#f5f5f5]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            )}
+    <div className="min-h-screen bg-[#FAF8F5] text-[#2B2B2B]">
+      {/* Top Toolbar */}
+      <div className="sticky top-[106px] z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E6DFD3]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-baseline gap-2.5 min-w-0">
+            <h1 className="font-serif-heading text-lg sm:text-xl font-semibold text-[#2B2B2B] truncate">
+              {selectedCatObj ? selectedCatObj.name : search ? `Tìm kiếm: "${search}"` : 'Bộ sưu tập Nếp Tre'}
+            </h1>
+            <span className="text-xs font-medium text-[#5C5852] shrink-0">
+              ({sortedProducts.length} sản phẩm)
+            </span>
           </div>
 
-          {/* Hide/Show Filters */}
-          <button
-            onClick={() => setFiltersVisible(!filtersVisible)}
-            className="flex items-center gap-2 text-sm font-bold text-[#111111] hover:text-[#707072] transition-colors cursor-pointer"
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            {filtersVisible ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
-          </button>
+          <div className="flex items-center gap-4 shrink-0">
+            <button
+              onClick={() => setFiltersVisible(!filtersVisible)}
+              className="flex items-center gap-1.5 text-xs font-semibold text-[#2D5A27] hover:text-[#23471E] cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span className="hidden sm:inline">
+                {filtersVisible ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+                {activeFilterCount > 0 && ` (${activeFilterCount})`}
+              </span>
+            </button>
+
+            <div className="relative">
+              <button
+                onClick={() => setSortOpen(!sortOpen)}
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#2B2B2B] hover:text-[#2D5A27] cursor-pointer"
+              >
+                <span className="hidden sm:inline text-[#5C5852] font-normal">Sắp xếp:</span>
+                <span>{currentSortLabel}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {sortOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setSortOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-48 bg-white border border-[#E6DFD3] rounded-2xl shadow-xl py-1.5 z-20">
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setSortOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2 text-xs transition-colors cursor-pointer ${
+                          sortBy === opt.value
+                            ? 'font-bold text-[#2D5A27] bg-[#FAF8F5]'
+                            : 'text-[#5C5852] hover:bg-[#FAF8F5]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Main Content: optional sidebar + product grid */}
-      <div className={`flex gap-8 py-6 items-start`}>
-
-        {/* Left Sidebar — collapsible like Nike */}
-        {filtersVisible && (
-          <aside className="w-60 shrink-0 sticky top-24 max-h-[calc(100vh-120px)] overflow-y-auto no-scrollbar space-y-0">
-
-            {/* Search */}
-            <div className="pb-5 border-b border-[#e5e5e5]">
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
+        <div className="flex flex-col lg:flex-row gap-8 items-start">
+          {/* Sidebar Bộ lọc thông minh */}
+          {filtersVisible && (
+            <aside className="w-full lg:w-[260px] shrink-0 bg-white border border-[#E6DFD3] rounded-2xl p-5 space-y-5">
+              {/* Search */}
               <form onSubmit={handleSearchSubmit} className="relative">
                 <input
                   type="text"
-                  placeholder="Tìm sản phẩm..."
+                  placeholder="Tìm theo tên hoặc chất liệu..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full bg-[#f5f5f5] text-sm text-[#111111] pl-9 pr-3 py-2.5 rounded-lg border border-transparent focus:border-[#111111] focus:bg-white outline-none"
+                  className="w-full bg-[#FAF8F5] text-xs text-[#2B2B2B] placeholder-[#8C847B] pl-3.5 pr-9 py-2.5 rounded-xl border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden"
                 />
-                <Search className="w-4 h-4 text-[#707072] absolute left-3 top-1/2 -translate-y-1/2" />
-              </form>
-            </div>
-
-            {/* Category Filter */}
-            <div className="border-b border-[#e5e5e5]">
-              <button
-                onClick={() => setCatOpen(!catOpen)}
-                className="w-full flex items-center justify-between py-4 text-sm font-bold text-[#111111] cursor-pointer hover:text-[#707072] transition-colors"
-              >
-                Danh mục
-                {catOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {catOpen && (
-                <div className="pb-4 space-y-1">
-                  <button
-                    onClick={() => setSelectedCategory(undefined)}
-                    className={`block w-full text-left text-sm py-1.5 transition-colors cursor-pointer ${
-                      selectedCategory === undefined ? 'font-black text-[#111111]' : 'text-[#707072] hover:text-[#111111]'
-                    }`}
-                  >
-                    Tất cả ({activeCategories.length})
-                  </button>
-                  {activeCategories
-                    .filter((c) => !c.parent_id)
-                    .map((parent) => {
-                      const children = activeCategories.filter((ch) => ch.parent_id === parent.id);
-                      return (
-                        <div key={parent.id} className="space-y-0.5">
-                          <button
-                            onClick={() => {
-                              setSelectedCategory(parent.id);
-                              setSelectedAttrs({});
-                            }}
-                            className={`block w-full text-left text-sm py-1.5 transition-colors cursor-pointer ${
-                              selectedCategory === parent.id ? 'font-black text-[#111111]' : 'font-semibold text-[#111111] hover:text-[#0072bc]'
-                            }`}
-                          >
-                            {parent.name}
-                          </button>
-                          {children.map((child) => (
-                            <button
-                              key={child.id}
-                              onClick={() => {
-                                setSelectedCategory(child.id);
-                                setSelectedAttrs({});
-                              }}
-                              className={`block w-full text-left text-xs pl-4 py-1 transition-colors cursor-pointer ${
-                                selectedCategory === child.id ? 'font-black text-[#0072bc]' : 'text-[#707072] hover:text-[#111111]'
-                              }`}
-                            >
-                              ↳ {child.name}
-                            </button>
-                          ))}
-                        </div>
-                      );
-                    })}
-                </div>
-              )}
-            </div>
-
-            {/* Dynamic Attribute Filters */}
-            {catAttrs.length > 0 && (
-              <div className="border-b border-[#e5e5e5]">
-                <button
-                  onClick={() => setAttrOpen(!attrOpen)}
-                  className="w-full flex items-center justify-between py-4 text-sm font-bold text-[#111111] cursor-pointer hover:text-[#707072] transition-colors"
-                >
-                  Thuộc tính
-                  {attrOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                <button type="submit" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5C5852] hover:text-[#2D5A27] cursor-pointer">
+                  <Search className="w-4 h-4" />
                 </button>
-                {attrOpen && (
-                  <div className="pb-4 space-y-4">
-                    {catAttrs.map((ca) => {
-                      const attrCode = ca.attribute?.code || '';
-                      const attrName = ca.attribute?.name || `Thuộc tính #${ca.attribute_id}`;
-                      const options = getDynamicAttributeOptions(attrCode);
-                      const selectedList = selectedAttrs[attrCode] || [];
-                      return (
-                        <div key={ca.attribute_id} className="space-y-2">
-                          <p className="text-xs font-bold text-[#111111] uppercase tracking-wider">{attrName}</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            <button
-                              onClick={() => {
-                                setSelectedAttrs((prev) => {
-                                  const copy = { ...prev };
-                                  delete copy[attrCode];
-                                  return copy;
-                                });
-                              }}
-                              className={`text-xs px-3 py-1 rounded-full border cursor-pointer transition-all ${
-                                selectedList.length === 0 ? 'border-[#111111] bg-[#111111] text-white font-bold' : 'border-[#e5e5e5] text-[#707072] hover:border-[#111111] hover:text-[#111111]'
-                              }`}
-                            >
-                              Tất cả
-                            </button>
-                            {options.map((opt) => {
-                              const isSelected = selectedList.includes(opt);
-                              return (
-                                <button
-                                  key={opt}
-                                  onClick={() => toggleAttributeFilter(attrCode, opt)}
-                                  className={`text-xs px-3 py-1 rounded-full border cursor-pointer transition-all ${
-                                    isSelected
-                                      ? 'border-[#111111] bg-[#111111] text-white font-bold'
-                                      : 'border-[#e5e5e5] text-[#707072] hover:border-[#111111] hover:text-[#111111]'
-                                  }`}
-                                >
-                                  {opt}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
+              </form>
+
+              {activeFilterCount > 0 && (
+                <button
+                  onClick={handleResetFilters}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-full border border-[#8C6239]/40 text-xs font-semibold text-[#8C6239] hover:bg-[#F3EFE8] transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Xóa bộ lọc ({activeFilterCount})
+                </button>
+              )}
+
+              {/* 1. Nhóm công năng */}
+              <div className="border-t border-[#E6DFD3] pt-4">
+                <button
+                  onClick={() => setCatOpen(!catOpen)}
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                >
+                  <span>Nhóm công năng</span>
+                  {catOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                </button>
+                {catOpen && (
+                  <div className="space-y-1.5 text-xs">
+                    <button
+                      onClick={() => setSelectedCategory(undefined)}
+                      className={`block w-full text-left py-1 transition-colors cursor-pointer ${
+                        selectedCategory === undefined ? 'font-bold text-[#2D5A27]' : 'text-[#5C5852] hover:text-[#2D5A27]'
+                      }`}
+                    >
+                      Tất cả sản phẩm
+                    </button>
+                    {activeCategories.map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setSelectedCategory(selectedCategory === cat.id ? undefined : cat.id)}
+                        className={`block w-full text-left py-1 transition-colors cursor-pointer ${
+                          selectedCategory === cat.id ? 'font-bold text-[#2D5A27]' : 'text-[#5C5852] hover:text-[#2D5A27]'
+                        }`}
+                      >
+                        {cat.name}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
-            )}
 
-            {/* Price Range */}
-            <div className="border-b border-[#e5e5e5]">
-              <button
-                onClick={() => setPriceOpen(!priceOpen)}
-                className="w-full flex items-center justify-between py-4 text-sm font-bold text-[#111111] cursor-pointer hover:text-[#707072] transition-colors"
-              >
-                Khoảng Giá
-                {priceOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </button>
-              {priceOpen && (
-                <div className="pb-4 space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      placeholder="Từ"
-                      value={minPrice}
-                      onChange={(e) => setMinPrice(e.target.value)}
-                      className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2 rounded-lg border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Đến"
-                      value={maxPrice}
-                      onChange={(e) => setMaxPrice(e.target.value)}
-                      className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2 rounded-lg border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                    />
+              {/* 2. Làng nghề xuất xứ */}
+              <div className="border-t border-[#E6DFD3] pt-4">
+                <button
+                  onClick={() => setVillageOpen(!villageOpen)}
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                >
+                  <span>Làng nghề xuất xứ</span>
+                  {villageOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                </button>
+                {villageOpen && (
+                  <div className="space-y-2">
+                    {CRAFT_VILLAGES.map((v) => (
+                      <label key={v} className="flex items-center gap-2 text-xs text-[#5C5852] cursor-pointer hover:text-[#2B2B2B]">
+                        <input
+                          type="checkbox"
+                          checked={selectedVillages.includes(v)}
+                          onChange={() => toggleItem(selectedVillages, setSelectedVillages, v)}
+                          className="rounded accent-[#2D5A27]"
+                        />
+                        <MapPin className="w-3 h-3 text-[#8C6239]" />
+                        <span>{v}</span>
+                      </label>
+                    ))}
                   </div>
-                  <button
-                    onClick={fetchFilteredProducts}
-                    className="w-full bg-[#111111] hover:bg-[#333] text-white text-xs font-bold py-2.5 rounded-lg transition-all cursor-pointer"
-                  >
-                    Áp dụng
-                  </button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
 
-            {/* Reset */}
-            {(selectedCategory !== undefined || Object.keys(selectedAttrs).length > 0 || minPrice || maxPrice || search) && (
-              <button
-                onClick={handleResetFilters}
-                className="w-full flex items-center justify-center gap-2 text-xs font-bold text-[#707072] hover:text-[#111111] pt-4 cursor-pointer transition-colors"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Xóa tất cả bộ lọc
-              </button>
-            )}
-          </aside>
-        )}
+              {/* 3. Nhu cầu sử dụng */}
+              <div className="border-t border-[#E6DFD3] pt-4">
+                <button
+                  onClick={() => setNeedOpen(!needOpen)}
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                >
+                  <span>Nhu cầu</span>
+                  {needOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                </button>
+                {needOpen && (
+                  <div className="space-y-2">
+                    {USAGE_NEEDS.map((n) => (
+                      <label key={n} className="flex items-center gap-2 text-xs text-[#5C5852] cursor-pointer hover:text-[#2B2B2B]">
+                        <input
+                          type="checkbox"
+                          checked={selectedNeeds.includes(n)}
+                          onChange={() => toggleItem(selectedNeeds, setSelectedNeeds, n)}
+                          className="rounded accent-[#2D5A27]"
+                        />
+                        <span>{n}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-        {/* Product Grid */}
-        <main className="flex-1 min-w-0">
-          {loading ? (
-            <div className={`grid gap-4 ${filtersVisible ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="bg-[#f5f5f5] rounded-xl h-80 animate-pulse" />
-              ))}
-            </div>
-          ) : sortedProducts.length === 0 ? (
-            <div className="py-24 text-center space-y-4">
-              <p className="text-[#707072] text-sm">Không tìm thấy sản phẩm nào phù hợp.</p>
-              <button onClick={handleResetFilters} className="text-xs font-bold underline text-[#111111] cursor-pointer">
-                Xóa tất cả bộ lọc
-              </button>
-            </div>
-          ) : (
-            <div className={`grid gap-4 ${filtersVisible ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
-              {sortedProducts.map((prod, index) => (
-                <ProductCard
-                  key={prod.id}
-                  product={prod}
-                  rank={index + 1}
-                  onSelect={onSelectProduct}
-                  onQuickAddToCart={onQuickAddToCart}
-                />
-              ))}
-            </div>
+              {/* 4. Khoảng giá */}
+              <div className="border-t border-[#E6DFD3] pt-4">
+                <button
+                  onClick={() => setPriceOpen(!priceOpen)}
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                >
+                  <span>Khoảng giá</span>
+                  {priceOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                </button>
+                {priceOpen && (
+                  <div className="space-y-2">
+                    {PRICE_RANGES.map((r) => (
+                      <button
+                        key={r.label}
+                        onClick={() => {
+                          setMinPrice(r.min);
+                          setMaxPrice(r.max);
+                          fetchFilteredProducts(r.min, r.max);
+                        }}
+                        className={`block w-full text-left text-xs py-1 cursor-pointer transition-colors ${
+                          minPrice === r.min && maxPrice === r.max
+                            ? 'font-bold text-[#2D5A27]'
+                            : 'text-[#5C5852] hover:text-[#2D5A27]'
+                        }`}
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <input
+                        type="number"
+                        placeholder="Từ"
+                        value={minPrice}
+                        onChange={(e) => setMinPrice(e.target.value)}
+                        className="w-1/2 px-2.5 py-1.5 bg-[#FAF8F5] border border-[#E6DFD3] rounded-lg text-xs"
+                      />
+                      <span className="text-[#8C847B]">-</span>
+                      <input
+                        type="number"
+                        placeholder="Đến"
+                        value={maxPrice}
+                        onChange={(e) => setMaxPrice(e.target.value)}
+                        className="w-1/2 px-2.5 py-1.5 bg-[#FAF8F5] border border-[#E6DFD3] rounded-lg text-xs"
+                      />
+                    </div>
+                    <button
+                      onClick={() => fetchFilteredProducts()}
+                      className="w-full py-2 rounded-full bg-[#2D5A27] text-white text-xs font-semibold hover:bg-[#23471E] transition-colors cursor-pointer"
+                    >
+                      Áp dụng khoảng giá
+                    </button>
+                  </div>
+                )}
+              </div>
+            </aside>
           )}
-        </main>
+
+          {/* Product Grid */}
+          <main className="flex-1 min-w-0">
+            {loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <div key={i} className="bg-white rounded-2xl border border-[#E6DFD3] p-4 animate-pulse space-y-3">
+                    <div className="aspect-square bg-[#F3EFE8] rounded-xl" />
+                    <div className="h-4 bg-[#F3EFE8] rounded w-3/4" />
+                    <div className="h-4 bg-[#F3EFE8] rounded w-1/3" />
+                  </div>
+                ))}
+              </div>
+            ) : sortedProducts.length === 0 ? (
+              <div className="bg-white border border-dashed border-[#C89D54]/60 rounded-2xl p-12 text-center space-y-3">
+                <p className="font-serif-heading text-lg font-semibold text-[#2B2B2B]">
+                  Không tìm thấy sản phẩm phù hợp
+                </p>
+                <p className="text-xs text-[#5C5852]">
+                  Thử thay đổi bộ lọc hoặc quay lại tất cả sản phẩm Nếp Tre.
+                </p>
+                <button
+                  onClick={handleResetFilters}
+                  className="px-5 py-2.5 rounded-full bg-[#2D5A27] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Xem tất cả sản phẩm
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {sortedProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onSelect={onSelectProduct}
+                    onQuickAddToCart={onQuickAddToCart}
+                  />
+                ))}
+              </div>
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );

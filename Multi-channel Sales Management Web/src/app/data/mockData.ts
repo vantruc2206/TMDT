@@ -1,11 +1,7 @@
 // Multi-channel Sales Management Web - Real Data configuration
 // Hardcoded mock data has been removed. All data is fetched directly from FastAPI backend DB endpoints (/api/v1).
 
-export const mockUsers: any[] = [
-  { id: 1, email: "admin@hethong.vn", password: "123", name: "Quản trị viên", role: "admin", avatar: "QT" },
-  { id: 2, email: "sales@hethong.vn", password: "123", name: "Nhân viên CSKH", role: "sales", avatar: "CS" },
-  { id: 3, email: "warehouse@hethong.vn", password: "123", name: "Quản lý kho", role: "warehouse", avatar: "WH" },
-];
+export const mockUsers: any[] = [];
 
 export const channels = [
   { id: "shopee", name: "Shopee", color: "#EE4D2D", bg: "bg-orange-50", border: "border-orange-200", text: "text-orange-600", badge: "bg-orange-100 text-orange-700" },

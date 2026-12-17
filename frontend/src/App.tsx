@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { Home, Grid, ShoppingBag, MessageCircle } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { CatalogPage } from './pages/CatalogPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { PolicyPage, PolicySection } from './pages/PolicyPage';
 import { CartModal } from './components/CartModal';
 import { CheckoutModal } from './components/CheckoutModal';
 import { PaymentSimModal } from './components/PaymentSimModal';
@@ -15,8 +17,21 @@ import { Product, Category, CartItem, Order, Payment, api } from './services/api
 
 export function App() {
   // Navigation View State
-  const [currentView, setCurrentView] = useState<'home' | 'catalog' | 'product_detail'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'catalog' | 'product_detail' | 'policy'>('home');
+  const [returnView, setReturnView] = useState<'home' | 'catalog' | 'product_detail'>('home');
+  const [returnToCheckout, setReturnToCheckout] = useState(false);
+  const [policySection, setPolicySection] = useState<PolicySection>('terms');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  const handleOpenPolicy = (section: PolicySection, fromCheckout = false) => {
+    if (currentView !== 'policy') {
+      setReturnView(currentView);
+    }
+    setReturnToCheckout(fromCheckout);
+    setPolicySection(section);
+    setCurrentView('policy');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Data States
   const [categories, setCategories] = useState<Category[]>([]);
@@ -92,7 +107,7 @@ export function App() {
       const updatedCart = await api.addToCart(sku, quantity, undefined, meta);
       setCartItems(updatedCart.items || []);
       if (openCheckout) {
-        if (!api.getToken()) {
+        if (!currentUser && !api.getToken()) {
           setIsAuthOpen(true);
         } else {
           setIsCheckoutOpen(true);
@@ -174,6 +189,7 @@ export function App() {
         categories={categories}
         onOpenMyOrders={() => setIsMyOrdersOpen(true)}
         onOpenProfile={() => setIsUserProfileOpen(true)}
+        onOpenChat={() => setIsChatOpen(true)}
       />
 
       {/* Main View Container */}
@@ -185,6 +201,8 @@ export function App() {
             onSelectProduct={handleSelectProduct}
             onQuickAddToCart={handleQuickAddToCart}
             onNavigateCatalog={() => setCurrentView('catalog')}
+            onSelectCategory={handleSearchFromNavbar}
+            onOpenChat={() => setIsChatOpen(true)}
           />
         )}
 
@@ -202,12 +220,27 @@ export function App() {
             product={selectedProduct}
             onBack={() => setCurrentView('catalog')}
             onAddToCart={handleAddToCart}
+            onOpenChat={() => setIsChatOpen(true)}
+          />
+        )}
+
+        {currentView === 'policy' && (
+          <PolicyPage
+            initialSection={policySection}
+            backLabel={returnToCheckout ? 'Quay lại trang thanh toán' : 'Quay lại cửa hàng Nếp Tre'}
+            onBack={() => {
+              setCurrentView(returnView);
+              if (returnToCheckout) {
+                setReturnToCheckout(false);
+                setIsCheckoutOpen(true);
+              }
+            }}
           />
         )}
       </main>
 
       {/* Corporate Footer */}
-      <Footer onOpenChat={() => setIsChatOpen(true)} />
+      <Footer onOpenChat={() => setIsChatOpen(true)} onOpenPolicy={handleOpenPolicy} />
 
       {/* Slide-over & Dialog Modals */}
       <CartModal
@@ -218,7 +251,7 @@ export function App() {
         onUpdateQuantity={handleUpdateQuantity}
         onProceedToCheckout={() => {
           setIsCartOpen(false);
-          if (!api.getToken()) {
+          if (!currentUser && !api.getToken()) {
             setIsAuthOpen(true);
           } else {
             setIsCheckoutOpen(true);
@@ -230,7 +263,9 @@ export function App() {
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         items={cartItems}
+        onUpdateQuantity={handleUpdateQuantity}
         onOrderCreated={handleOrderCreated}
+        onOpenPolicy={handleOpenPolicy}
       />
 
       {paymentSimData && (
@@ -298,6 +333,59 @@ export function App() {
         onOpenAuth={() => setIsAuthOpen(true)}
         currentUser={currentUser}
       />
+
+      {/* Mobile Bottom Navigation Bar (Mobile-First) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E6DFD3] px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <button
+          onClick={() => {
+            setCurrentView('home');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+            currentView === 'home' ? 'text-[#2D5A27]' : 'text-[#5C5852]'
+          }`}
+        >
+          <Home className="w-5 h-5" />
+          <span>Trang chủ</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setSearchQuery('');
+            setCurrentView('catalog');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+            currentView === 'catalog' ? 'text-[#2D5A27]' : 'text-[#5C5852]'
+          }`}
+        >
+          <Grid className="w-5 h-5" />
+          <span>Danh mục</span>
+        </button>
+
+        <button
+          onClick={() => setIsCartOpen(true)}
+          className="relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#5C5852] cursor-pointer"
+        >
+          <div className="relative">
+            <ShoppingBag className="w-5 h-5" />
+            {cartItems.length > 0 && (
+              <span className="absolute -top-1.5 -right-2 bg-[#2D5A27] text-white text-[9px] font-bold px-1.5 rounded-full min-w-[16px] text-center">
+                {cartItems.reduce((acc, item) => acc + item.quantity, 0)}
+              </span>
+            )}
+          </div>
+          <span>Giỏ hàng</span>
+        </button>
+
+        <button
+          onClick={() => setIsChatOpen(true)}
+          className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#8C6239] cursor-pointer"
+        >
+          <MessageCircle className="w-5 h-5" />
+          <span>Tư vấn</span>
+        </button>
+      </nav>
     </div>
   );
 }

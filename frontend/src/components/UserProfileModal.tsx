@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { X, User as UserIcon, Mail, Phone, MapPin, Shield, Edit3, Save, Package, CheckCircle2 } from 'lucide-react';
+import { X, User as UserIcon, Mail, Phone, MapPin, Shield, Edit3, Save, Package, CheckCircle2, Lock, Plus, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
+import {
+  FALLBACK_PROVINCES,
+  VietnamProvince,
+  getVietnamLocations,
+  cleanDetailAddress,
+  formatFullAddress,
+} from '../data/vietnamLocations';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -29,11 +36,30 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [district, setDistrict] = useState('Quận 1');
   const [ward, setWard] = useState('Phường Bến Nghé');
   const [detailAddress, setDetailAddress] = useState('123 Nguyễn Huệ');
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [addingNewAddress, setAddingNewAddress] = useState(false);
+  const [provincesList, setProvincesList] = useState<VietnamProvince[]>(FALLBACK_PROVINCES);
+
+  useEffect(() => {
+    getVietnamLocations().then(setProvincesList);
+  }, []);
+
+  const currentProvinceObj = provincesList.find((p) => p.name === province) || provincesList[0];
+  const wardsList = currentProvinceObj?.wards || [];
   
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
-  const [generatingKey, setGeneratingKey] = useState(false);
+
+  // Đổi mật khẩu qua OTP (dùng chung quy trình với Quên mật khẩu)
+  const [showChangePass, setShowChangePass] = useState(false);
+  const [passChannel, setPassChannel] = useState<'email' | 'phone'>('email');
+  const [passStep, setPassStep] = useState<'send' | 'verify' | 'reset'>('send');
+  const [passOtpInfo, setPassOtpInfo] = useState('');
+  const [passOtp, setPassOtp] = useState('');
+  const [passResetToken, setPassResetToken] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmNewPass, setConfirmNewPass] = useState('');
+  const [passLoading, setPassLoading] = useState(false);
 
   useEffect(() => {
     if (currentUser && isOpen) {
@@ -41,23 +67,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setEmail(currentUser.email || '');
       setPhone(currentUser.phone || '');
 
-      // Load địa chỉ thật từ Supabase Backend
+      // Load sổ địa chỉ thật từ Backend
       api.getAddresses().then((addresses) => {
+        setSavedAddresses(addresses || []);
         if (addresses && addresses.length > 0) {
           const defaultAddr = addresses.find((a: any) => a.is_default) || addresses[0];
           setReceiverName(defaultAddr.receiver_name || currentUser.full_name || '');
           setReceiverPhone(defaultAddr.phone || currentUser.phone || '');
           setProvince(defaultAddr.province || 'TP. Hồ Chí Minh');
-          setDistrict(defaultAddr.district || 'TP. Thủ Đức');
-          setWard(defaultAddr.ward || 'Phường Cát Lái');
+          setDistrict(defaultAddr.district || '');
+          setWard(defaultAddr.ward || '');
           setDetailAddress(defaultAddr.detail || '');
+          setAddingNewAddress(false);
         } else {
           setReceiverName(currentUser.full_name || '');
           setReceiverPhone(currentUser.phone || '');
           setProvince('TP. Hồ Chí Minh');
-          setDistrict('TP. Thủ Đức');
-          setWard('Phường Cát Lái');
+          setDistrict('');
+          setWard('');
           setDetailAddress('');
+          setAddingNewAddress(true);
         }
       }).catch((err) => {
         console.error('Không thể lấy địa chỉ:', err);
@@ -70,29 +99,36 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // 1. Cập nhật iam.users
+      // 1. Cập nhật thông tin cá nhân
       await api.updateProfile({
         full_name: fullName,
         phone: phone,
       });
 
-      // 2. Cập nhật iam.addresses
-      await api.saveAddress({
-        receiver_name: receiverName,
-        phone: receiverPhone,
-        province,
-        district,
-        ward,
-        detail: detailAddress,
-        is_default: true,
-      });
+      // 2. Thêm địa chỉ mới nếu đang nhập hoặc có nội dung chi tiết (đã lọc trùng lặp)
+      if ((addingNewAddress || savedAddresses.length === 0) && detailAddress.trim()) {
+        const cleaned = cleanDetailAddress(detailAddress, ward, province);
+        await api.saveAddress({
+          receiver_name: receiverName || fullName,
+          phone: receiverPhone || phone,
+          province,
+          district: '',
+          ward,
+          detail: cleaned || detailAddress.trim(),
+          is_default: savedAddresses.length === 0,
+        });
+      }
 
-      // 3. Lấy lại profile mới nhất từ DB
-      const latestUser = await api.getCurrentUser();
+      const [latestUser, updatedAddrs] = await Promise.all([
+        api.getCurrentUser(),
+        api.getAddresses().catch(() => []),
+      ]);
       onUpdateUser(latestUser);
+      setSavedAddresses(updatedAddrs || []);
+      setAddingNewAddress(false);
 
       setIsEditing(false);
-      setSuccessMessage('Đã lưu thông tin & địa chỉ vào CSDL Supabase thành công!');
+      setSuccessMessage('Đã lưu thông tin và địa chỉ nhận hàng thành công!');
 
       setTimeout(() => {
         setSuccessMessage('');
@@ -106,17 +142,17 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-[#FAF8F5] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-[#E6DFD3]">
         
         {/* Header Bar */}
-        <div className="bg-[#111111] text-white p-5 flex items-center justify-between">
+        <div className="bg-[#2D5A27] text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#0072bc] flex items-center justify-center font-black text-lg text-white shadow-inner">
+            <div className="w-10 h-10 rounded-full bg-[#C89D54] flex items-center justify-center font-bold text-lg text-[#2B2B2B] shadow-inner">
               {(fullName[0] || 'U').toUpperCase()}
             </div>
             <div>
-              <h2 className="text-base font-extrabold tracking-tight">THÔNG TIN CÁ NHÂN</h2>
-              <p className="text-[11px] text-white/70">Quản lý hồ sơ & sổ địa chỉ nhận hàng (iam.users)</p>
+              <h2 className="font-serif-heading text-lg font-semibold tracking-tight">Thông Tin Cá Nhân</h2>
+              <p className="text-[11px] text-white/80">Quản lý hồ sơ &amp; sổ địa chỉ nhận hàng Nếp Tre</p>
             </div>
           </div>
           <button
@@ -143,83 +179,43 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           )}
 
           {/* Quick Action Navigation Bar */}
-          <div className="flex items-center justify-between bg-[#f8f9fa] p-3 rounded-xl border border-gray-200">
-            <div className="flex items-center gap-2 text-xs font-bold text-gray-700">
-              <Shield className="w-4 h-4 text-[#0072bc]" />
-              <span>Vai trò: <span className="uppercase text-[#0072bc] font-black">{currentUser.role || 'CUSTOMER'}</span></span>
+          <div className="flex items-center justify-between bg-white p-3.5 rounded-2xl border border-[#E6DFD3]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#5C5852]">
+              <Shield className="w-4 h-4 text-[#2D5A27]" />
+              <span>Hạng tài khoản: <span className="text-[#2D5A27] font-bold">{currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên Nếp Tre'}</span></span>
             </div>
             <button
               onClick={() => {
                 onClose();
                 onOpenMyOrders();
               }}
-              className="flex items-center gap-1.5 bg-[#111111] hover:bg-[#0072bc] text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors cursor-pointer"
             >
               <Package className="w-4 h-4" />
               <span>Xem Đơn Hàng Đã Mua</span>
             </button>
           </div>
 
-          {/* Recovery Key Section */}
-          <div className="bg-amber-50/70 p-4 rounded-xl border border-amber-200 space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h4 className="text-xs font-black text-amber-900">Khóa Khôi Phục Tài Khoản (Khi quên mật khẩu)</h4>
-                <p className="text-[11px] text-amber-800">Lưu mã này để đặt lại mật khẩu mà vẫn giữ nguyên toàn bộ lịch sử đơn hàng.</p>
-              </div>
-              <button
-                type="button"
-                disabled={generatingKey}
-                onClick={async () => {
-                  setGeneratingKey(true);
-                  try {
-                    const res = await api.generateRecoveryKey();
-                    setRecoveryKey(res.recovery_key);
-                  } catch {
-                    // Ignore
-                  } finally {
-                    setGeneratingKey(false);
-                  }
-                }}
-                className="px-3 py-1.5 bg-[#111111] text-white text-xs font-bold rounded-lg hover:bg-[#0072bc] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-              >
-                {generatingKey ? 'Đang tạo...' : recoveryKey ? 'Tạo lại mã' : 'Tạo Khóa Mới'}
-              </button>
-            </div>
-            {recoveryKey && (
-              <div className="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-amber-300">
-                <span className="font-mono font-black text-sm text-[#111111] tracking-wider">{recoveryKey}</span>
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard.writeText(recoveryKey)}
-                  className="text-xs font-bold text-[#0072bc] hover:underline cursor-pointer"
-                >
-                  Copy mã
-                </button>
-              </div>
-            )}
-          </div>
-
           <form onSubmit={handleSaveProfile} className="space-y-6">
             
             {/* Section 1: Personal Account Info */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-gray-200 pb-2">
-                <h3 className="text-xs font-black uppercase text-gray-900 flex items-center gap-2">
-                  <UserIcon className="w-4 h-4 text-[#0072bc]" />
+              <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-2">
+                <h3 className="text-xs font-bold uppercase text-[#2B2B2B] flex items-center gap-2">
+                  <UserIcon className="w-4 h-4 text-[#2D5A27]" />
                   Thông Tin Tài Khoản
                 </h3>
                 {!isEditing ? (
                   <button
                     type="button"
                     onClick={() => setIsEditing(true)}
-                    className="text-xs font-bold text-[#0072bc] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-[#2D5A27] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     Chỉnh sửa
                   </button>
                 ) : (
-                  <span className="text-[11px] font-semibold text-amber-600">Đang chế độ chỉnh sửa</span>
+                  <span className="text-[11px] font-semibold text-[#8C6239]">Đang chế độ chỉnh sửa</span>
                 )}
               </div>
 
@@ -272,16 +268,87 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </div>
             </div>
 
-            {/* Section 2: Default Delivery Address (iam.addresses) */}
-            <div className="space-y-4">
-              <div className="border-b border-gray-200 pb-2">
-                <h3 className="text-xs font-black uppercase text-gray-900 flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#0072bc]" />
-                  Địa Chỉ Giao Hàng Mặc Định (iam.addresses)
+            {/* Section 2: Sổ Địa Chỉ Giao Hàng (nhiều địa chỉ) */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-2">
+                <h3 className="text-xs font-bold uppercase text-[#2B2B2B] flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#2D5A27]" />
+                  Sổ Địa Chỉ Giao Hàng ({savedAddresses.length})
                 </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddingNewAddress(true);
+                    setIsEditing(true);
+                    setReceiverName(fullName);
+                    setReceiverPhone(phone);
+                    setDetailAddress('');
+                  }}
+                  className="text-xs font-semibold text-[#2D5A27] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Thêm địa chỉ mới
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {savedAddresses.length > 0 && (
+                <div className="space-y-2">
+                  {savedAddresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-3 ${
+                        addr.is_default ? 'bg-[#2D5A27]/5 border-[#2D5A27]/40' : 'bg-white border-[#E6DFD3]'
+                      }`}
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-[#2B2B2B]">
+                            {addr.receiver_name} · {addr.phone}
+                          </span>
+                          {addr.is_default && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#2D5A27] text-white font-semibold">
+                              Mặc định
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[#5C5852]">
+                          {[addr.detail, addr.ward, addr.district, addr.province].filter(Boolean).join(', ')}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {!addr.is_default && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.setDefaultAddress(addr.id);
+                              const list = await api.getAddresses();
+                              setSavedAddresses(list);
+                            }}
+                            className="text-[11px] font-semibold text-[#2D5A27] hover:underline cursor-pointer"
+                          >
+                            Đặt mặc định
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.deleteAddress(addr.id);
+                            const list = await api.getAddresses();
+                            setSavedAddresses(list);
+                          }}
+                          className="p-1 text-[#8C847B] hover:text-red-600 cursor-pointer"
+                          title="Xóa địa chỉ"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {(addingNewAddress || savedAddresses.length === 0) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-4 rounded-2xl border border-[#E6DFD3]">
                 <div>
                   <label className="block text-[11px] font-extrabold text-gray-700 uppercase mb-1">
                     Tên Người Nhận
@@ -309,44 +376,68 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold text-gray-700 uppercase mb-1">
-                    Tỉnh / Thành Phố
+                  <label className="block text-[11px] font-bold text-[#5C5852] uppercase mb-1">
+                    Tỉnh / Thành Phố (34 tỉnh/TP)
                   </label>
-                  <input
-                    type="text"
-                    disabled={!isEditing}
+                  <select
+                    disabled={!isEditing && !addingNewAddress}
                     value={province}
-                    onChange={(e) => setProvince(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2 text-xs font-bold text-gray-900 focus:ring-2 focus:ring-[#0072bc] focus:bg-white disabled:opacity-70 transition-all"
-                  />
+                    onChange={(e) => {
+                      const nextProv = e.target.value;
+                      setProvince(nextProv);
+                      const foundProv = provincesList.find((p) => p.name === nextProv);
+                      setWard(foundProv?.wards[0] || '');
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2B2B2B] focus:border-[#2D5A27] focus:bg-white disabled:opacity-70 transition-all"
+                  >
+                    {provincesList.map((p) => (
+                      <option key={p.name} value={p.name}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold text-gray-700 uppercase mb-1">
-                    Quận / Huyện
+                  <label className="block text-[11px] font-bold text-[#5C5852] uppercase mb-1">
+                    Phường / Xã / Đặc Khu ({wardsList.length})
                   </label>
-                  <input
-                    type="text"
-                    disabled={!isEditing}
-                    value={district}
-                    onChange={(e) => setDistrict(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2 text-xs font-bold text-gray-900 focus:ring-2 focus:ring-[#0072bc] focus:bg-white disabled:opacity-70 transition-all"
-                  />
+                  <select
+                    disabled={!isEditing && !addingNewAddress}
+                    value={ward}
+                    onChange={(e) => setWard(e.target.value)}
+                    className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2B2B2B] focus:border-[#2D5A27] focus:bg-white disabled:opacity-70 transition-all"
+                  >
+                    {wardsList.length === 0 && <option value="">Chọn Phường / Xã</option>}
+                    {wardsList.map((w) => (
+                      <option key={w} value={w}>
+                        {w}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-extrabold text-gray-700 uppercase mb-1">
-                    Địa Chỉ Chi Tiết (Số nhà, tên đường, Phường/Xã)
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="block text-[11px] font-bold text-[#5C5852] uppercase mb-1">
+                    Số nhà, tên đường (không cần nhập lại Phường/Xã, Tỉnh/TP)
                   </label>
                   <input
                     type="text"
-                    disabled={!isEditing}
+                    disabled={!isEditing && !addingNewAddress}
                     value={detailAddress}
                     onChange={(e) => setDetailAddress(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2 text-xs font-bold text-gray-900 focus:ring-2 focus:ring-[#0072bc] focus:bg-white disabled:opacity-70 transition-all"
+                    onBlur={() => setDetailAddress((prev) => cleanDetailAddress(prev, ward, province))}
+                    placeholder="Ví dụ: 123 Nguyễn Huệ"
+                    className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2B2B2B] focus:border-[#2D5A27] focus:bg-white disabled:opacity-70 transition-all"
                   />
+                  {detailAddress.trim() && (
+                    <p className="text-[11px] text-[#2D5A27]">
+                      Địa chỉ lưu: <strong>{formatFullAddress(detailAddress, ward, province)}</strong>
+                    </p>
+                  )}
                 </div>
               </div>
+              )}
             </div>
 
             {/* Action Buttons */}
@@ -361,7 +452,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 bg-[#0072bc] hover:bg-[#005a96] text-white text-xs font-extrabold px-5 py-2 rounded-xl shadow-md transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold px-5 py-2.5 rounded-full shadow-sm transition-all cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Lưu Thay Đổi</span>
@@ -370,6 +461,202 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             )}
 
           </form>
+
+          {/* Section 3: Đổi mật khẩu bằng OTP */}
+          <div className="border-t border-[#E6DFD3] pt-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase text-[#2B2B2B] flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#2D5A27]" />
+                Bảo mật &amp; Đổi mật khẩu (OTP)
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowChangePass(!showChangePass);
+                  setPassStep('send');
+                  setPassOtpInfo('');
+                  setPassOtp('');
+                  setPassResetToken('');
+                  setNewPass('');
+                  setConfirmNewPass('');
+                  setErrorMessage('');
+                }}
+                className="text-xs font-semibold text-[#2D5A27] hover:underline cursor-pointer"
+              >
+                {showChangePass ? 'Đóng' : 'Đổi mật khẩu'}
+              </button>
+            </div>
+
+            {showChangePass && (
+              <div className="bg-white rounded-2xl border border-[#E6DFD3] p-4 space-y-3">
+                {passStep === 'send' && (
+                  <>
+                    <p className="text-[11px] text-[#5C5852]">
+                      Bước 1/3: Chọn kênh nhận mã OTP (hiệu lực 3 phút) để đổi mật khẩu:
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPassChannel('email')}
+                        className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+                          passChannel === 'email'
+                            ? 'bg-[#2D5A27] text-white border-[#2D5A27]'
+                            : 'bg-[#FAF8F5] text-[#5C5852] border-[#E6DFD3]'
+                        }`}
+                      >
+                        Gmail ({email || 'chưa có'})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPassChannel('phone')}
+                        className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+                          passChannel === 'phone'
+                            ? 'bg-[#2D5A27] text-white border-[#2D5A27]'
+                            : 'bg-[#FAF8F5] text-[#5C5852] border-[#E6DFD3]'
+                        }`}
+                      >
+                        SĐT ({phone || 'chưa có'})
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={passLoading}
+                      onClick={async () => {
+                        const target = passChannel === 'email' ? email : phone;
+                        if (!target) {
+                          setErrorMessage('Vui lòng cập nhật Email hoặc Số điện thoại trước.');
+                          return;
+                        }
+                        setPassLoading(true);
+                        setErrorMessage('');
+                        try {
+                          const res = await api.forgotPassword(target, passChannel);
+                          setPassStep('verify');
+                          setPassOtpInfo(res.message);
+                        } catch (err: any) {
+                          setErrorMessage(err?.message || 'Không thể gửi mã OTP.');
+                        } finally {
+                          setPassLoading(false);
+                        }
+                      }}
+                      className="w-full py-2.5 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {passLoading ? 'Đang gửi mã...' : 'Gửi mã OTP xác nhận'}
+                    </button>
+                  </>
+                )}
+
+                {passStep === 'verify' && (
+                  <div className="space-y-3">
+                    {passOtpInfo && (
+                      <div className="p-2.5 rounded-xl bg-[#F3EFE8] border border-[#E6DFD3] text-[11px] text-[#5C5852]">
+                        {passOtpInfo}
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      placeholder="Bước 2/3: Nhập mã OTP 6 số (hiệu lực 3 phút)"
+                      value={passOtp}
+                      onChange={(e) => setPassOtp(e.target.value)}
+                      className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setPassStep('send'); setErrorMessage(''); }}
+                        className="px-4 py-2.5 rounded-full border border-[#E6DFD3] text-xs font-semibold text-[#5C5852] cursor-pointer"
+                      >
+                        Gửi lại mã
+                      </button>
+                      <button
+                        type="button"
+                        disabled={passLoading}
+                        onClick={async () => {
+                          if (!passOtp.trim()) {
+                            setErrorMessage('Vui lòng nhập mã OTP.');
+                            return;
+                          }
+                          setPassLoading(true);
+                          setErrorMessage('');
+                          try {
+                            const target = passChannel === 'email' ? email : phone;
+                            const res = await api.verifyOtp(target, passOtp.trim());
+                            setPassResetToken(res.reset_token);
+                            setPassStep('reset');
+                            setPassOtpInfo(res.message);
+                          } catch (err: any) {
+                            setErrorMessage(err?.message || 'Mã OTP không chính xác hoặc đã hết hạn.');
+                          } finally {
+                            setPassLoading(false);
+                          }
+                        }}
+                        className="flex-1 py-2.5 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {passLoading ? 'Đang kiểm tra...' : 'Xác nhận OTP'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {passStep === 'reset' && (
+                  <div className="space-y-3">
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 font-medium">
+                      Bước 3/3: Đã xác thực OTP thành công. Vui lòng nhập mật khẩu mới:
+                    </div>
+                    <input
+                      type="password"
+                      placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
+                      value={newPass}
+                      onChange={(e) => setNewPass(e.target.value)}
+                      className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs"
+                    />
+                    <input
+                      type="password"
+                      placeholder="Xác nhận lại mật khẩu mới"
+                      value={confirmNewPass}
+                      onChange={(e) => setConfirmNewPass(e.target.value)}
+                      className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={passLoading}
+                      onClick={async () => {
+                        if (newPass.length < 6) {
+                          setErrorMessage('Mật khẩu mới cần ít nhất 6 ký tự.');
+                          return;
+                        }
+                        if (newPass !== confirmNewPass) {
+                          setErrorMessage('Mật khẩu xác nhận không khớp. Vui lòng nhập lại.');
+                          return;
+                        }
+                        setPassLoading(true);
+                        setErrorMessage('');
+                        try {
+                          const target = passChannel === 'email' ? email : phone;
+                          const res = await api.resetPassword(target, newPass, passResetToken);
+                          setSuccessMessage(res.message);
+                          setShowChangePass(false);
+                          setPassStep('send');
+                          setPassOtp('');
+                          setPassResetToken('');
+                          setNewPass('');
+                          setConfirmNewPass('');
+                          setTimeout(() => setSuccessMessage(''), 3000);
+                        } catch (err: any) {
+                          setErrorMessage(err?.message || 'Đổi mật khẩu thất bại.');
+                        } finally {
+                          setPassLoading(false);
+                        }
+                      }}
+                      className="w-full py-2.5 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {passLoading ? 'Đang lưu...' : 'Xác nhận đổi mật khẩu'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
         </div>
 

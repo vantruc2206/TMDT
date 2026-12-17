@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Package, Clock, CheckCircle2, AlertCircle, ExternalLink, RefreshCw, Truck, XCircle } from 'lucide-react';
+import { X, Package, Clock, CheckCircle2, ExternalLink, RefreshCw, Truck, XCircle, ChevronDown, ChevronUp, MapPin } from 'lucide-react';
 import { Order, api } from '../services/api';
 
 interface MyOrdersModalProps {
@@ -18,6 +18,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<number | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -105,14 +106,14 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-[#e5e5e5] animate-scale-up flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-[#FAF8F5] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-[#E6DFD3] animate-scale-up flex flex-col max-h-[85vh]">
 
         {/* Header */}
-        <div className="p-6 bg-[#111111] text-white flex items-center justify-between">
+        <div className="p-5 bg-[#2D5A27] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Package className="w-5 h-5 text-[#e52e2e]" />
-            <h3 className="font-black text-lg uppercase tracking-tight">Đơn Hàng Của Tôi</h3>
+            <Package className="w-5 h-5 text-[#C89D54]" />
+            <h3 className="font-serif-heading font-semibold text-lg tracking-tight">Đơn Hàng Của Tôi</h3>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -155,9 +156,9 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
               return (
                 <div
                   key={order.id}
-                  className="bg-[#f9f9f9] rounded-2xl p-5 border border-[#e5e5e5] hover:border-[#111111] transition-all space-y-3"
+                  className="bg-white rounded-2xl p-5 border border-[#E6DFD3] hover:border-[#2D5A27]/50 transition-all space-y-3"
                 >
-                  <div className="flex items-start justify-between border-b border-[#e5e5e5] pb-3 gap-3">
+                  <div className="flex items-start justify-between border-b border-[#E6DFD3] pb-3 gap-3">
                     <div>
                       <span className="text-xs font-black text-[#111111]">Đơn Hàng #{order.id}</span>
                       <span className="text-[11px] text-[#707072] block">
@@ -203,11 +204,19 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedOrderId(expandedOrderId === order.id ? null : order.id)}
+                        className="px-3 py-2 bg-[#F3EFE8] text-[#2B2B2B] border border-[#E6DFD3] rounded-full text-xs font-semibold hover:bg-[#E6DFD3]/70 transition-all cursor-pointer flex items-center gap-1"
+                      >
+                        <span>{expandedOrderId === order.id ? 'Thu gọn' : 'Chi tiết'}</span>
+                        {expandedOrderId === order.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
                       {isPending && (
                         <button
                           onClick={() => { setCancelError(null); setConfirmCancelId(order.id); }}
                           disabled={cancellingId === order.id}
-                          className="px-3 py-2 bg-red-50 text-red-600 border border-red-200 rounded-xl text-xs font-bold hover:bg-red-100 transition-all cursor-pointer disabled:opacity-50"
+                          className="px-3 py-2 bg-red-50 text-red-600 border border-red-200 rounded-full text-xs font-semibold hover:bg-red-100 transition-all cursor-pointer disabled:opacity-50"
                         >
                           {cancellingId === order.id ? 'Đang hủy...' : 'Hủy Đơn'}
                         </button>
@@ -218,7 +227,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                             onClose();
                             onSelectOrderForPayment(order);
                           }}
-                          className="px-4 py-2 bg-[#0072bc] text-white rounded-xl text-xs font-bold hover:bg-[#005c99] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                          className="px-4 py-2 bg-[#2D5A27] text-white rounded-full text-xs font-semibold hover:bg-[#23471E] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
                         >
                           Thanh Toán Ngay
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -226,6 +235,46 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                       )}
                     </div>
                   </div>
+
+                  {/* Expanded Order Detail */}
+                  {expandedOrderId === order.id && (
+                    <div className="mt-3 pt-3 border-t border-[#E6DFD3] bg-[#FAF8F5] rounded-xl p-3.5 space-y-2.5 text-xs">
+                      <div className="flex items-start gap-2 text-[#5C5852]">
+                        <MapPin className="w-3.5 h-3.5 text-[#8C6239] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-semibold text-[#2B2B2B] block">Thông tin giao nhận &amp; Ghi chú:</span>
+                          <span>{(order as any).note || (order as any).shipping_address || 'Không có ghi chú'}</span>
+                        </div>
+                      </div>
+                      <div className="flex justify-between text-[#5C5852]">
+                        <span>Phí vận chuyển:</span>
+                        <span className="font-semibold text-[#2D5A27]">
+                          {((order as any).shipping_fee || 0) === 0
+                            ? 'Miễn phí'
+                            : `${Number((order as any).shipping_fee).toLocaleString('vi-VN')}đ`}
+                        </span>
+                      </div>
+                      {Number((order as any).discount_amount || 0) > 0 && (
+                        <div className="flex justify-between text-[#2D5A27]">
+                          <span>Giảm giá:</span>
+                          <span className="font-semibold">
+                            -{Number((order as any).discount_amount).toLocaleString('vi-VN')}đ
+                          </span>
+                        </div>
+                      )}
+                      {(order as any).status_history && (order as any).status_history.length > 0 && (
+                        <div className="pt-2 border-t border-[#E6DFD3] space-y-1">
+                          <span className="font-semibold text-[#2B2B2B] block">Lịch sử trạng thái:</span>
+                          {(order as any).status_history.map((h: any, hIdx: number) => (
+                            <div key={hIdx} className="flex justify-between text-[11px] text-[#5C5852]">
+                              <span>• {h.new_status?.toUpperCase()}{h.note ? ` (${h.note})` : ''}</span>
+                              <span>{new Date(h.changed_at).toLocaleString('vi-VN')}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })

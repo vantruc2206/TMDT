@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, CheckCircle, XCircle, QrCode, Copy, ExternalLink, RefreshCw, ShieldCheck, Banknote } from 'lucide-react';
+import { X, CheckCircle, XCircle, QrCode, RefreshCw, Banknote } from 'lucide-react';
 import { Order, Payment, api } from '../services/api';
 
 interface PaymentSimModalProps {
@@ -18,7 +18,6 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
   onPaymentComplete,
 }) => {
   const [loading, setLoading] = useState(false);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [paymentStatusResult, setPaymentStatusResult] = useState<'success' | 'failed' | null>(null);
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
@@ -57,16 +56,6 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
     payment.provider === 'vnpay' ? 'Cổng Thanh Toán VNPay' :
     'Thanh Toán Khi Nhận Hàng (COD)';
 
-  const bankNo = payment.account_no || '1045947985';
-  const bankOwner = payment.account_name || 'KIEN VAN TRUC';
-  const transferMemo = payment.memo || `DH${order.id}`;
-
-  const handleCopy = (text: string, field: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
-
   const handleCheckPaymentNow = async () => {
     setLoading(true);
     setCheckMessage(null);
@@ -103,17 +92,17 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-[#e5e5e5] animate-scale-up">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-[#FAF8F5] w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-[#E6DFD3] animate-scale-up">
         {/* Header */}
-        <div className="p-5 bg-[#111111] text-white flex items-center justify-between">
+        <div className="p-5 bg-[#2D5A27] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             {payment.provider === 'cod' ? (
-              <Banknote className="w-5 h-5 text-emerald-400" />
+              <Banknote className="w-5 h-5 text-[#C89D54]" />
             ) : (
-              <QrCode className="w-5 h-5 text-[#e52e2e]" />
+              <QrCode className="w-5 h-5 text-[#C89D54]" />
             )}
-            <h3 className="font-black text-base tracking-tight">
+            <h3 className="font-serif-heading font-semibold text-base tracking-tight">
               {providerName}
             </h3>
           </div>
@@ -146,79 +135,27 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
           ) : (
             <>
               {/* Total Amount Header */}
-              <div className="bg-[#f5f5f5] p-3.5 rounded-2xl border border-[#e5e5e5]">
-                <span className="text-[11px] text-[#707072] font-bold block uppercase tracking-wider">Tổng Số Tiền Cần Thanh Toán</span>
-                <span className="text-2xl font-black text-[#e52e2e] tracking-tight">{formattedAmount}</span>
-                <span className="text-[11px] text-[#707072] block mt-0.5 font-medium">Mã đơn hàng: #{order.id}</span>
+              <div className="bg-white p-4 rounded-2xl border border-[#E6DFD3]">
+                <span className="text-[11px] text-[#5C5852] font-semibold block uppercase tracking-wider">Tổng Số Tiền Cần Thanh Toán</span>
+                <span className="text-2xl font-bold text-[#2D5A27] tracking-tight">{formattedAmount}</span>
+                <span className="text-[11px] text-[#8C6239] block mt-0.5 font-medium">Mã đơn hàng: #{order.id} · Hộ kinh doanh Thủ công mỹ nghệ Nếp Tre</span>
               </div>
 
               {/* VietQR / MoMo / VNPay QR Code Display */}
               {payment.provider !== 'cod' ? (
                 <div className="space-y-4">
                   {/* QR Image */}
-                  <div className="p-3 bg-white border border-[#e5e5e5] rounded-2xl shadow-sm inline-block relative">
+                  <div className="p-4 bg-white border border-[#E6DFD3] rounded-2xl shadow-sm inline-block relative">
                     <img
-                      src={payment.qr_code_url || `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=DH${order.id}`}
+                      src={payment.qr_code_url || `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=DH${order.id}`}
                       alt="VietQR Payment Code"
-                      className="w-48 h-48 mx-auto rounded-xl object-contain"
+                      className="w-56 h-56 mx-auto rounded-xl object-contain"
                     />
-                    <span className="inline-flex items-center gap-1.5 mt-2 text-[11px] text-emerald-600 font-bold bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 shadow-xs">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                      ⚡ Tự động kiểm tra giao dịch real-time từ ngân hàng...
+                    <span className="inline-flex items-center gap-1.5 mt-3 text-[11px] text-[#2D5A27] font-semibold bg-[#2D5A27]/10 px-3 py-1 rounded-full border border-[#2D5A27]/20">
+                      <span className="w-2 h-2 rounded-full bg-[#2D5A27] animate-ping" />
+                      Đang chờ xác nhận chuyển khoản...
                     </span>
                   </div>
-
-                  {/* VietQR Details table with copy buttons */}
-                  {payment.provider === 'vietqr' && (
-                    <div className="bg-[#f8f9fa] p-3 rounded-xl border border-[#e5e5e5] space-y-2 text-left text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#707072] font-medium">Ngân hàng:</span>
-                        <span className="font-extrabold text-[#111111]">{payment.bank_id || 'VCB'}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#707072] font-medium">Số tài khoản:</span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-black text-[#111111]">{bankNo}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(bankNo, 'stk')}
-                            className="p-1 text-[#707072] hover:text-[#111111] bg-white rounded border border-[#e5e5e5] cursor-pointer"
-                          >
-                            {copiedField === 'stk' ? '✓' : <Copy className="w-3 h-3" />}
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#707072] font-medium">Chủ tài khoản:</span>
-                        <span className="font-bold text-[#111111]">{bankOwner}</span>
-                      </div>
-                      <div className="flex items-center justify-between bg-amber-50 p-2 rounded-lg border border-amber-200">
-                        <span className="text-amber-800 font-bold">Nội dung CK:</span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-black text-amber-900">{transferMemo}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(transferMemo, 'memo')}
-                            className="p-1 text-amber-800 hover:text-amber-950 bg-white rounded border border-amber-300 cursor-pointer"
-                          >
-                            {copiedField === 'memo' ? '✓' : <Copy className="w-3 h-3" />}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* External Redirect Link if VNPay/MoMo payment_url exists */}
-                  {payment.payment_url && (
-                    <a
-                      href={payment.payment_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full btn-secondary py-2.5 px-4 text-xs flex items-center justify-center gap-2 border border-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" /> Mở Trang Thanh Toán {payment.provider.toUpperCase()}
-                    </a>
-                  )}
                 </div>
               ) : (
                 /* COD Display Instructions */
@@ -243,7 +180,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                   <button
                     onClick={handleCheckPaymentNow}
                     disabled={loading}
-                    className="w-full p-3.5 bg-[#111111] hover:bg-[#333333] text-white rounded-2xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md disabled:opacity-50"
+                    className="w-full p-3.5 bg-[#2D5A27] hover:bg-[#23471E] text-white rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm disabled:opacity-50"
                   >
                     <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     Kiểm Tra Giao Dịch Ngay
@@ -251,7 +188,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                 ) : (
                   <button
                     onClick={onPaymentComplete}
-                    className="w-full p-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md"
+                    className="w-full p-3.5 bg-[#2D5A27] hover:bg-[#23471E] text-white rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
                   >
                     <CheckCircle className="w-4 h-4" />
                     Xem Đơn Hàng Của Tôi

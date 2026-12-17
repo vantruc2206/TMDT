@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, ShoppingCart, Eye } from 'lucide-react';
+import { Star, ShoppingCart, Eye, MapPin, ShieldCheck } from 'lucide-react';
 import { Product } from '../services/api';
 
 interface ProductCardProps {
@@ -11,126 +11,139 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  rank,
   onSelect,
   onQuickAddToCart,
 }) => {
   const primaryImage =
     product.images && product.images.length > 0
       ? product.images[0].image_url
-      : 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80';
+      : '/images/neptre/cat_ban_an.jpg';
 
-  // Simulated discount calculation
-  const discountPercent = 25; // 25% OFF
-  const originalPrice = Math.round(product.base_price * 1.33);
   const hasStockInfo = product.variants && product.variants.some((v) => v.stock_quantity !== undefined);
   const totalStock = hasStockInfo
     ? product.variants!.reduce((sum, v) => sum + (v.stock_quantity ?? 0), 0)
     : null;
   const isOutOfStock = totalStock !== null && totalStock <= 0;
 
+  const firstAttrs = product.variants?.[0]?.attributes || {};
+  const villageName =
+    firstAttrs.LangNghe ||
+    firstAttrs.lang_nghe ||
+    firstAttrs.XuatXu ||
+    'Làng nghề Thái Mỹ';
+
+  const catName = (product.category?.name || '').toLowerCase();
+  const prodName = product.name.toLowerCase();
+  const isFoodContact =
+    catName.includes('bàn ăn') ||
+    catName.includes('bếp') ||
+    prodName.includes('khay') ||
+    prodName.includes('rổ') ||
+    prodName.includes('đũa') ||
+    prodName.includes('lồng bàn');
+
   return (
-    <div className="bg-white rounded-3xl border border-[#e5e5e5] overflow-hidden hover-lift group flex flex-col justify-between relative transition-all duration-300">
-      
-      {/* Top Badges (Rank Badge #1, #2... like LocknLock + Discount Tag) */}
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
-        {rank && (
-          <div className="w-7 h-7 bg-[#0072bc] text-white font-black text-xs rounded-lg flex items-center justify-center shadow-md">
-            {rank}
-          </div>
-        )}
-        {isOutOfStock ? (
-          <div className="bg-gray-800 text-white font-black text-[10px] uppercase tracking-wider px-2 py-1 rounded-md shadow-xs">
+    <div className="bg-white rounded-2xl border border-[#E6DFD3] overflow-hidden hover-lift group flex flex-col justify-between relative transition-all duration-300">
+      {/* Top Badges */}
+      <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
+        {isOutOfStock && (
+          <div className="bg-[#2B2B2B] text-white font-semibold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full">
             Hết hàng
           </div>
-        ) : (
-          <div className="bg-[#e52e2e] text-white font-black text-[10px] uppercase tracking-wider px-2 py-1 rounded-md shadow-xs">
-            -{discountPercent}%
+        )}
+        {isFoodContact && (
+          <div className="inline-flex items-center gap-1 bg-[#FAF8F5]/95 text-[#2D5A27] border border-[#2D5A27]/25 text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-xs">
+            <ShieldCheck className="w-3 h-3" />
+            <span>Đạt chuẩn tiếp xúc thực phẩm</span>
           </div>
         )}
       </div>
 
-      {/* Image Container */}
+      {/* Product Image */}
       <div
         onClick={() => onSelect(product)}
-        className="relative aspect-square bg-[#f9f9f9] p-6 overflow-hidden cursor-pointer flex items-center justify-center"
+        className="relative aspect-square w-full bg-[#F3EFE8] overflow-hidden cursor-pointer"
       >
         <img
           src={primaryImage}
           alt={product.name}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src =
-              'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80';
-          }}
-          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
 
-        {/* Hover Quick Actions Overlay */}
-        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-4">
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100 gap-2">
           <button
             onClick={(e) => {
               e.stopPropagation();
               onSelect(product);
             }}
-            className="w-10 h-10 bg-white text-[#111111] rounded-full flex items-center justify-center hover:bg-[#111111] hover:text-white transition-all shadow-lg cursor-pointer"
+            className="p-2.5 bg-[#FAF8F5] text-[#2B2B2B] rounded-full shadow-lg hover:bg-[#2D5A27] hover:text-white transition-all cursor-pointer"
             title="Xem chi tiết"
           >
-            <Eye className="w-5 h-5" />
+            <Eye className="w-4 h-4" />
           </button>
-          
           <button
             onClick={(e) => {
               e.stopPropagation();
               if (!isOutOfStock) onQuickAddToCart(product);
             }}
             disabled={isOutOfStock}
-            className="w-10 h-10 bg-[#111111] text-white rounded-full flex items-center justify-center hover:bg-[#e52e2e] transition-all shadow-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            title={isOutOfStock ? "Hết hàng" : "Thêm vào giỏ"}
+            className={`p-2.5 rounded-full shadow-lg transition-all ${
+              isOutOfStock
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                : 'bg-[#2D5A27] text-white hover:bg-[#23471E] cursor-pointer'
+            }`}
+            title={isOutOfStock ? 'Sản phẩm đã hết hàng' : 'Thêm nhanh vào giỏ'}
           >
-            <ShoppingCart className="w-5 h-5" />
+            <ShoppingCart className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Card Content Details */}
-      <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-[#707072]">
-            <span className="font-semibold">{product.category?.name || 'OMNI Official'}</span>
-            <div className="flex items-center gap-1 text-amber-500 font-bold">
-              <Star className="w-3.5 h-3.5 fill-amber-400" />
-              <span>{product.avg_rating || 4.9}</span>
-            </div>
+      {/* Card Content */}
+      <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 text-[#8C6239] font-medium truncate">
+              <MapPin className="w-3 h-3 shrink-0" />
+              {villageName}
+            </span>
+            {(product.review_count || 0) > 0 && (
+              <div className="flex items-center gap-1 text-[#C89D54] font-semibold shrink-0">
+                <Star className="w-3 h-3 fill-[#C89D54]" />
+                <span>{Number(product.avg_rating || 0).toFixed(1)}</span>
+              </div>
+            )}
           </div>
 
           <h3
             onClick={() => onSelect(product)}
-            className="text-sm font-extrabold text-[#111111] hover:text-[#e52e2e] transition-colors cursor-pointer line-clamp-2 leading-tight"
+            className="font-serif-heading text-sm font-semibold text-[#2B2B2B] hover:text-[#2D5A27] transition-colors cursor-pointer line-clamp-2 leading-snug"
           >
             {product.name}
           </h3>
         </div>
 
-        {/* Pricing Layout with Original Price Strikethrough (LocknLock Style) */}
-        <div className="pt-2 border-t border-[#f1f1f1] flex items-end justify-between">
-          <div>
-            <span className="text-xs text-[#707072] line-through block">
-              {originalPrice.toLocaleString('vi-VN')}đ
-            </span>
-            <span className="text-base font-black text-[#111111]">
-              {product.base_price.toLocaleString('vi-VN')}đ
-            </span>
-          </div>
+        <div className="pt-2 border-t border-[#E6DFD3]/70 flex items-center justify-between gap-2">
+          <span className="text-base font-bold text-[#2D5A27]">
+            {Number(product.base_price).toLocaleString('vi-VN')}đ
+          </span>
 
           <button
-            onClick={() => onQuickAddToCart(product)}
-            className="text-xs font-bold text-[#0072bc] hover:underline cursor-pointer flex items-center gap-1"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!isOutOfStock) onQuickAddToCart(product);
+            }}
+            disabled={isOutOfStock}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+              isOutOfStock
+                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                : 'bg-[#F3EFE8] hover:bg-[#2D5A27] text-[#2D5A27] hover:text-white cursor-pointer'
+            }`}
           >
-            + Mua ngay
+            {isOutOfStock ? 'Hết hàng' : '+ Giỏ hàng'}
           </button>
         </div>
       </div>
-
     </div>
   );
 };

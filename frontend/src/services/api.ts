@@ -133,6 +133,9 @@ class ApiService {
   }
 
   getToken() {
+    if (!this.token && typeof window !== 'undefined') {
+      this.token = localStorage.getItem('auth_token');
+    }
     return this.token;
   }
 
@@ -143,8 +146,9 @@ class ApiService {
       ...(fetchOptions.headers as Record<string, string>),
     };
 
-    if (this.token) {
-      headers['Authorization'] = `Bearer ${this.token}`;
+    const activeToken = this.getToken();
+    if (activeToken) {
+      headers['Authorization'] = `Bearer ${activeToken}`;
     }
 
     if (idempotencyKey) {
@@ -237,8 +241,36 @@ class ApiService {
     return await this.request<any[]>('/auth/addresses');
   }
 
+  async setDefaultAddress(addressId: number) {
+    return await this.request<any>(`/auth/addresses/${addressId}/default`, { method: 'PUT' });
+  }
+
+  async deleteAddress(addressId: number) {
+    return await this.request<any>(`/auth/addresses/${addressId}`, { method: 'DELETE' });
+  }
+
   async generateRecoveryKey(): Promise<{ recovery_key: string; message: string }> {
     return await this.request('/auth/recovery-key', { method: 'POST' });
+  }
+
+  async forgotPassword(
+    identifier: string,
+    channel: 'email' | 'phone' = 'email'
+  ): Promise<{ status: string; email?: string; dev_otp?: string; message: string }> {
+    return await this.request('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: identifier, channel }),
+    });
+  }
+
+  async verifyOtp(
+    identifier: string,
+    otp: string
+  ): Promise<{ status: string; reset_token: string; message: string }> {
+    return await this.request('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email: identifier, otp }),
+    });
   }
 
   async resetPassword(email: string, newPassword: string, recoveryKey?: string, phone?: string): Promise<{ status: string; message: string }> {
@@ -413,70 +445,26 @@ class ApiService {
     options?: { shipping_fee?: number; voucher_code?: string }
   ): Promise<Order> {
     const key = idempotencyKey || generateIdempotencyKey();
-    let createdOrder: Order;
-    try {
-      createdOrder = await this.request<Order>('/sales/orders', {
-        method: 'POST',
-        idempotencyKey: key,
-        body: JSON.stringify({
-          items,
-          note,
-          idempotency_key: key,
-          shipping_fee: options?.shipping_fee ?? 0,
-          voucher_code: options?.voucher_code || undefined,
-        }),
-      });
-    } catch {
-      const orderId = Math.floor(100000 + Math.random() * 900000);
-      const total = items.reduce((acc, item) => acc + (item.sku.includes('BINH') ? 349000 : 1890000) * item.quantity, 0);
-      createdOrder = {
-        id: orderId,
-        source: 'web',
-        status: 'pending',
-        total_amount: total,
-        note: note || 'Đơn hàng mua trực tuyến',
-        created_at: new Date().toISOString(),
-        items: items.map((i, idx) => ({
-          id: idx + 1,
-          sku: i.sku,
-          product_name: i.sku.includes('BINH') ? "Bình Giữ Nhiệt LocknLock Energetic 550ml" : "Sản Phẩm Gia Dụng LocknLock",
-          quantity: i.quantity,
-          price_at_order: i.sku.includes('BINH') ? 349000 : 1890000,
-        })),
-      };
-    }
-    // Backup created order to demo_orders in localStorage so it is never lost
-    try {
-      const orders = JSON.parse(localStorage.getItem('demo_orders') || '[]');
-      if (!orders.some((o: any) => o.id === createdOrder.id)) {
-        orders.unshift(createdOrder);
-        localStorage.setItem('demo_orders', JSON.stringify(orders));
-      }
-      localStorage.removeItem('demo_cart');
-    } catch (e) {
-      console.warn('Lỗi lưu đơn hàng vào localStorage:', e);
-    }
+    const createdOrder = await this.request<Order>('/sales/orders', {
+      method: 'POST',
+      idempotencyKey: key,
+      body: JSON.stringify({
+        items,
+        note,
+        idempotency_key: key,
+        shipping_fee: options?.shipping_fee ?? 0,
+        voucher_code: options?.voucher_code || undefined,
+      }),
+    });
+    localStorage.removeItem('demo_cart');
+    localStorage.removeItem('demo_orders');
     return createdOrder;
   }
 
   async getOrders(): Promise<Order[]> {
-    let dbOrders: Order[] = [];
-    try {
-      dbOrders = await this.request<Order[]>('/sales/orders');
-    } catch {
-      // API call failed or unauthorized - proceed with local orders
-    }
-    let localOrders: Order[] = [];
-    try {
-      localOrders = JSON.parse(localStorage.getItem('demo_orders') || '[]');
-    } catch (e) {
-      console.warn('Lỗi đọc demo_orders từ localStorage:', e);
-    }
-    
-    // Merge DB orders with local orders (DB orders take precedence)
-    const dbOrderIds = new Set(dbOrders.map((o) => o.id));
-    const combined = [...dbOrders, ...localOrders.filter((o) => !dbOrderIds.has(o.id))];
-    return combined;
+    localStorage.removeItem('demo_orders');
+    if (!this.getToken()) return [];
+    return await this.request<Order[]>('/sales/orders');
   }
 
   async cancelOrder(orderId: number): Promise<Order> {

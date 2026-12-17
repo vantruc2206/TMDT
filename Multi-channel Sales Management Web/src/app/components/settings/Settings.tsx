@@ -8,26 +8,20 @@ import {
 import { useTheme } from "../Layout";
 import { getRoles, addRole as serviceAddRole, getWarehouses, addWarehouse as serviceAddWarehouse } from "../../../lib/services/settingsService";
 
-const auditLogs = [
-  { time: "17/03 10:25", user: "Nguyễn Admin", action: "Sửa giá hàng loạt 12 sản phẩm", ip: "192.168.1.5", type: "edit" },
-  { time: "17/03 09:10", user: "Trần Kho A", action: "Xác nhận phiếu nhập kho PO-2403-001", ip: "192.168.1.8", type: "add" },
-  { time: "16/03 16:45", user: "Lê CSKH B", action: "Thêm khách vào blacklist: Võ T.L", ip: "192.168.1.12", type: "add" },
-  { time: "16/03 14:20", user: "Nguyễn Admin", action: "Xóa sản phẩm SKU: TEST-999", ip: "192.168.1.5", type: "delete" },
-  { time: "15/03 11:30", user: "Phạm CSKH D", action: "Cập nhật hồ sơ khách: Nguyễn T.H", ip: "192.168.1.15", type: "edit" },
-];
+const auditLogs: { time: string; user: string; action: string; ip: string; type: string }[] = [];
 
 const shippingCarriers = [
-  { id: "ghn", name: "GHN (Giao Hàng Nhanh)", connected: true, shopId: "SH-123456", apiKey: "****-****-****-abcd", lastSync: "17/03 10:30" },
-  { id: "ghtk", name: "GHTK (Giao Hàng Tiết Kiệm)", connected: true, shopId: "SH-654321", apiKey: "****-****-****-efgh", lastSync: "17/03 10:28" },
+  { id: "ghn", name: "GHN (Giao Hàng Nhanh)", connected: false, shopId: "", apiKey: "", lastSync: "—" },
+  { id: "ghtk", name: "GHTK (Giao Hàng Tiết Kiệm)", connected: false, shopId: "", apiKey: "", lastSync: "—" },
   { id: "vtp", name: "Viettel Post", connected: false, shopId: "", apiKey: "", lastSync: "—" },
   { id: "jt", name: "J&T Express", connected: false, shopId: "", apiKey: "", lastSync: "—" },
 ];
 
 const ecommercePlatforms = [
-  { id: "shopee", name: "Shopee", connected: true, shopId: "SP-987654", apiKey: "****-****-****-1111", lastSync: "17/03 10:45" },
-  { id: "tiktok", name: "TikTok Shop", connected: true, shopId: "TK-123987", apiKey: "****-****-****-2222", lastSync: "17/03 10:40" },
-  { id: "lazada", name: "Lazada", connected: true, shopId: "LZ-555666", apiKey: "****-****-****-9999", lastSync: "17/03 10:48" },
-  { id: "website", name: "Website Cửa hàng", connected: true, shopId: "WEB-001", apiKey: "****-****-****-3333", lastSync: "17/03 10:50" },
+  { id: "shopee", name: "Shopee", connected: false, shopId: "", apiKey: "", lastSync: "—" },
+  { id: "tiktok", name: "TikTok Shop", connected: false, shopId: "", apiKey: "", lastSync: "—" },
+  { id: "lazada", name: "Lazada", connected: false, shopId: "", apiKey: "", lastSync: "—" },
+  { id: "website", name: "Website Cửa hàng", connected: false, shopId: "", apiKey: "", lastSync: "—" },
 ];
 
 export function Settings() {

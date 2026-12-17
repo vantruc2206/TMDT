@@ -68,19 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.warn("Backend login error", err);
     }
 
-    if (email === "admin@hethong.vn" || email === "sales@hethong.vn" || email === "warehouse@hethong.vn") {
-      const role: Role = email.startsWith("admin") ? "admin" : email.startsWith("warehouse") ? "warehouse" : "sales";
-      const demoUser: User = {
-        id: 1,
-        email,
-        name: email.startsWith("admin") ? "Quản Trị Viên" : email.startsWith("warehouse") ? "Thủ Kho" : "Nhân Viên Sales",
-        role,
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
-      };
-      setUser(demoUser);
-      localStorage.setItem("system_auth_user", JSON.stringify(demoUser));
-      return true;
-    }
     return false;
   };
 

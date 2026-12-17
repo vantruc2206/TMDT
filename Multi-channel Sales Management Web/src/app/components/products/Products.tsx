@@ -492,10 +492,7 @@ export function Products() {
               </thead>
               <tbody>
                 {filtered.map(p => {
-                  // Giả lập lấy Tồn kho khả dụng (Available = Total - Pending) từ Kho cho SKU tương ứng, hoặc dùng stock mặc định
-                  // Thực tế sẽ join từ database, ở đây dùng mock logic để minh họa
-                  const invItem = (window as any).__MOCK_INVENTORY__?.find((inv: any) => inv.sku === p.sku);
-                  const availableStock = invItem ? invItem.available : (p.stock ?? 0);
+                  const availableStock = p.stock ?? 0;
                   
                   return (
                   <tr key={p.id} className={`border-b last:border-0 ${dark ? "border-gray-800" : "border-gray-50"} ${rowHover} transition-colors`}>

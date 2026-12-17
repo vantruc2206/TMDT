@@ -108,8 +108,8 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
         const welcomeMsg = await api.sendChatMessage({
           session_id: sessId,
           sender_type: 'system',
-          sender_name: 'OMNISTORE Bot',
-          message: `Xin chào ${nameOnly}! Tôi là trợ lý OMNISTORE. Tôi có thể giúp gì cho bạn hôm nay? 😊`,
+          sender_name: 'Nếp Tre Bot',
+          message: `Xin chào ${nameOnly}! Tôi là trợ lý Nếp Tre. Tôi có thể giúp gì cho bạn hôm nay? 😊`,
         });
         setMessages([welcomeMsg]);
       } else {
@@ -168,14 +168,14 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
       }}
     >
       {/* Header */}
-      <div className="bg-[#111111] px-4 py-3 flex items-center gap-3 flex-shrink-0">
-        <div className="w-9 h-9 rounded-full bg-[#0072bc] flex items-center justify-center flex-shrink-0">
-          <Bot className="w-4 h-4 text-white" />
+      <div className="bg-[#2D5A27] px-4 py-3 flex items-center gap-3 flex-shrink-0">
+        <div className="w-9 h-9 rounded-full bg-[#C89D54] flex items-center justify-center flex-shrink-0">
+          <Bot className="w-4 h-4 text-[#2B2B2B]" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-white text-xs font-black truncate">OMNISTORE Support</p>
-          <p className="text-emerald-400 text-[10px] flex items-center gap-1">
-            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse inline-block" />
+          <p className="text-[#FAF8F5] text-xs font-semibold truncate">Nếp Tre · Tư vấn</p>
+          <p className="text-[#C89D54] text-[10px] flex items-center gap-1">
+            <span className="w-1.5 h-1.5 bg-[#C89D54] rounded-full animate-pulse inline-block" />
             Đang trực tuyến
           </p>
         </div>
@@ -201,61 +201,61 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
             <>
               {step === 'name' || !currentUser ? (
                 /* Login Required Screen */
-                <div className="flex-1 bg-white flex flex-col items-center justify-center p-6 gap-4 text-center">
-                  <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center text-[#0072bc]">
+                <div className="flex-1 bg-[#FAF8F5] flex flex-col items-center justify-center p-6 gap-4 text-center">
+                  <div className="w-16 h-16 bg-[#2D5A27]/10 rounded-full flex items-center justify-center text-[#2D5A27]">
                     <User className="w-8 h-8" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black text-[#111111]">Vui lòng Đăng nhập</h4>
-                    <p className="text-[11px] text-[#707072] mt-1.5 leading-relaxed px-2">
-                      Tính năng trò chuyện trực tuyến dành riêng cho tài khoản thành viên. Vui lòng đăng nhập để trao đổi với tư vấn viên!
+                    <h4 className="font-serif-heading text-base font-semibold text-[#2B2B2B]">Vui lòng Đăng nhập</h4>
+                    <p className="text-[11px] text-[#5C5852] mt-1.5 leading-relaxed px-2">
+                      Đăng nhập để trao đổi trực tiếp với nghệ nhân &amp; tư vấn viên Nếp Tre (báo giá B2B, xuất VAT, đơn hàng).
                     </p>
                   </div>
                   <button
                     onClick={() => {
                       if (onOpenAuth) onOpenAuth();
                     }}
-                    className="w-full bg-[#0072bc] text-white py-2.5 rounded-xl text-xs font-bold hover:bg-[#005a96] transition-colors cursor-pointer shadow-sm shadow-blue-200 mt-2 flex items-center justify-center gap-2"
+                    className="w-full bg-[#2D5A27] text-white py-2.5 rounded-full text-xs font-semibold hover:bg-[#23471E] transition-colors cursor-pointer shadow-sm mt-2 flex items-center justify-center gap-2"
                   >
                     <span>Đăng nhập ngay</span>
                   </button>
-                  <p className="text-[10px] text-gray-400 mt-1">Chưa có tài khoản? Bạn có thể Đăng ký nhanh chỉ trong 10 giây</p>
+                  <p className="text-[10px] text-[#8C847B] mt-1">Chưa có tài khoản? Đăng ký nhanh chỉ trong 10 giây</p>
                 </div>
               ) : (
                 <>
                   {/* Messages Area */}
-                  <div className="flex-1 overflow-y-auto bg-[#f8f9fc] p-3 space-y-2" style={{ minHeight: 0 }}>
+                  <div className="flex-1 overflow-y-auto bg-[#FAF8F5] p-3 space-y-2" style={{ minHeight: 0 }}>
                     {messages.map(msg => (
                       <div
                         key={msg.id}
                         className={`flex gap-2 ${msg.sender_type === 'customer' ? 'flex-row-reverse' : 'flex-row'}`}
                       >
-                        <div className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-black ${
-                          msg.sender_type === 'admin' ? 'bg-[#0072bc] text-white' : msg.sender_type === 'system' ? 'bg-amber-500 text-white' : 'bg-[#111111] text-white'
+                        <div className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-bold ${
+                          msg.sender_type === 'admin' ? 'bg-[#8C6239] text-white' : msg.sender_type === 'system' ? 'bg-[#C89D54] text-[#2B2B2B]' : 'bg-[#2D5A27] text-white'
                         }`}>
                           {msg.sender_type === 'customer' ? <User className="w-3 h-3" /> : <Bot className="w-3 h-3" />}
                         </div>
                         <div className={`max-w-[75%] space-y-0.5 ${msg.sender_type === 'customer' ? 'items-end' : 'items-start'} flex flex-col`}>
                           <div className={`px-3 py-2 rounded-2xl text-[11px] leading-relaxed whitespace-pre-wrap break-words w-fit ${
                             msg.sender_type === 'customer'
-                              ? 'bg-[#111111] text-white rounded-tr-sm'
+                              ? 'bg-[#2D5A27] text-white rounded-tr-sm'
                               : msg.sender_type === 'system'
-                              ? 'bg-amber-50 text-amber-950 border border-amber-200 rounded-tl-sm'
-                              : 'bg-white text-[#111111] shadow-xs border border-[#e5e5e5] rounded-tl-sm'
+                              ? 'bg-[#F3EFE8] text-[#2B2B2B] border border-[#C89D54]/40 rounded-tl-sm'
+                              : 'bg-white text-[#2B2B2B] shadow-xs border border-[#E6DFD3] rounded-tl-sm'
                           }`}>
                             {msg.message}
                           </div>
-                          <span className="text-[9px] text-[#aaa] px-1">{formatTime(msg.created_at)}</span>
+                          <span className="text-[9px] text-[#8C847B] px-1">{formatTime(msg.created_at)}</span>
                         </div>
                       </div>
                     ))}
 
                     {isSending && (
                       <div className="flex gap-2 flex-row-reverse">
-                        <div className="bg-[#111111] border border-[#e5e5e5] rounded-2xl rounded-tr-sm px-3 py-2 flex items-center gap-1 shadow-xs">
-                          <span className="w-1.5 h-1.5 bg-[#aaa] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                          <span className="w-1.5 h-1.5 bg-[#aaa] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                          <span className="w-1.5 h-1.5 bg-[#aaa] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                        <div className="bg-[#2D5A27] rounded-2xl rounded-tr-sm px-3 py-2 flex items-center gap-1 shadow-xs">
+                          <span className="w-1.5 h-1.5 bg-white/70 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                          <span className="w-1.5 h-1.5 bg-white/70 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                          <span className="w-1.5 h-1.5 bg-white/70 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                         </div>
                       </div>
                     )}
@@ -263,7 +263,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
                   </div>
 
                   {/* Input Area */}
-                  <div className="bg-white border-t border-[#e5e5e5] p-3 flex-shrink-0">
+                  <div className="bg-white border-t border-[#E6DFD3] p-3 flex-shrink-0">
                     <div className="flex items-center gap-2">
                       <input
                         ref={inputRef}
@@ -272,17 +272,17 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
                         value={inputText}
                         onChange={e => setInputText(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        className="flex-1 bg-[#f5f5f5] text-xs px-3 py-2 rounded-full border border-transparent focus:border-[#0072bc] focus:ring-1 focus:ring-[#0072bc] focus:bg-white focus:outline-none transition"
+                        className="flex-1 bg-[#FAF8F5] text-xs px-3.5 py-2 rounded-full border border-[#E6DFD3] focus:border-[#2D5A27] focus:bg-white focus:outline-none transition"
                       />
                       <button
                         onClick={handleSend}
                         disabled={!inputText.trim() || isSending}
-                        className="w-8 h-8 rounded-full bg-[#0072bc] hover:bg-[#005c99] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex-shrink-0"
+                        className="w-8 h-8 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex-shrink-0"
                       >
                         <Send className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <p className="text-[9px] text-[#aaa] text-center mt-1.5">Thường phản hồi trong vài phút</p>
+                    <p className="text-[9px] text-[#8C847B] text-center mt-1.5">Thường phản hồi trong vài phút</p>
                   </div>
                 </>
               )}

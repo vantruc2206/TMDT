@@ -121,13 +121,15 @@ export function Login() {
 
         {/* ── Brand mark — top left ── */}
         <div className="absolute top-7 left-8 z-10 flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl overflow-hidden bg-white border border-gray-100 shadow-sm flex items-center justify-center">
-            <span style={{ fontWeight: 800, fontSize: 18, color: "#2563eb" }}>OS</span>
-          </div>
+          <img
+            src="/images/neptre/logo.jpg"
+            alt="Logo Nếp Tre"
+            className="w-10 h-10 rounded-xl object-cover border border-gray-100 shadow-sm"
+          />
           <div>
-            <span style={{ fontWeight: 700, letterSpacing: "0.12em", fontSize: 15, color: "#1e293b" }}>OMNI</span>
-            <span style={{ fontWeight: 700, letterSpacing: "0.12em", fontSize: 15, color: "#2563eb" }}>SALES</span>
-            <div style={{ fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: "#64748b", marginTop: -2 }}>Hệ Thống Đa Kênh</div>
+            <span style={{ fontWeight: 700, letterSpacing: "0.12em", fontSize: 15, color: "#1e293b" }}>NẾP </span>
+            <span style={{ fontWeight: 700, letterSpacing: "0.12em", fontSize: 15, color: "#2563eb" }}>TRE</span>
+            <div style={{ fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: "#64748b", marginTop: -2 }}>Quản Lý Đa Kênh</div>
           </div>
         </div>
 
@@ -139,7 +141,7 @@ export function Login() {
           {/* Headline */}
           <div className="mb-10 text-center anim-0">
             <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.15em", textTransform: "uppercase", color: "#2563eb", marginBottom: 16 }}>
-              Hệ thống bán hàng & quản lý đa kênh
+              Nếp Tre · Quản lý bán hàng đa kênh
             </p>
             <h1 style={{ fontSize: 52, lineHeight: 1.05, fontWeight: 500, letterSpacing: "-0.04em", color: "#0f0f0f", margin: 0 }}>
               Chào mừng<br />
@@ -261,7 +263,7 @@ export function Login() {
           {/* Footer */}
           <div className="anim-3" style={{ marginTop: 28, textAlign: "center" }}>
             <p style={{ fontSize: 10, color: "#94a3b8", letterSpacing: "0.06em" }}>
-              Hệ Thống Bán Hàng Đa Kênh © 2026 · Quản lý nội bộ
+              Nếp Tre © 2026 · Quản lý nội bộ
             </p>
           </div>
         </div>

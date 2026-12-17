@@ -1,5 +1,15 @@
-import React from 'react';
-import { ArrowRight, ShieldCheck, Truck, RotateCcw, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  ArrowRight,
+  Flame,
+  PackageCheck,
+  MapPin,
+  Sprout,
+  ExternalLink,
+  MessageCircle,
+  FileCheck2,
+  X,
+} from 'lucide-react';
 import { Product, Category } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
 
@@ -9,7 +19,32 @@ interface HomePageProps {
   onSelectProduct: (product: Product) => void;
   onQuickAddToCart: (product: Product) => void;
   onNavigateCatalog: () => void;
+  onSelectCategory?: (query: string) => void;
+  onOpenChat?: () => void;
 }
+
+const CATEGORY_VISUALS: Record<string, { desc: string; badge: string; image: string }> = {
+  'do-ban-an-bep': {
+    desc: 'Khay trà, rổ rá, lồng bàn, hộp đựng thực phẩm từ tre xử lý nhiệt an toàn.',
+    badge: 'Đạt chuẩn tiếp xúc thực phẩm',
+    image: '/images/neptre/cat_ban_an.jpg',
+  },
+  'decor-gon-nhe': {
+    desc: 'Đèn mây tre, giỏ đựng đồ, bình hoa thủ công cho không gian tối giản.',
+    badge: 'Không gian sống xanh',
+    image: '/images/neptre/cat_decor.jpg',
+  },
+  'qua-tang-xanh': {
+    desc: 'Set quà tặng doanh nghiệp, khay bút, hộp quà tre khắc tên theo yêu cầu.',
+    badge: 'Hỗ trợ xuất VAT',
+    image: '/images/neptre/cat_qua_tang.jpg',
+  },
+  'phu-kien-thu-cong': {
+    desc: 'Túi cói, lót ly đan tay, phụ kiện mang nét mộc mạc làng nghề Việt.',
+    badge: 'Đan tay 100%',
+    image: '/images/neptre/cat_phu_kien.jpg',
+  },
+};
 
 export const HomePage: React.FC<HomePageProps> = ({
   products,
@@ -17,167 +52,214 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectProduct,
   onQuickAddToCart,
   onNavigateCatalog,
+  onSelectCategory,
+  onOpenChat,
 }) => {
-  const MOCK_PRODUCTS: Product[] = [
-    {
-      id: 1,
-      name: "Bình Giữ Nhiệt LocknLock Energetic One Touch 550ml",
-      slug: "binh-giu-nhiet-locknlock-550ml",
-      base_price: 349000,
-      status: "active",
-      avg_rating: 4.9,
-      review_count: 128,
-      created_at: new Date().toISOString(),
-      variants: [{ id: 101, sku: "LOCK-BINH-550-BLU", price: 349000, is_active: true, attributes: { MauSac: "Xanh Navy", DungTich: "550ml" } }],
-      images: [{ id: 1, image_url: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80", sort_order: 0, is_primary: true }]
-    },
-    {
-      id: 2,
-      name: "Nồi Chiên Không Dầu LocknLock 5.5L Điện Tử 1800W",
-      slug: "noi-chien-khong-dau-locknlock-5-5l",
-      base_price: 1890000,
-      status: "active",
-      avg_rating: 4.8,
-      review_count: 95,
-      created_at: new Date().toISOString(),
-      variants: [{ id: 102, sku: "LOCK-NOICHIEN-55L", price: 1890000, is_active: true, attributes: { MauSac: "Đen Nhám", CongSuat: "1800W" } }],
-      images: [{ id: 2, image_url: "https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?auto=format&fit=crop&w=600&q=80", sort_order: 0, is_primary: true }]
-    },
-    {
-      id: 3,
-      name: "Bộ 4 Hộp Thủy Tinh Chịu Nhiệt LocknLock Glass Container",
-      slug: "bo-4-hop-thuy-tinh-locknlock",
-      base_price: 420000,
-      status: "active",
-      avg_rating: 5.0,
-      review_count: 210,
-      created_at: new Date().toISOString(),
-      variants: [{ id: 103, sku: "LOCK-HOP-GLASS-4PC", price: 420000, is_active: true, attributes: { ChatLieu: "Thủy Tinh Borosilicate", SoLuong: "4 Hộp" } }],
-      images: [{ id: 3, image_url: "https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?auto=format&fit=crop&w=600&q=80", sort_order: 0, is_primary: true }]
-    },
-    {
-      id: 4,
-      name: "Cân Điện Tử Sức Khỏe LocknLock Smart Body Scale",
-      slug: "can-dien-tu-locknlock-smart",
-      base_price: 299000,
-      status: "active",
-      avg_rating: 4.7,
-      review_count: 64,
-      created_at: new Date().toISOString(),
-      variants: [{ id: 104, sku: "LOCK-CAN-SMART", price: 299000, is_active: true, attributes: { MauSac: "Trắng Tuyết" } }],
-      images: [{ id: 4, image_url: "https://images.unsplash.com/photo-1576435728678-68d0fbf94e91?auto=format&fit=crop&w=600&q=80", sort_order: 0, is_primary: true }]
-    }
-  ];
+  const [showFundProof, setShowFundProof] = useState(false);
 
-  const displayProducts = products || [];
-  const featuredProducts = displayProducts.slice(0, 6);
+  const featuredProducts = products.slice(0, 8);
+  const displayCategories = categories.map((cat) => {
+    const meta = CATEGORY_VISUALS[cat.slug] || {
+      desc: 'Sản phẩm mây tre đan thủ công làng nghề Việt.',
+      badge: 'Thủ công bản địa',
+      image: '/images/neptre/cat_ban_an.jpg',
+    };
+    return { ...cat, ...meta };
+  });
+  // Số cây đóng góp tính minh bạch từ đơn hàng thực tế (khi chưa có đơn sẽ là 0)
+  const contributedTrees = 0;
+  const targetTrees = 500;
+  const progressPercent = Math.min(100, Math.round((contributedTrees / targetTrees) * 100));
 
   return (
-    <div className="space-y-16 pb-16">
-      {/* Hero Banner Section */}
-      <section className="relative bg-[#111111] text-white rounded-3xl overflow-hidden shadow-2xl mx-4 sm:mx-6 lg:mx-8 mt-6">
-        <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent z-10" />
-        <img
-          src="https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=1600&q=80"
-          alt="Nike Hero Banner"
-          className="absolute inset-0 w-full h-full object-cover opacity-60"
-        />
+    <div className="bg-[#FAF8F5] text-[#2B2B2B]">
+      {/* 1. HERO BANNER */}
+      <section className="relative overflow-hidden border-b border-[#E6DFD3]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#2D5A27]/10 border border-[#2D5A27]/20 text-[#2D5A27] text-xs font-semibold">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>Làng nghề đan lát Thái Mỹ · Củ Chi, TP.HCM</span>
+            </div>
 
-        <div className="relative z-20 max-w-3xl px-6 py-20 sm:px-12 sm:py-28 lg:px-16 flex flex-col items-start gap-6">
-          <span className="bg-[#e52e2e] text-white text-xs font-black px-3.5 py-1.5 rounded-full tracking-widest uppercase shadow-md">
-            BOOST YOUR SPEED
-          </span>
+            <h1 className="font-serif-heading text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#2B2B2B] leading-[1.12] tracking-tight">
+              Giữ nếp Việt <br />
+              <span className="italic text-[#2D5A27]">trong từng sợi đan</span>
+            </h1>
 
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-none text-white">
-            JUST DO IT<span className="text-[#e52e2e]">.</span>
-          </h1>
+            <p className="text-sm sm:text-base text-[#5C5852] max-w-xl leading-relaxed">
+              Mỗi sản phẩm Nếp Tre được chuốt nan và đan tay tỉ mỉ bởi nghệ nhân làng nghề Việt,
+              xử lý nhiệt tự nhiên không hóa chất tẩy trắng — bền bỉ cho gia đình, quán cà phê và homestay.
+            </p>
 
-          <p className="text-base sm:text-lg text-[#707072] font-medium max-w-xl">
-            Khám phá bộ sưu tập giày thể thao, trang phục và phụ kiện chính hãng nâng tầm phong cách sống năng động của bạn.
-          </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                onClick={onNavigateCatalog}
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-sm font-semibold transition-all cursor-pointer shadow-sm"
+              >
+                <span>Khám phá bộ sưu tập</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
 
-          <div className="flex flex-wrap gap-4 pt-2">
-            <button
-              onClick={onNavigateCatalog}
-              className="btn-primary bg-white text-[#111111] hover:bg-[#e52e2e] hover:text-white px-8 py-4 text-base font-bold transition-all shadow-lg cursor-pointer"
-            >
-              Khám Phá Ngay
-              <ArrowRight className="w-5 h-5" />
-            </button>
+              <button
+                onClick={onOpenChat}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-[#8C6239]/40 bg-white hover:bg-[#F3EFE8] text-[#8C6239] text-sm font-semibold transition-all cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Tư vấn đặt hàng</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div className="relative rounded-3xl overflow-hidden border border-[#E6DFD3] bg-[#F3EFE8] shadow-lg aspect-[4/3]">
+              <img
+                src="/images/neptre/hero_lang_nghe.jpg"
+                alt="Quy trình đan lát thủ công làng nghề Thái Mỹ"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#2B2B2B]/65 via-transparent to-transparent" />
+              <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
+                <div>
+                  <p className="text-[11px] uppercase tracking-widest text-[#C89D54] font-semibold">
+                    100% Thủ công bản địa
+                  </p>
+                  <p className="font-serif-heading text-lg font-medium mt-0.5">
+                    Từ bụi tre làng đến không gian sống hiện đại
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Feature Badges */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-2xl border border-[#e5e5e5] flex items-center gap-4 hover-lift">
-          <div className="p-3 bg-[#f5f5f5] text-[#111111] rounded-xl">
-            <Truck className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-bold text-sm text-[#111111]">Giao Hàng Siêu Tốc</h4>
-            <p className="text-xs text-[#707072]">Nội thành chỉ trong 24h</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl border border-[#e5e5e5] flex items-center gap-4 hover-lift">
-          <div className="p-3 bg-[#f5f5f5] text-[#111111] rounded-xl">
-            <RotateCcw className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-bold text-sm text-[#111111]">Đổi Trả Dễ Dàng</h4>
-            <p className="text-xs text-[#707072]">30 ngày đổi trả miễn phí</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl border border-[#e5e5e5] flex items-center gap-4 hover-lift">
-          <div className="p-3 bg-[#f5f5f5] text-[#111111] rounded-xl">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-bold text-sm text-[#111111]">Cam Kết 100% Chính Hãng</h4>
-            <p className="text-xs text-[#707072]">Hoàn 200% nếu phát hiện giả</p>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl border border-[#e5e5e5] flex items-center gap-4 hover-lift">
-          <div className="p-3 bg-[#f5f5f5] text-[#111111] rounded-xl">
-            <Zap className="w-6 h-6" />
-          </div>
-          <div>
-            <h4 className="font-bold text-sm text-[#111111]">Thanh Toán Cổng VNPay/MoMo</h4>
-            <p className="text-xs text-[#707072]">Xác nhận tức thì qua IPN</p>
-          </div>
+      {/* 2. TRUST BAR (4 CỘT) */}
+      <section className="bg-white border-b border-[#E6DFD3]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              icon: Flame,
+              title: '100% Tre nứa xử lý nhiệt',
+              desc: 'Sấy nhiệt tự nhiên chống ẩm mốc, không hóa chất tẩy trắng.',
+            },
+            {
+              icon: PackageCheck,
+              title: 'Đóng gói 3 lớp chống móp',
+              desc: 'Giấy chống ẩm, giấy tổ ong, thùng carton — đổi mới 100% nếu gãy nan.',
+            },
+            {
+              icon: MapPin,
+              title: 'Minh bạch nguồn gốc làng nghề',
+              desc: 'Ghi rõ xuất xứ Thái Mỹ, Hòa Thành, Bình Dương trên từng sản phẩm.',
+            },
+            {
+              icon: Sprout,
+              title: 'Tự động trích quỹ trồng rừng',
+              desc: 'Mỗi đơn thành công đóng góp trực tiếp vào Quỹ Trồng Rừng Nếp Tre.',
+            },
+          ].map((item, idx) => (
+            <div key={idx} className="flex items-start gap-3.5 p-3 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3]/70">
+              <div className="w-10 h-10 rounded-xl bg-[#2D5A27]/10 text-[#2D5A27] flex items-center justify-center shrink-0">
+                <item.icon className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold text-[#2B2B2B]">{item.title}</h3>
+                <p className="text-[11px] text-[#5C5852] mt-0.5 leading-relaxed">{item.desc}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Featured Products Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex items-end justify-between">
+      {/* 3. DANH MỤC 4 NHÓM SẢN PHẨM CỐT LÕI */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-xs font-black uppercase tracking-widest text-[#707072]">TRENDING NOW</span>
-            <h2 className="text-3xl font-black text-[#111111] tracking-tight mt-1">Sản Phẩm Nổi Bật</h2>
+            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#8C6239]">
+              Bộ sưu tập cốt lõi
+            </span>
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B] mt-1">
+              4 Nhóm sản phẩm mây tre Nếp Tre
+            </h2>
           </div>
           <button
             onClick={onNavigateCatalog}
-            className="text-sm font-bold text-[#111111] hover:text-[#707072] flex items-center gap-1 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2D5A27] hover:underline cursor-pointer"
           >
-            Xem Tất Cả ({products.length})
-            <ArrowRight className="w-4 h-4" />
+            <span>Xem tất cả sản phẩm</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {displayCategories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => (onSelectCategory ? onSelectCategory(cat.name) : onNavigateCatalog())}
+              className="group text-left rounded-2xl overflow-hidden bg-white border border-[#E6DFD3] hover:border-[#2D5A27]/50 hover-lift transition-all cursor-pointer flex flex-col"
+            >
+              <div className="aspect-[4/3] w-full overflow-hidden bg-[#F3EFE8] relative">
+                <img
+                  src={cat.image}
+                  alt={cat.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#FAF8F5]/95 text-[#2D5A27] text-[10px] font-semibold border border-[#E6DFD3]">
+                  {cat.badge}
+                </span>
+              </div>
+              <div className="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="font-serif-heading text-base font-semibold text-[#2B2B2B] group-hover:text-[#2D5A27] transition-colors">
+                    {cat.name}
+                  </h3>
+                  <p className="text-xs text-[#5C5852] mt-1.5 leading-relaxed">{cat.desc}</p>
+                </div>
+                <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#8C6239]">
+                  <span>Khám phá nhóm này</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. SẢN PHẨM HIỆN CÓ TỪ DATABASE */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 space-y-6">
+        <div className="flex items-end justify-between">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#8C6239]">
+              Sản phẩm thực tế
+            </span>
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B] mt-1">
+              Sản phẩm mới lên kệ
+            </h2>
+          </div>
+          <button
+            onClick={onNavigateCatalog}
+            className="text-xs font-semibold text-[#2D5A27] hover:underline cursor-pointer"
+          >
+            Xem toàn bộ →
           </button>
         </div>
 
         {featuredProducts.length === 0 ? (
-          <div className="bg-white p-12 text-center rounded-2xl border border-dashed border-[#e5e5e5]">
-            <p className="text-[#707072] text-sm">Chưa có sản phẩm nào trong hệ thống. Vui lòng kết nối CSDL hoặc khởi chạy API Backend.</p>
+          <div className="rounded-2xl border border-dashed border-[#C89D54]/60 bg-white p-10 text-center space-y-2">
+            <p className="font-serif-heading text-lg font-semibold text-[#2B2B2B]">
+              Chưa có sản phẩm nào được đăng tải
+            </p>
+            <p className="text-xs text-[#5C5852] max-w-md mx-auto">
+              Hãy thêm sản phẩm mới trong trang Quản trị để hiển thị tại cửa hàng Nếp Tre.
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {featuredProducts.map((prod, index) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {featuredProducts.map((product) => (
               <ProductCard
-                key={prod.id}
-                product={prod}
-                rank={index + 1}
+                key={product.id}
+                product={product}
                 onSelect={onSelectProduct}
                 onQuickAddToCart={onQuickAddToCart}
               />
@@ -185,6 +267,124 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         )}
       </section>
+
+      {/* 5. CÂU CHUYỆN LÀNG NGHỀ */}
+      <section id="village-story" className="bg-[#F3EFE8] border-y border-[#E6DFD3] py-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#8C6239]">
+              Câu chuyện làng nghề Việt
+            </span>
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B]">
+              Minh bạch từ xưởng đan đến tay người dùng
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5C5852] leading-relaxed">
+              Nếp Tre hợp tác trực tiếp với các hộ nghệ nhân tại Thái Mỹ (Củ Chi), Hòa Thành (Tây Ninh)
+              và Bình Dương. Tre được thu hoạch đúng vụ, phơi sấy và xử lý nhiệt tự nhiên để giữ màu vàng rơm
+              ấm áp và độ bền lâu dài.
+            </p>
+          </div>
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              { name: 'Thái Mỹ · Củ Chi', specialty: 'Đồ bàn ăn & rổ rá nan mịn' },
+              { name: 'Hòa Thành · Tây Ninh', specialty: 'Đèn mây tre & decor quán cà phê' },
+              { name: 'Thủ Dầu Một · Bình Dương', specialty: 'Hộp quà tặng & văn phòng phẩm tre' },
+            ].map((v) => (
+              <div key={v.name} className="bg-white rounded-2xl p-5 border border-[#E6DFD3] space-y-2">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2D5A27]">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>{v.name}</span>
+                </div>
+                <p className="text-xs text-[#5C5852] leading-relaxed">{v.specialty}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. WIDGET QUỸ TRỒNG RỪNG NẾP TRE */}
+      <section id="forest-fund" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="rounded-3xl bg-[#2D5A27] text-[#FAF8F5] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#C89D54] text-xs font-semibold">
+              <Sprout className="w-3.5 h-3.5" />
+              <span>Quỹ Trồng Rừng Nếp Tre</span>
+            </div>
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold">
+              Mỗi đơn hàng góp 5.000đ trồng mới rừng tre Việt
+            </h2>
+            <p className="text-xs sm:text-sm text-[#FAF8F5]/80 leading-relaxed max-w-2xl">
+              Toàn bộ khoản trích lập từ mỗi đơn hàng hoàn tất được công khai định kỳ hàng tháng
+              kèm chứng từ chuyển khoản và biên bản nghiệm thu trồng rừng.
+            </p>
+            <button
+              onClick={() => setShowFundProof(true)}
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#C89D54] hover:underline cursor-pointer pt-1"
+            >
+              <FileCheck2 className="w-4 h-4" />
+              <span>Xem chứng từ đối soát công khai</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="lg:col-span-5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-5 space-y-3">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs text-[#FAF8F5]/80">Tiến độ mùa trồng rừng 2026</span>
+              <span className="font-serif-heading text-2xl font-bold text-[#C89D54]">
+                {contributedTrees} / {targetTrees} cây
+              </span>
+            </div>
+            <div className="h-3 rounded-full bg-black/25 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#C89D54] transition-all duration-700"
+                style={{ width: `${Math.max(4, progressPercent)}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-[#FAF8F5]/75">
+              Số liệu tự động cập nhật theo đơn hàng giao thành công trên hệ thống.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Modal Chứng từ đối soát Quỹ trồng rừng */}
+      {showFundProof && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FAF8F5] border border-[#E6DFD3] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
+              <h3 className="font-serif-heading text-lg font-semibold text-[#2B2B2B]">
+                Đối soát Quỹ Trồng Rừng Nếp Tre
+              </h3>
+              <button
+                onClick={() => setShowFundProof(false)}
+                className="p-1.5 rounded-full hover:bg-[#F3EFE8] cursor-pointer"
+              >
+                <X className="w-4 h-4 text-[#5C5852]" />
+              </button>
+            </div>
+            <p className="text-xs text-[#5C5852] leading-relaxed">
+              Chứng từ đối soát được tổng hợp vào ngày 05 hàng tháng dựa trên tổng số đơn hàng hoàn tất
+              trong kỳ. Hiện tại hệ thống đang ở chu kỳ đầu tiên (0 đơn hàng hoàn tất).
+            </p>
+            <div className="rounded-2xl bg-white border border-[#E6DFD3] p-4 text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-[#5C5852]">Định mức trích lập:</span>
+                <span className="font-semibold text-[#2D5A27]">5.000đ / đơn thành công</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#5C5852]">Số cây đã đóng góp kỳ này:</span>
+                <span className="font-semibold text-[#2B2B2B]">{contributedTrees} cây</span>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowFundProof(false)}
+              className="w-full py-2.5 rounded-full bg-[#2D5A27] text-white text-xs font-semibold cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

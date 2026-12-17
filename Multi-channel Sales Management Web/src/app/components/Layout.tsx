@@ -184,13 +184,15 @@ export function Layout() {
         >
           {/* Logo */}
           <div className="flex items-center gap-3 px-4 h-16 flex-shrink-0" style={{ borderBottom: `1px solid ${sideBorder}` }}>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm bg-blue-600 text-white font-bold text-lg">
-              OS
-            </div>
+            <img
+              src="/images/neptre/logo.jpg"
+              alt="Logo Nếp Tre"
+              className="w-10 h-10 rounded-xl object-cover flex-shrink-0 shadow-sm border border-[#E6DFD3]"
+            />
             {!collapsed && (
               <div className="flex flex-col">
-                <span className="font-bold tracking-wider text-[15px]" style={{ color: dark ? "#f8fafc" : "#1e293b" }}>OMNI SALES</span>
-                <span className="text-[10px] font-semibold tracking-[.15em] uppercase -mt-1" style={{ color: "#2563eb" }}>Hệ Thống Đa Kênh</span>
+                <span className="font-bold tracking-wider text-[15px]" style={{ color: dark ? "#f8fafc" : "#1e293b" }}>NẾP TRE</span>
+                <span className="text-[10px] font-semibold tracking-[.15em] uppercase -mt-1" style={{ color: "#2563eb" }}>Quản Lý Đa Kênh</span>
               </div>
             )}
             <button onClick={() => setMobileOpen(false)} className="ml-auto lg:hidden" style={{ color: sideText }}>

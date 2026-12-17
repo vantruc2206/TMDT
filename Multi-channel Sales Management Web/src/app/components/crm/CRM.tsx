@@ -23,44 +23,12 @@ const segmentColors: Record<string, string> = {
   "At-Risk": "bg-red-100 text-red-700 border-red-200",
 };
 
-const messages = [
-  {
-    id: 1, customer: "Nguyễn Thị Hoa", channel: "shopee", avatar: "🛍️",
-    lastMsg: "Chị ơi serum trà xanh còn hàng không ạ?", time: "2 phút trước", unread: 2, status: "online"
-  },
-  {
-    id: 2, customer: "Trần Văn Minh", channel: "tiktok", avatar: "👤",
-    lastMsg: "Ship bao lâu tới HN vậy shop?", time: "15 phút trước", unread: 1, status: "online"
-  },
-  {
-    id: 3, customer: "Lê Thị Mai", channel: "lazada", avatar: "👩",
-    lastMsg: "Cảm ơn shop nhé, hàng đẹp lắm ạ 😍", time: "1 giờ trước", unread: 0, status: "away"
-  },
-  {
-    id: 4, customer: "Đặng Thị Hương", channel: "shopee", avatar: "🌸",
-    lastMsg: "Cho hỏi son 3CE màu Daffodil còn hàng không shop?", time: "2 giờ trước", unread: 3, status: "offline"
-  },
-  {
-    id: 5, customer: "Bùi Quang Trung", channel: "website", avatar: "👨",
-    lastMsg: "Mình muốn hỏi về thành phần kem chống nắng.", time: "3 giờ trước", unread: 0, status: "offline"
-  },
-];
-
 const quickReplies = [
   "Dạ shop còn hàng ạ! Bạn để lại địa chỉ để shop báo phí ship nhé 😊",
   "Đơn từ HN thường 2-3 ngày nhận ạ! Shop sẽ giao qua GHN nha bạn",
   "Sản phẩm phù hợp với da dầu mụn ạ. Bạn cho biết tình trạng da để shop tư vấn kỹ hơn nha!",
   "Shop đang có sale 20% các dòng Serum đến hết 31/3 ạ! Mua ngay để được giá tốt nha 🎉",
   "Bạn muốn đổi trả hàng mình tạo đơn thu hồi cho bạn ngay nha, hoàn toàn miễn phí ạ!",
-];
-
-const reviews = [
-  { id: 1, customer: "Nguyễn Thu Hà", rating: 5, product: "Serum HA+ Lana", channel: "shopee", content: "Serum thấm nhanh, cấp ẩm cực tốt cho da khô. Sẽ ủng hộ shop dài dài!", date: "16/03" },
-  { id: 2, customer: "Trần Ngọc Anh", rating: 2, product: "Kem Chống Nắng Lana", channel: "lazada", content: "Kem bị vón cục khi bôi lên da, không thẩm thấu tốt như quảng cáo. Rất thất vọng.", date: "15/03" },
-  { id: 3, customer: "Lê T.H", rating: 4, product: "Sữa Rửa Mặt Dịu Nhẹ", channel: "tiktok", content: "Sạch sâu nhưng vẫn giữ được độ ẩm, không bị khô căng. Giao hàng nhanh.", date: "14/03" },
-  { id: 4, customer: "Phạm Q.H", rating: 5, product: "Chanel No.5", channel: "website", content: "Hương thơm sang trọng, lưu hương lâu. Hàng chính hãng 100%, check code ok.", date: "13/03" },
-  { id: 5, customer: "Mai Tuyết", rating: 3, product: "Son Dưỡng Rose Gold", channel: "shopee", content: "Màu đẹp nhưng hơi nhanh trôi, cần thoa lại nhiều lần.", date: "12/03" },
-  { id: 6, customer: "Hoàng Gia Bảo", rating: 5, product: "Dior Sauvage", channel: "tiktok", content: "Mùi hương nam tính, rất cuốn hút. Shop đóng gói cẩn thận.", date: "11/03" },
 ];
 
 const channelColor: Record<string, string> = {
@@ -288,15 +256,7 @@ export function CRM() {
   const inputBg = dark ? "bg-gray-800 border-gray-700 text-white placeholder-gray-500" : "bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400";
   const divider = dark ? "border-gray-800" : "border-gray-100";
 
-  // Danh sách hiển thị: kết hợp API sessions và mock data nếu API chưa có dữ liệu
-  const displaySessions = apiSessions.length > 0 ? apiSessions : messages.map(m => ({
-    session_id: `mock-${m.id}`,
-    customer_name: m.customer,
-    last_message: m.lastMsg,
-    last_message_at: m.time,
-    unread_count: m.unread,
-    user_id: null
-  }));
+  const displaySessions = apiSessions;
 
   const activeSessionObj = displaySessions.find(s => s.session_id === selectedSessionId) || displaySessions[0];
 

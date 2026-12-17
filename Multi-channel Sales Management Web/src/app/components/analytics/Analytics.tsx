@@ -24,133 +24,23 @@ const formatCurrency = (value: number) => {
 const formatVND = (value: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(value || 0);
 
-// ─── DYNAMIC CONSISTENT MOCK DATA ────────────────────────────────────────────
-const PERIOD_DATA: Record<string, any> = {
-  "Tháng 4/2026": {
-    PL: {
-      revenue: 847_200_000,
-      cogs: 320_400_000,
-      grossProfit: 526_800_000,
-      platformFees: 84_720_000,
-      shippingCost: 42_360_000,
-      marketingCost: 33_888_000,
-      netProfit: 365_832_000,
-      margin: 43.2,
-    },
-    channelFees: [
-      { channel: "Shopee", commission: 8, payment: 2.5, fixed: 0, total: 38_360_000, revenue: 383_600_000 },
-      { channel: "TikTok Shop", commission: 4, payment: 2.5, fixed: 0, total: 25_416_000, revenue: 254_160_000 },
-      { channel: "Lazada", commission: 8, payment: 2.5, fixed: 0, total: 16_944_000, revenue: 169_440_000 },
-      { channel: "Website", commission: 0, payment: 2.5, fixed: 0, total: 1_000_000, revenue: 40_000_000 },
-    ],
-    employeeStats: [
-      { name: "Nguyễn Văn A", role: "Đóng gói", orders: 1284, messages: 0, accuracy: 99.2, color: "#3b82f6" },
-      { name: "Trần Thị B", role: "CSKH", orders: 0, messages: 846, accuracy: 98.9, color: "#10b981" },
-      { name: "Lê Văn C", role: "Đóng gói", orders: 1055, messages: 0, accuracy: 97.8, color: "#a855f7" },
-      { name: "Phạm Thị D", role: "CSKH", orders: 0, messages: 632, accuracy: 99.5, color: "#f59e0b" },
-    ]
-  },
-  "Tháng 3/2026": {
-    PL: {
-      revenue: 580_000_000,
-      cogs: 230_000_000,
-      grossProfit: 350_000_000,
-      platformFees: 58_000_000,
-      shippingCost: 30_000_000,
-      marketingCost: 25_000_000,
-      netProfit: 237_000_000,
-      margin: 40.8,
-    },
-    channelFees: [
-      { channel: "Shopee", commission: 8, payment: 2.5, fixed: 0, total: 26_000_000, revenue: 260_000_000 },
-      { channel: "TikTok Shop", commission: 4, payment: 2.5, fixed: 0, total: 17_400_000, revenue: 174_000_000 },
-      { channel: "Lazada", commission: 8, payment: 2.5, fixed: 0, total: 11_600_000, revenue: 116_000_000 },
-      { channel: "Website", commission: 0, payment: 2.5, fixed: 0, total: 750_000, revenue: 30_000_000 },
-    ],
-    employeeStats: [
-      { name: "Nguyễn Văn A", role: "Đóng gói", orders: 852, messages: 0, accuracy: 98.5, color: "#3b82f6" },
-      { name: "Trần Thị B", role: "CSKH", orders: 0, messages: 512, accuracy: 98.0, color: "#10b981" },
-      { name: "Lê Văn C", role: "Đóng gói", orders: 741, messages: 0, accuracy: 96.5, color: "#a855f7" },
-      { name: "Phạm Thị D", role: "CSKH", orders: 0, messages: 420, accuracy: 99.0, color: "#f59e0b" },
-    ]
-  },
-  "Q1/2026": {
-    PL: {
-      revenue: 1_620_000_000,
-      cogs: 650_000_000,
-      grossProfit: 970_000_000,
-      platformFees: 162_000_000,
-      shippingCost: 85_000_000,
-      marketingCost: 70_000_000,
-      netProfit: 653_000_000,
-      margin: 40.3,
-    },
-    channelFees: [
-      { channel: "Shopee", commission: 8, payment: 2.5, fixed: 0, total: 73_000_000, revenue: 730_000_000 },
-      { channel: "TikTok Shop", commission: 4, payment: 2.5, fixed: 0, total: 48_600_000, revenue: 486_000_000 },
-      { channel: "Lazada", commission: 8, payment: 2.5, fixed: 0, total: 32_400_000, revenue: 324_000_000 },
-      { channel: "Website", commission: 0, payment: 2.5, fixed: 0, total: 2_000_000, revenue: 80_000_000 },
-    ],
-    employeeStats: [
-      { name: "Nguyễn Văn A", role: "Đóng gói", orders: 2514, messages: 0, accuracy: 99.0, color: "#3b82f6" },
-      { name: "Trần Thị B", role: "CSKH", orders: 0, messages: 1540, accuracy: 98.5, color: "#10b981" },
-      { name: "Lê Văn C", role: "Đóng gói", orders: 2120, messages: 0, accuracy: 97.2, color: "#a855f7" },
-      { name: "Phạm Thị D", role: "CSKH", orders: 0, messages: 1210, accuracy: 99.2, color: "#f59e0b" },
-    ]
-  },
-  "Năm 2026": {
-    PL: {
-      revenue: 2_467_200_000,
-      cogs: 970_400_000,
-      grossProfit: 1_496_800_000,
-      platformFees: 246_720_000,
-      shippingCost: 127_360_000,
-      marketingCost: 103_888_000,
-      netProfit: 1_018_832_000,
-      margin: 41.3,
-    },
-    channelFees: [
-      { channel: "Shopee", commission: 8, payment: 2.5, fixed: 0, total: 111_360_000, revenue: 1_113_600_000 },
-      { channel: "TikTok Shop", commission: 4, payment: 2.5, fixed: 0, total: 74_016_000, revenue: 740_160_000 },
-      { channel: "Lazada", commission: 8, payment: 2.5, fixed: 0, total: 49_344_000, revenue: 493_440_000 },
-      { channel: "Website", commission: 0, payment: 2.5, fixed: 0, total: 3_000_000, revenue: 120_000_000 },
-    ],
-    employeeStats: [
-      { name: "Nguyễn Văn A", role: "Đóng gói", orders: 3798, messages: 0, accuracy: 99.1, color: "#3b82f6" },
-      { name: "Trần Thị B", role: "CSKH", orders: 0, messages: 2386, accuracy: 98.6, color: "#10b981" },
-      { name: "Lê Văn C", role: "Đóng gói", orders: 3175, messages: 0, accuracy: 97.4, color: "#a855f7" },
-      { name: "Phạm Thị D", role: "CSKH", orders: 0, messages: 1842, accuracy: 99.3, color: "#f59e0b" },
-    ]
-  }
+// ─── EMPTY / DEFAULT STRUCTURE ────────────────────────────────────────────────
+const EMPTY_PL = {
+  revenue: 0,
+  cogs: 0,
+  grossProfit: 0,
+  platformFees: 0,
+  shippingCost: 0,
+  marketingCost: 0,
+  netProfit: 0,
+  margin: 0,
 };
 
-const monthlyGrowth = [
-  { month: "T12/2025", lastYear: 520_000_000, thisYear: 610_000_000 },
-  { month: "T01/2026", lastYear: 480_000_000, thisYear: 590_000_000 },
-  { month: "T02/2026", lastYear: 450_000_000, thisYear: 520_000_000 },
-  { month: "T03/2026", lastYear: 580_000_000, thisYear: 847_200_000 },
-];
-
-const customerSegment = [
-  { name: "Khách VIP", value: 15, color: "#f59e0b" },
-  { name: "Thân thiết", value: 25, color: "#10b981" },
-  { name: "Phổ thông", value: 30, color: "#3b82f6" },
-  { name: "Khách mới", value: 20, color: "#ec4899" },
-  { name: "Nguy cơ rời bỏ", value: 10, color: "#ef4444" },
-];
-
-const returnReasons = [
-  { reason: "Kích ứng da / Dị ứng", count: 120, percent: 40 },
-  { reason: "Bể vỡ / Tràn màng seal", count: 60, percent: 20 },
-  { reason: "Giao sai màu son / loại", count: 90, percent: 30 },
-  { reason: "Lý do khác", count: 30, percent: 10 },
-];
-
-const topCategories = [
-  { name: "Chăm sóc da", revenue: 380_000_000, percent: 45, color: "#ec4899" },
-  { name: "Trang điểm", revenue: 200_000_000, percent: 24, color: "#a855f7" },
-  { name: "Nước hoa", revenue: 170_000_000, percent: 20, color: "#3b82f6" },
-  { name: "Chăm sóc tóc", revenue: 97_200_000, percent: 11, color: "#10b981" },
+const EMPTY_CHANNEL_FEES = [
+  { channel: "Shopee", commission: 8, payment: 2.5, fixed: 0, revenue: 0, total: 0 },
+  { channel: "TikTok Shop", commission: 4, payment: 2.5, fixed: 0, revenue: 0, total: 0 },
+  { channel: "Lazada", commission: 8, payment: 2.5, fixed: 0, revenue: 0, total: 0 },
+  { channel: "Website", commission: 0, payment: 2.5, fixed: 0, revenue: 0, total: 0 },
 ];
 
 // ─── CUSTOM TOOLTIP ─────────────────────────────────────────────────────────
@@ -181,8 +71,9 @@ export function Analytics() {
 
   useEffect(() => {
     async function loadAnalytics() {
-      const [orders] = await Promise.all([getOrders(), getCustomers()]);
+      const [orders, customers] = await Promise.all([getOrders(), getCustomers()]);
       const validOrders = orders.filter(o => o.status !== "cancelled");
+      const cancelledOrders = orders.filter(o => o.status === "cancelled");
       const revenue = validOrders.reduce((s, o) => s + (o.total || 0), 0);
       const cogs = Math.round(revenue * 0.4);
       const grossProfit = revenue - cogs;
@@ -208,20 +99,59 @@ export function Analytics() {
       const netProfit = grossProfit - platformFees - shippingCost - marketingCost;
       const margin = revenue > 0 ? Number(((netProfit / revenue) * 100).toFixed(1)) : 0;
 
+      // Real customer segments
+      const segCounts: Record<string, number> = {};
+      for (const c of customers) {
+        const seg = c.segment || "Khách mới";
+        segCounts[seg] = (segCounts[seg] || 0) + 1;
+      }
+      const totalCust = customers.length || 1;
+      const segColors = ["#f59e0b", "#10b981", "#3b82f6", "#ec4899", "#ef4444"];
+      const customerSegment = Object.entries(segCounts).map(([name, cnt], idx) => ({
+        name,
+        value: Math.round((cnt / totalCust) * 100),
+        color: segColors[idx % segColors.length],
+      }));
+
+      // Real return/cancel summary
+      const returnReasons = cancelledOrders.length > 0
+        ? [{ reason: "Đơn hàng đã hủy", count: cancelledOrders.length, percent: 100 }]
+        : [];
+
+      // Real monthly growth from orders
+      const byMonth: Record<string, number> = {};
+      for (const o of validOrders) {
+        const d = o.created_at ? new Date(o.created_at) : new Date();
+        const key = `T${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+        byMonth[key] = (byMonth[key] || 0) + (o.total || 0);
+      }
+      const monthlyGrowth = Object.entries(byMonth).map(([month, thisYear]) => ({
+        month,
+        lastYear: 0,
+        thisYear,
+      }));
+
       setLiveData({
         PL: { revenue, cogs, grossProfit, platformFees, shippingCost, marketingCost, netProfit, margin },
         channelFees,
-        employeeStats: PERIOD_DATA["Tháng 4/2026"].employeeStats,
+        customerSegment,
+        returnReasons,
+        monthlyGrowth,
+        topCategories: [],
       });
     }
     loadAnalytics();
   }, []);
 
-  const currentData =
-    period === "Thời gian thực (DB)" && liveData
-      ? liveData
-      : PERIOD_DATA[period] || PERIOD_DATA["Tháng 4/2026"];
-  const { PL, channelFees, employeeStats } = currentData;
+  const currentData = liveData || {
+    PL: EMPTY_PL,
+    channelFees: EMPTY_CHANNEL_FEES,
+    customerSegment: [],
+    returnReasons: [],
+    monthlyGrowth: [],
+    topCategories: [],
+  };
+  const { PL, channelFees, customerSegment, returnReasons, monthlyGrowth, topCategories } = currentData;
 
   const textPrimary = dark ? "text-white" : "text-gray-900";
   const textSec = dark ? "text-gray-400" : "text-gray-500";
@@ -258,10 +188,6 @@ export function Analytics() {
             className={`px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`}
           >
             <option>Thời gian thực (DB)</option>
-            <option>Tháng 4/2026</option>
-            <option>Tháng 3/2026</option>
-            <option>Q1/2026</option>
-            <option>Năm 2026</option>
           </select>
           <button className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}>
             <Download className="w-4 h-4" />
@@ -422,8 +348,8 @@ export function Analytics() {
 
           {/* Summary cards per channel */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {channelFees.map((f, i) => {
-              const feeRate = ((f.total / f.revenue) * 100).toFixed(1);
+            {channelFees.map((f: any, i: number) => {
+              const feeRate = f.revenue > 0 ? ((f.total / f.revenue) * 100).toFixed(1) : "0.0";
               const colors = ["#EE4D2D", "#010101", "#0F146D"];
               const bgs = [dark ? "from-orange-950/40 to-transparent" : "from-orange-50 to-white",
               dark ? "from-gray-800/70 to-transparent" : "from-gray-50 to-white",
@@ -478,8 +404,8 @@ export function Analytics() {
                   </tr>
                 </thead>
                 <tbody>
-                  {channelFees.map(fee => {
-                    const feePercent = ((fee.total / fee.revenue) * 100).toFixed(1);
+                  {channelFees.map((fee: any) => {
+                    const feePercent = fee.revenue > 0 ? ((fee.total / fee.revenue) * 100).toFixed(1) : "0.0";
                     return (
                       <tr key={fee.channel} className={`border-b last:border-0 ${dark ? "border-gray-800 hover:bg-gray-800" : "border-gray-50 hover:bg-gray-50"} transition-colors`}>
                         <td className={`p-3 font-semibold ${textPrimary}`}>{fee.channel}</td>
@@ -504,7 +430,11 @@ export function Analytics() {
                     <td colSpan={2} />
                     <td className="p-3 font-bold text-red-500">{formatVND(channelFees.reduce((s, f) => s + f.total, 0))}</td>
                     <td className="p-3 text-xs font-semibold text-orange-600">
-                      {((channelFees.reduce((s, f) => s + f.total, 0) / channelFees.reduce((s, f) => s + f.revenue, 0)) * 100).toFixed(1)}% avg
+                      {(() => {
+                        const totRev = channelFees.reduce((s: number, f: any) => s + f.revenue, 0);
+                        const totFee = channelFees.reduce((s: number, f: any) => s + f.total, 0);
+                        return totRev > 0 ? ((totFee / totRev) * 100).toFixed(1) : "0.0";
+                      })()}% avg
                     </td>
                   </tr>
                 </tbody>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Trash2, ArrowRight, ShoppingBag, ChevronRight } from 'lucide-react';
+import { X, Trash2, ShoppingBag, ArrowRight, Truck, Sprout } from 'lucide-react';
 import { CartItem } from '../services/api';
 
 interface CartModalProps {
@@ -7,9 +7,12 @@ interface CartModalProps {
   onClose: () => void;
   items: CartItem[];
   onRemoveItem: (sku: string) => void;
-  onUpdateQuantity?: (sku: string, quantity: number) => void;
+  onUpdateQuantity?: (sku: string, newQty: number) => void;
   onProceedToCheckout: () => void;
 }
+
+const FREE_SHIP_THRESHOLD = 250000;
+const FOREST_FUND_CONTRIBUTION = 5000;
 
 export const CartModal: React.FC<CartModalProps> = ({
   isOpen,
@@ -26,97 +29,125 @@ export const CartModal: React.FC<CartModalProps> = ({
     return sum + price * item.quantity;
   }, 0);
 
+  const remainingForFreeShip = Math.max(0, FREE_SHIP_THRESHOLD - totalAmount);
+  const shipProgress = Math.min(100, Math.round((totalAmount / FREE_SHIP_THRESHOLD) * 100));
+
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-xs flex justify-end">
-      <div className="bg-white w-full max-w-md h-full flex flex-col shadow-2xl animate-slide-left">
-        
-        {/* Top Header */}
-        <div className="p-6 border-b border-[#e5e5e5] bg-[#111111] text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <ShoppingBag className="w-5 h-5 text-[#e52e2e]" />
-            <h3 className="text-lg font-black tracking-tight uppercase">Giỏ Hàng Của Bạn</h3>
+    <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-xs flex justify-end">
+      <div className="w-full max-w-md bg-[#FAF8F5] h-full shadow-2xl flex flex-col justify-between animate-slide-left border-l border-[#E6DFD3]">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-[#E6DFD3] bg-white flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <ShoppingBag className="w-5 h-5 text-[#2D5A27]" />
+            <h3 className="font-serif-heading text-lg font-semibold text-[#2B2B2B]">
+              Giỏ Hàng Của Bạn ({items.reduce((acc, i) => acc + i.quantity, 0)})
+            </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-white/70 hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-2 text-[#5C5852] hover:text-[#2B2B2B] hover:bg-[#F3EFE8] rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Stepped Breadcrumb (LocknLock Style) */}
-        <div className="bg-[#f5f5f5] px-6 py-2.5 border-b border-[#e5e5e5] flex items-center gap-2 text-[11px] font-bold">
-          <span className="text-[#0072bc] uppercase">GIỎ HÀNG</span>
-          <ChevronRight className="w-3 h-3 text-[#707072]" />
-          <span className="text-[#707072] uppercase">THANH TOÁN</span>
-          <ChevronRight className="w-3 h-3 text-[#707072]" />
-          <span className="text-[#707072] uppercase">THÀNH CÔNG</span>
-        </div>
+        {/* Shipping Subsidy Progress Bar */}
+        {items.length > 0 && (
+          <div className="px-6 py-3 bg-[#F3EFE8] border-b border-[#E6DFD3] space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#2B2B2B]">
+              <Truck className="w-4 h-4 text-[#2D5A27] shrink-0" />
+              {remainingForFreeShip > 0 ? (
+                <span>
+                  Mua thêm{' '}
+                  <strong className="text-[#2D5A27]">
+                    {remainingForFreeShip.toLocaleString('vi-VN')}đ
+                  </strong>{' '}
+                  để được hỗ trợ phí ship cho đơn từ 250.000đ
+                </span>
+              ) : (
+                <span className="text-[#2D5A27] font-semibold">
+                  Đơn hàng đã đạt mức hỗ trợ phí ship từ Nếp Tre!
+                </span>
+              )}
+            </div>
+            <div className="h-2 rounded-full bg-white border border-[#E6DFD3] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#2D5A27] transition-all duration-500"
+                style={{ width: `${shipProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
 
-        {/* Cart Items List / Empty State */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        {/* Items List */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-3">
           {items.length === 0 ? (
-            /* Empty Cart State (LocknLock Layout 2) */
             <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
-              <div className="w-20 h-20 bg-[#f5f5f5] rounded-full flex items-center justify-center text-[#707072]">
-                <ShoppingBag className="w-10 h-10" />
+              <div className="w-20 h-20 bg-[#F3EFE8] rounded-full flex items-center justify-center text-[#8C6239]">
+                <ShoppingBag className="w-9 h-9" />
               </div>
               <div>
-                <h4 className="text-lg font-black uppercase text-[#111111] tracking-tight">GIỎ HÀNG TRỐNG</h4>
-                <p className="text-xs text-[#707072] mt-1 max-w-xs mx-auto">
-                  Sẵn sàng mua sắm chưa? Hãy khám phá những sản phẩm chất lượng tại OMNI STORE!
+                <h4 className="font-serif-heading text-lg font-semibold text-[#2B2B2B]">
+                  Giỏ hàng đang trống
+                </h4>
+                <p className="text-xs text-[#5C5852] mt-1 max-w-xs mx-auto">
+                  Sẵn sàng mang nét mộc mạc làng nghề Việt vào không gian của bạn cùng Nếp Tre!
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="px-6 py-3 bg-[#0072bc] text-white rounded-full text-xs font-bold hover:bg-[#005c99] transition-all cursor-pointer shadow-md uppercase tracking-wider"
+                className="px-6 py-3 bg-[#2D5A27] text-white rounded-full text-xs font-semibold hover:bg-[#23471E] transition-all cursor-pointer shadow-sm"
               >
-                KHÁM PHÁ SẢN PHẨM
+                Khám phá sản phẩm
               </button>
             </div>
           ) : (
             items.map((item) => {
               const productName = item.product_name || item.product?.name || 'Sản Phẩm';
               const price = item.price ?? item.product?.base_price ?? item.variant?.price ?? 0;
-              const imgUrl = item.image_url || item.product?.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80';
+              const imgUrl =
+                item.image_url ||
+                item.product?.images?.[0]?.image_url ||
+                '/images/neptre/cat_ban_an.jpg';
 
               return (
                 <div
                   key={item.id}
-                  className="flex items-center gap-4 p-3 bg-[#f9f9f9] rounded-2xl border border-[#e5e5e5] hover:border-[#111111] transition-all"
+                  className="flex items-center gap-3.5 p-3 bg-white rounded-2xl border border-[#E6DFD3] hover:border-[#2D5A27]/40 transition-all"
                 >
-                  <div className="w-16 h-16 bg-white rounded-xl overflow-hidden shrink-0 border border-[#e5e5e5] p-1">
-                    <img
-                      src={imgUrl}
-                      alt={productName}
-                      className="w-full h-full object-contain"
-                    />
+                  <div className="w-16 h-16 bg-[#F3EFE8] rounded-xl overflow-hidden shrink-0 border border-[#E6DFD3]">
+                    <img src={imgUrl} alt={productName} className="w-full h-full object-cover" />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-xs font-bold text-[#111111] truncate">{productName}</h4>
-                    <p className="text-[10px] text-[#707072] mt-0.5">SKU: {item.sku}</p>
+                    <h4 className="font-serif-heading text-xs font-semibold text-[#2B2B2B] truncate">
+                      {productName}
+                    </h4>
+                    <p className="text-[10px] text-[#8C6239] mt-0.5">SKU: {item.sku}</p>
                     <div className="flex items-center justify-between mt-2">
-                      <span className="text-xs font-black text-[#111111]">
+                      <span className="text-xs font-bold text-[#2D5A27]">
                         {price.toLocaleString('vi-VN')}đ
                       </span>
-                      
-                      {/* Quantity Controls (+ / -) */}
-                      <div className="flex items-center border border-[#e5e5e5] rounded-lg bg-white px-1.5 py-0.5">
+
+                      <div className="flex items-center border border-[#E6DFD3] rounded-full bg-[#FAF8F5] px-1.5 py-0.5">
                         <button
-                          onClick={() => onUpdateQuantity ? onUpdateQuantity(item.sku, item.quantity - 1) : onRemoveItem(item.sku)}
-                          className="w-5 h-5 font-bold text-xs text-[#707072] hover:text-[#111111] flex items-center justify-center cursor-pointer"
-                          title="Giảm"
+                          onClick={() =>
+                            onUpdateQuantity
+                              ? onUpdateQuantity(item.sku, item.quantity - 1)
+                              : onRemoveItem(item.sku)
+                          }
+                          className="w-5 h-5 font-bold text-xs text-[#5C5852] hover:text-[#2B2B2B] flex items-center justify-center cursor-pointer"
                         >
-                          -
+                          −
                         </button>
-                        <span className="w-6 text-center text-xs font-extrabold text-[#111111]">
+                        <span className="w-6 text-center text-xs font-bold text-[#2B2B2B]">
                           {item.quantity}
                         </span>
                         <button
-                          onClick={() => onUpdateQuantity && onUpdateQuantity(item.sku, item.quantity + 1)}
-                          className="w-5 h-5 font-bold text-xs text-[#707072] hover:text-[#111111] flex items-center justify-center cursor-pointer"
-                          title="Tăng"
+                          onClick={() =>
+                            onUpdateQuantity && onUpdateQuantity(item.sku, item.quantity + 1)
+                          }
+                          className="w-5 h-5 font-bold text-xs text-[#5C5852] hover:text-[#2B2B2B] flex items-center justify-center cursor-pointer"
                         >
                           +
                         </button>
@@ -126,7 +157,7 @@ export const CartModal: React.FC<CartModalProps> = ({
 
                   <button
                     onClick={() => onRemoveItem(item.sku)}
-                    className="p-2 text-[#707072] hover:text-[#e52e2e] rounded-full hover:bg-white transition-colors cursor-pointer shrink-0"
+                    className="p-2 text-[#8C847B] hover:text-red-600 rounded-full hover:bg-[#FAF8F5] transition-colors cursor-pointer shrink-0"
                     title="Xóa sản phẩm"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -137,26 +168,35 @@ export const CartModal: React.FC<CartModalProps> = ({
           )}
         </div>
 
-        {/* Footer Summary & Proceed CTA */}
+        {/* Footer Summary */}
         {items.length > 0 && (
-          <div className="p-6 border-t border-[#e5e5e5] bg-[#f9f9f9] space-y-4">
+          <div className="p-6 border-t border-[#E6DFD3] bg-white space-y-3.5">
+            <div className="rounded-xl bg-[#2D5A27]/5 border border-[#2D5A27]/20 px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 text-[#2D5A27] font-medium">
+                <Sprout className="w-4 h-4 shrink-0" />
+                Dự kiến trích Quỹ Trồng Rừng Nếp Tre:
+              </span>
+              <span className="font-bold text-[#2D5A27]">
+                {FOREST_FUND_CONTRIBUTION.toLocaleString('vi-VN')}đ
+              </span>
+            </div>
+
             <div className="flex items-center justify-between text-sm">
-              <span className="font-bold text-[#707072]">TỔNG TIỀN DỰ KIẾN:</span>
-              <span className="font-black text-xl text-[#111111]">
+              <span className="font-semibold text-[#5C5852]">Tạm tính:</span>
+              <span className="font-bold text-xl text-[#2D5A27]">
                 {totalAmount.toLocaleString('vi-VN')}đ
               </span>
             </div>
 
             <button
               onClick={onProceedToCheckout}
-              className="w-full bg-[#111111] text-white py-4 rounded-full text-xs font-bold uppercase tracking-wider hover:bg-[#e52e2e] transition-colors cursor-pointer shadow-lg flex items-center justify-center gap-2"
+              className="w-full bg-[#2D5A27] text-white py-3.5 rounded-full text-xs font-semibold hover:bg-[#23471E] transition-colors cursor-pointer shadow-sm flex items-center justify-center gap-2"
             >
-              TIẾN HÀNH THANH TOÁN
+              <span>Tiến hành thanh toán</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         )}
-
       </div>
     </div>
   );

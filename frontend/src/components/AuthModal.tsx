@@ -23,8 +23,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
   const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotChannel, setForgotChannel] = useState<'email' | 'phone'>('email');
+  const [forgotStep, setForgotStep] = useState<'send' | 'verify' | 'reset'>('send');
+  const [otpInfoMsg, setOtpInfoMsg] = useState('');
   const [recoveryInput, setRecoveryInput] = useState('');
+  const [resetToken, setResetToken] = useState('');
   const [newResetPassword, setNewResetPassword] = useState('');
+  const [confirmResetPassword, setConfirmResetPassword] = useState('');
   const [resetSuccessMsg, setResetSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -109,89 +114,89 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border border-[#e5e5e5] animate-scale-up grid grid-cols-1 md:grid-cols-12 relative">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-[#FAF8F5] w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border border-[#E6DFD3] animate-scale-up grid grid-cols-1 md:grid-cols-12 relative">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-9 h-9 bg-white/80 hover:bg-white text-[#111111] rounded-full flex items-center justify-center transition-colors cursor-pointer shadow-md"
+          className="absolute top-4 right-4 z-10 w-9 h-9 bg-white/90 hover:bg-white text-[#2B2B2B] rounded-full flex items-center justify-center transition-colors cursor-pointer shadow-sm border border-[#E6DFD3]"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Left Column: Member Benefits Poster */}
-        <div className="md:col-span-5 bg-linear-to-br from-[#111111] via-[#28282a] to-[#000000] text-white p-8 flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute -right-12 -bottom-12 w-48 h-48 bg-[#0072bc]/30 rounded-full blur-2xl"></div>
+        {/* Left Column: Nếp Tre Member Poster */}
+        <div className="md:col-span-5 bg-[#2D5A27] text-[#FAF8F5] p-8 flex flex-col justify-between relative overflow-hidden">
+          <div className="absolute -right-12 -bottom-12 w-48 h-48 bg-[#C89D54]/20 rounded-full blur-2xl"></div>
 
           <div className="space-y-6 relative z-10">
             <div>
-              <span className="text-[10px] font-black tracking-widest text-[#0072bc] uppercase bg-[#0072bc]/20 px-2.5 py-1 rounded-full border border-[#0072bc]/30">
-                ƯU ĐÃI ĐỘC QUYỀN THÀNH VIÊN
+              <span className="text-[10px] font-bold tracking-widest text-[#C89D54] uppercase bg-white/10 px-3 py-1 rounded-full border border-[#C89D54]/30">
+                Thủ công làng nghề Việt
               </span>
-              <h3 className="text-2xl font-black tracking-tight mt-3">
-                Thành Viên OMNISTORE
+              <h3 className="font-serif-heading text-2xl sm:text-3xl font-semibold tracking-tight mt-3">
+                Thành Viên Nếp Tre
               </h3>
-              <p className="text-xs text-white/70 mt-1">
-                Tạo tài khoản mua sắm tích điểm, nhận voucher ưu đãi và quản lý đơn hàng thông minh.
+              <p className="text-xs text-[#FAF8F5]/80 mt-1.5 leading-relaxed">
+                Đăng nhập để theo dõi đơn hàng, tích lũy đóng góp Quỹ Trồng Rừng và nhận tư vấn B2B nhanh chóng.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10 space-y-1">
-                <Percent className="w-5 h-5 text-amber-400" />
-                <h4 className="text-xs font-bold">Voucher Giảm Giá</h4>
-                <p className="text-[10px] text-white/70">Mỗi tháng</p>
+              <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/15 space-y-1">
+                <Percent className="w-5 h-5 text-[#C89D54]" />
+                <h4 className="text-xs font-bold">Ưu Đãi Thành Viên</h4>
+                <p className="text-[10px] text-[#FAF8F5]/75">Hỗ trợ ship từ 250k</p>
               </div>
 
-              <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10 space-y-1">
-                <Award className="w-5 h-5 text-emerald-400" />
-                <h4 className="text-xs font-bold">Tích Điểm Mua Sắm</h4>
-                <p className="text-[10px] text-white/70">Đổi điểm & Tận hưởng</p>
+              <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/15 space-y-1">
+                <Award className="w-5 h-5 text-[#C89D54]" />
+                <h4 className="text-xs font-bold">Quỹ Trồng Rừng</h4>
+                <p className="text-[10px] text-[#FAF8F5]/75">5.000đ mỗi đơn hàng</p>
               </div>
 
-              <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10 space-y-1">
-                <Tag className="w-5 h-5 text-blue-400" />
-                <h4 className="text-xs font-bold">Giảm Giá Trực Tiếp</h4>
-                <p className="text-[10px] text-white/70">Trên từng đơn hàng</p>
+              <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/15 space-y-1">
+                <Tag className="w-5 h-5 text-[#C89D54]" />
+                <h4 className="text-xs font-bold">Đơn B2B &amp; VAT</h4>
+                <p className="text-[10px] text-[#FAF8F5]/75">Quán cà phê · Homestay</p>
               </div>
 
-              <div className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/10 space-y-1">
-                <Gift className="w-5 h-5 text-purple-400" />
-                <h4 className="text-xs font-bold">Quà Tặng Sinh Nhật</h4>
-                <p className="text-[10px] text-white/70">Đặc quyền VIP</p>
+              <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/15 space-y-1">
+                <Gift className="w-5 h-5 text-[#C89D54]" />
+                <h4 className="text-xs font-bold">Đổi Trả 100%</h4>
+                <p className="text-[10px] text-[#FAF8F5]/75">Nếu gãy nan / móp méo</p>
               </div>
             </div>
           </div>
 
-          <div className="text-[11px] text-white/50 pt-6 relative z-10 border-t border-white/10">
-            Hỗ trợ Google & Meta Facebook OAuth 2.0 chuẩn ISO/IEC 27001.
+          <div className="text-[11px] text-[#FAF8F5]/65 pt-6 relative z-10 border-t border-white/15">
+            Bảo mật dữ liệu cá nhân tuân thủ Nghị định 356/2025/NĐ-CP.
           </div>
         </div>
 
         {/* Right Column: Auth Form */}
-        <div className="md:col-span-7 p-8 space-y-6 flex flex-col justify-center">
+        <div className="md:col-span-7 p-8 space-y-6 flex flex-col justify-center bg-[#FAF8F5]">
 
           {/* Tab Switcher */}
-          <div className="flex items-center gap-6 border-b border-[#e5e5e5] pb-3">
+          <div className="flex items-center gap-6 border-b border-[#E6DFD3] pb-3">
             <button
               onClick={() => { setActiveTab('login'); setErrorMessage(''); }}
-              className={`text-base font-black tracking-tight transition-colors cursor-pointer pb-1 relative ${
-                activeTab === 'login' ? 'text-[#111111]' : 'text-[#707072] hover:text-[#111111]'
+              className={`font-serif-heading text-lg font-semibold transition-colors cursor-pointer pb-1 relative ${
+                activeTab === 'login' ? 'text-[#2D5A27]' : 'text-[#5C5852] hover:text-[#2B2B2B]'
               }`}
             >
               Đăng Nhập
-              {activeTab === 'login' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-[#111111]"></div>}
+              {activeTab === 'login' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-[#2D5A27]"></div>}
             </button>
 
             <button
               onClick={() => { setActiveTab('register'); setErrorMessage(''); }}
-              className={`text-base font-black tracking-tight transition-colors cursor-pointer pb-1 relative ${
-                activeTab === 'register' ? 'text-[#111111]' : 'text-[#707072] hover:text-[#111111]'
+              className={`font-serif-heading text-lg font-semibold transition-colors cursor-pointer pb-1 relative ${
+                activeTab === 'register' ? 'text-[#2D5A27]' : 'text-[#5C5852] hover:text-[#2B2B2B]'
               }`}
             >
               Đăng Ký Mới
-              {activeTab === 'register' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-[#111111]"></div>}
+              {activeTab === 'register' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-[#2D5A27]"></div>}
             </button>
           </div>
 
@@ -203,19 +208,38 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setErrorMessage('');
                 setResetSuccessMsg('');
                 try {
-                  const val = recoveryInput.trim();
-                  const isRecKey = val.toUpperCase().startsWith('REC-');
-                  const res = await api.resetPassword(
-                    forgotEmail.trim(),
-                    newResetPassword,
-                    isRecKey ? val : undefined,
-                    !isRecKey ? val : undefined
-                  );
-                  setResetSuccessMsg(res.message);
-                  setTimeout(() => {
-                    setActiveTab('login');
-                    setUsername(forgotEmail.trim());
-                  }, 2000);
+                  if (forgotStep === 'send') {
+                    const res = await api.forgotPassword(forgotEmail.trim(), forgotChannel);
+                    setForgotStep('verify');
+                    setOtpInfoMsg(res.message);
+                  } else if (forgotStep === 'verify') {
+                    const res = await api.verifyOtp(forgotEmail.trim(), recoveryInput.trim());
+                    setResetToken(res.reset_token);
+                    setForgotStep('reset');
+                    setOtpInfoMsg(res.message);
+                  } else {
+                    if (newResetPassword !== confirmResetPassword) {
+                      setErrorMessage('Mật khẩu xác nhận không khớp. Vui lòng nhập lại.');
+                      setLoading(false);
+                      return;
+                    }
+                    const res = await api.resetPassword(
+                      forgotEmail.trim(),
+                      newResetPassword,
+                      resetToken
+                    );
+                    setResetSuccessMsg(res.message);
+                    setTimeout(() => {
+                      setActiveTab('login');
+                      setForgotStep('send');
+                      setOtpInfoMsg('');
+                      setRecoveryInput('');
+                      setResetToken('');
+                      setNewResetPassword('');
+                      setConfirmResetPassword('');
+                      setUsername(forgotEmail.trim());
+                    }, 2000);
+                  }
                 } catch (err: any) {
                   setErrorMessage(err?.message || 'Khôi phục mật khẩu thất bại.');
                 } finally {
@@ -224,60 +248,141 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               }}
               className="space-y-4"
             >
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-[11px] text-blue-800 font-medium">
-                Nhập <strong>Email</strong> cùng <strong>Khóa khôi phục (REC-XXXX-XXXX)</strong> hoặc <strong>Số điện thoại đã đăng ký</strong> để đặt lại mật khẩu mà vẫn giữ nguyên toàn bộ lịch sử đơn hàng.
+              <div className="p-3 bg-[#F3EFE8] border border-[#E6DFD3] rounded-xl text-[11px] text-[#5C5852] font-medium">
+                {forgotStep === 'send'
+                  ? 'Bước 1/3: Nhập Email hoặc Số điện thoại để nhận mã OTP (hiệu lực 3 phút).'
+                  : forgotStep === 'verify'
+                  ? otpInfoMsg || 'Bước 2/3: Nhập mã OTP 6 số để xác nhận trước khi đặt mật khẩu mới.'
+                  : otpInfoMsg || 'Bước 3/3: Đã xác thực OTP. Nhập mật khẩu mới bên dưới.'}
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#111111] uppercase tracking-wider block">Email tài khoản</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="nhap.email@example.com"
-                  value={forgotEmail}
-                  onChange={(e) => setForgotEmail(e.target.value)}
-                  className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-4 py-3 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white focus:outline-hidden"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#111111] uppercase tracking-wider block">Khóa khôi phục hoặc SĐT</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="REC-XXXX-XXXX hoặc 09xxxxxxxx"
-                  value={recoveryInput}
-                  onChange={(e) => setRecoveryInput(e.target.value)}
-                  className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-4 py-3 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white focus:outline-hidden"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#111111] uppercase tracking-wider block">Mật khẩu mới</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="Tối thiểu 6 ký tự"
-                  value={newResetPassword}
-                  onChange={(e) => setNewResetPassword(e.target.value)}
-                  className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-4 py-3 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white focus:outline-hidden"
-                />
-              </div>
+
+              {forgotStep === 'send' && (
+                <>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setForgotChannel('email')}
+                      className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+                        forgotChannel === 'email'
+                          ? 'bg-[#2D5A27] text-white border-[#2D5A27]'
+                          : 'bg-white text-[#5C5852] border-[#E6DFD3]'
+                      }`}
+                    >
+                      Gửi qua Gmail
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForgotChannel('phone')}
+                      className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+                        forgotChannel === 'phone'
+                          ? 'bg-[#2D5A27] text-white border-[#2D5A27]'
+                          : 'bg-white text-[#5C5852] border-[#E6DFD3]'
+                      }`}
+                    >
+                      Gửi qua SĐT
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#2B2B2B] uppercase tracking-wider block">
+                      {forgotChannel === 'email' ? 'Email tài khoản' : 'Số điện thoại hoặc Email'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder={forgotChannel === 'email' ? 'nhap.email@gmail.com' : '09xxxxxxxx'}
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      className="w-full bg-white text-xs text-[#2B2B2B] px-4 py-3 rounded-xl border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden"
+                    />
+                  </div>
+                </>
+              )}
+
+              {forgotStep === 'verify' && (
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#2B2B2B] uppercase tracking-wider block">
+                    Mã xác nhận OTP (hiệu lực 3 phút)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nhập mã 6 số đã nhận"
+                    value={recoveryInput}
+                    onChange={(e) => setRecoveryInput(e.target.value)}
+                    className="w-full bg-white text-xs text-[#2B2B2B] px-4 py-3 rounded-xl border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden"
+                  />
+                </div>
+              )}
+
+              {forgotStep === 'reset' && (
+                <>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#2B2B2B] uppercase tracking-wider block">
+                      Mật khẩu mới
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="Tối thiểu 6 ký tự"
+                      value={newResetPassword}
+                      onChange={(e) => setNewResetPassword(e.target.value)}
+                      className="w-full bg-white text-xs text-[#2B2B2B] px-4 py-3 rounded-xl border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-[#2B2B2B] uppercase tracking-wider block">
+                      Xác nhận lại mật khẩu mới
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="Nhập lại mật khẩu mới"
+                      value={confirmResetPassword}
+                      onChange={(e) => setConfirmResetPassword(e.target.value)}
+                      className="w-full bg-white text-xs text-[#2B2B2B] px-4 py-3 rounded-xl border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden"
+                    />
+                  </div>
+                </>
+              )}
+
               {errorMessage && (
                 <div className="bg-red-50 text-red-700 p-3 rounded-xl text-xs font-bold border border-red-200">{errorMessage}</div>
               )}
               {resetSuccessMsg && (
                 <div className="bg-emerald-50 text-emerald-700 p-3 rounded-xl text-xs font-bold border border-emerald-200">{resetSuccessMsg}</div>
               )}
+
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full btn-primary py-3.5 text-xs font-bold shadow-lg disabled:opacity-50 cursor-pointer"
+                className="w-full bg-[#2D5A27] hover:bg-[#23471E] text-white py-3.5 rounded-full text-xs font-semibold shadow-sm disabled:opacity-50 cursor-pointer transition-colors"
               >
-                {loading ? 'Đang xử lý...' : 'Đặt Lại Mật Khẩu & Giữ Lịch Sử'}
+                {loading
+                  ? 'Đang xử lý...'
+                  : forgotStep === 'send'
+                  ? 'Gửi Mã OTP'
+                  : forgotStep === 'verify'
+                  ? 'Xác Nhận OTP'
+                  : 'Đặt Lại Mật Khẩu'}
               </button>
+
+              {forgotStep === 'verify' && (
+                <button
+                  type="button"
+                  onClick={() => { setForgotStep('send'); setOtpInfoMsg(''); setErrorMessage(''); }}
+                  className="w-full text-xs font-semibold text-[#8C6239] hover:underline cursor-pointer"
+                >
+                  Đổi Email / SĐT hoặc gửi lại mã
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => { setActiveTab('login'); setErrorMessage(''); }}
-                className="w-full text-xs font-bold text-[#707072] hover:text-[#111111] cursor-pointer"
+                onClick={() => { setActiveTab('login'); setForgotStep('send'); setErrorMessage(''); }}
+                className="w-full text-xs font-semibold text-[#5C5852] hover:text-[#2D5A27] cursor-pointer"
               >
                 ← Quay lại Đăng Nhập
               </button>
@@ -332,7 +437,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full btn-primary py-3.5 text-xs font-bold shadow-lg disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-[#2D5A27] hover:bg-[#23471E] text-white py-3.5 rounded-full text-xs font-semibold shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 {loading ? 'Đang xác thực...' : 'Đăng Nhập Ngay'}
                 <ArrowRight className="w-4 h-4" />
@@ -439,7 +544,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#111111] text-white py-3.5 rounded-xl text-xs font-bold hover:bg-[#e52e2e] transition-colors cursor-pointer shadow-lg disabled:opacity-50"
+                className="w-full bg-[#2D5A27] hover:bg-[#23471E] text-white py-3.5 rounded-full text-xs font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50"
               >
                 {loading ? 'Đang tạo tài khoản...' : 'Tạo Tài Khoản Thành Viên Ngay'}
               </button>

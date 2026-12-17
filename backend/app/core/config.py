@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Settings:
-    PROJECT_NAME: str = "Hệ Thống Bán Hàng Đa Kênh API"
+    PROJECT_NAME: str = "Nếp Tre API"
     VERSION: str = "1.0.0"
     
     # URL kết nối Database Supabase PostgreSQL

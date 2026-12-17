@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Search, ShoppingBag, User as UserIcon, Menu as MenuIcon, LogOut, ChevronDown, Sparkles, Flame, Tag, Package } from 'lucide-react';
+import {
+  Search,
+  ShoppingBag,
+  User as UserIcon,
+  LogOut,
+  ChevronDown,
+  Package,
+  MessageCircle,
+  Sprout,
+  Compass,
+} from 'lucide-react';
 import { MegaMenu } from './MegaMenu';
 import { Category } from '../services/api';
 
@@ -15,7 +25,15 @@ interface NavbarProps {
   categories?: Category[];
   onOpenMyOrders?: () => void;
   onOpenProfile?: () => void;
+  onOpenChat?: () => void;
 }
+
+const CORE_MENU_GROUPS = [
+  { label: 'Đồ bàn ăn & bếp', query: 'bàn ăn' },
+  { label: 'Decor gọn nhẹ', query: 'decor' },
+  { label: 'Quà tặng xanh', query: 'quà tặng' },
+  { label: 'Phụ kiện', query: 'phụ kiện' },
+];
 
 export const Navbar: React.FC<NavbarProps> = ({
   cartCount,
@@ -29,6 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   categories = [],
   onOpenMyOrders,
   onOpenProfile,
+  onOpenChat,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
@@ -37,177 +56,223 @@ export const Navbar: React.FC<NavbarProps> = ({
     e.preventDefault();
     if (searchQuery.trim()) {
       onSearch(searchQuery.trim());
+    } else {
+      onNavigateCatalog();
     }
   };
 
+  const scrollToSection = (id: string) => {
+    onNavigateHome();
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-[#e5e5e5] shadow-xs">
-      {/* Top Utility Bar */}
-      <div className="bg-[#111111] text-white text-[11px] font-semibold py-1.5 px-4 text-center tracking-wider flex items-center justify-between">
-        <div className="hidden sm:block text-[10px] text-white/70">HOTLINE HỖ TRỢ: 1900 5351 (09:00 - 18:00)</div>
-        <div className="mx-auto sm:mx-0">
-          ⚡ BIG SALE - VOUCHER GIẢM 25% CHO ĐƠN TỪ 899K | ĐỔI TRẢ TRONG 30 NGÀY
-        </div>
-        <div className="hidden sm:flex items-center gap-4 text-[10px] text-white/80">
-          <button onClick={onOpenMyOrders || onNavigateCatalog} className="hover:text-white transition-colors cursor-pointer flex items-center gap-1">
-            <Package className="w-3 h-3 text-amber-400" />
-            Tra cứu đơn hàng
-          </button>
-          <span>|</span>
-          <button onClick={onNavigateCatalog} className="hover:text-white transition-colors cursor-pointer">Cửa hàng</button>
+    <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E6DFD3]">
+      {/* Top Eco-Bar */}
+      <div className="bg-[#2D5A27] text-[#FAF8F5] text-[11px] font-medium px-4 py-1.5 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 truncate">
+            <Sprout className="w-3.5 h-3.5 text-[#C89D54] shrink-0" />
+            <span className="truncate">
+              Nếp Tre – Giữ nếp Việt trong từng sợi đan · Hỗ trợ phí ship đơn từ 250.000đ
+            </span>
+          </div>
+          <div className="hidden sm:flex items-center gap-4 shrink-0 text-[11px]">
+            <button
+              onClick={() => scrollToSection('forest-fund')}
+              className="hover:text-[#C89D54] transition-colors cursor-pointer"
+            >
+              Quỹ trồng rừng
+            </button>
+            <span className="opacity-40">|</span>
+            <button
+              onClick={() => scrollToSection('village-story')}
+              className="hover:text-[#C89D54] transition-colors cursor-pointer"
+            >
+              Làng nghề Thái Mỹ
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Main Header Container */}
+      {/* Main Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-18 gap-4 sm:gap-8">
-          
-          {/* Logo Brand */}
+        <div className="flex items-center justify-between h-16 gap-3 sm:gap-6">
+          {/* Logo Nếp Tre */}
           <button
             onClick={onNavigateHome}
-            className="flex items-center gap-2 cursor-pointer group shrink-0"
+            className="flex items-center gap-2.5 cursor-pointer group shrink-0"
           >
-            <div className="bg-[#111111] text-white font-black px-3 py-1 text-xl rounded-md tracking-tighter group-hover:bg-[#0072bc] transition-colors">
-              OMNI
+            <img
+              src="/images/neptre/logo.jpg"
+              alt="Logo Nếp Tre"
+              className="w-10 h-10 rounded-xl object-cover border border-[#E6DFD3] shadow-xs group-hover:scale-105 transition-transform"
+            />
+            <div className="text-left">
+              <div className="font-serif-heading font-bold text-xl tracking-tight text-[#2B2B2B] leading-none">
+                Nếp Tre
+              </div>
+              <div className="text-[10px] tracking-[0.12em] uppercase text-[#8C6239] font-semibold mt-0.5">
+                Thủ công làng nghề
+              </div>
             </div>
-            <span className="font-extrabold text-xl tracking-tight text-[#111111]">
-              STORE<span className="text-[#0072bc]">.</span>
-            </span>
           </button>
 
-          {/* Search Input Bar */}
-          <form onSubmit={handleSearchSubmit} className="flex-1 max-w-xl relative hidden md:block">
+          {/* Search Input */}
+          <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md relative hidden md:block">
             <input
               type="text"
-              placeholder="Tìm kiếm sản phẩm, bình nước, thiết bị gia dụng, đồ điện..."
+              placeholder="Tìm khay tre, giỏ đan, đèn mây tre, quà tặng xanh..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#f5f5f5] text-xs text-[#111111] placeholder-[#707072] pl-4 pr-10 py-2.5 rounded-full border border-transparent focus:border-[#111111] focus:bg-white focus:outline-hidden transition-all shadow-xs"
+              className="w-full bg-white text-xs text-[#2B2B2B] placeholder-[#8C847B] pl-4 pr-10 py-2.5 rounded-full border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden transition-all"
             />
             <button
               type="submit"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#111111] hover:text-[#0072bc] p-1 cursor-pointer transition-colors"
+              aria-label="Tìm kiếm"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C5852] hover:text-[#2D5A27] p-1 cursor-pointer transition-colors"
             >
               <Search className="w-4 h-4" />
             </button>
           </form>
 
-          {/* User Auth & Cart Controls */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Right Actions */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Quick Consultation */}
+            <button
+              onClick={onOpenChat}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#2D5A27]/30 bg-[#2D5A27]/5 hover:bg-[#2D5A27] text-[#2D5A27] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+              title="Tư vấn trực tuyến"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Tư vấn</span>
+            </button>
+
+            {/* User Account */}
             {currentUser ? (
-              <div className="flex items-center gap-2">
+              <div className="relative group">
                 <button
                   onClick={onOpenProfile}
-                  className="flex items-center gap-1.5 bg-[#111111] text-white hover:bg-[#0072bc] px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer shadow-xs group"
-                  title="Thông tin cá nhân & Địa chỉ"
+                  className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full border border-[#E6DFD3] bg-white hover:border-[#2D5A27] transition-colors cursor-pointer"
                 >
-                  <UserIcon className="w-3.5 h-3.5 text-[#0072bc] group-hover:text-white transition-colors" />
-                  <span className="max-w-[100px] truncate">{currentUser.full_name || currentUser.username}</span>
+                  <div className="w-7 h-7 bg-[#2D5A27] text-white rounded-full flex items-center justify-center font-bold text-xs uppercase">
+                    {currentUser.full_name?.charAt(0) || currentUser.email?.charAt(0) || 'U'}
+                  </div>
+                  <span className="hidden lg:block text-xs font-semibold text-[#2B2B2B] max-w-[100px] truncate">
+                    {currentUser.full_name || 'Thành viên'}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-[#5C5852]" />
                 </button>
-                <button
-                  onClick={onOpenMyOrders}
-                  className="p-2 text-[#707072] hover:text-[#0072bc] rounded-full hover:bg-[#f5f5f5] transition-colors cursor-pointer"
-                  title="Đơn hàng của tôi"
-                >
-                  <Package className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={onLogout}
-                  className="p-2 text-[#707072] hover:text-[#e52e2e] rounded-full hover:bg-[#f5f5f5] transition-colors cursor-pointer"
-                  title="Đăng xuất"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
+
+                <div className="absolute right-0 mt-1 w-52 bg-white border border-[#E6DFD3] rounded-2xl shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                  <div className="px-4 py-2 border-b border-[#E6DFD3] text-[11px] text-[#5C5852]">
+                    <p className="font-bold text-[#2B2B2B] truncate">{currentUser.full_name || 'Khách hàng'}</p>
+                    <p className="truncate">{currentUser.email}</p>
+                  </div>
+                  {onOpenProfile && (
+                    <button
+                      onClick={onOpenProfile}
+                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2B2B2B] hover:bg-[#FAF8F5] flex items-center gap-2 cursor-pointer"
+                    >
+                      <UserIcon className="w-3.5 h-3.5 text-[#2D5A27]" />
+                      Thông tin tài khoản
+                    </button>
+                  )}
+                  {onOpenMyOrders && (
+                    <button
+                      onClick={onOpenMyOrders}
+                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2B2B2B] hover:bg-[#FAF8F5] flex items-center gap-2 cursor-pointer"
+                    >
+                      <Package className="w-3.5 h-3.5 text-[#2D5A27]" />
+                      Đơn hàng của tôi
+                    </button>
+                  )}
+                  {onLogout && (
+                    <button
+                      onClick={onLogout}
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer border-t border-[#E6DFD3] mt-1"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Đăng xuất
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
-              <div className="flex items-center gap-2 text-xs font-bold">
-                <button
-                  onClick={onOpenAuth}
-                  className="text-[#111111] hover:text-[#0072bc] py-1 px-2 cursor-pointer transition-colors"
-                >
-                  Đăng nhập
-                </button>
-                <span className="text-[#e5e5e5]">|</span>
-                <button
-                  onClick={onOpenAuth}
-                  className="text-[#707072] hover:text-[#111111] py-1 px-2 cursor-pointer transition-colors"
-                >
-                  Đăng ký
-                </button>
-              </div>
+              <button
+                onClick={onOpenAuth}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#E6DFD3] bg-white hover:border-[#2D5A27] text-xs font-semibold text-[#2B2B2B] cursor-pointer transition-colors"
+              >
+                <UserIcon className="w-3.5 h-3.5 text-[#2D5A27]" />
+                <span className="hidden sm:inline">Đăng nhập</span>
+              </button>
             )}
 
-            {/* Cart Icon Button with Counter */}
+            {/* Cart Button */}
             <button
               onClick={onOpenCart}
-              className="relative p-2.5 text-[#111111] hover:bg-[#f5f5f5] rounded-full transition-colors cursor-pointer"
-              title="Giỏ hàng"
+              aria-label="Giỏ hàng"
+              className="relative p-2.5 rounded-full bg-[#2D5A27] text-white hover:bg-[#23471E] transition-colors cursor-pointer"
             >
-              <ShoppingBag className="w-5 h-5" />
+              <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
-                <span className="absolute top-1 right-1 bg-[#0072bc] text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center animate-pulse">
+                <span className="absolute -top-1 -right-1 bg-[#C89D54] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-xs">
                   {cartCount}
                 </span>
               )}
             </button>
           </div>
-
         </div>
 
-        {/* Secondary Category Navigation Bar */}
-        <div className="flex items-center gap-6 py-2.5 text-xs font-bold text-[#111111] border-t border-[#f1f1f1] overflow-x-auto no-scrollbar relative">
-          
-          {/* Mega Menu Toggle Button */}
+        {/* Sub-Navigation Menu */}
+        <nav className="flex items-center gap-6 py-2.5 border-t border-[#E6DFD3]/70 text-xs font-medium text-[#5C5852] overflow-x-auto no-scrollbar">
           <button
-            onMouseEnter={() => setIsMegaMenuOpen(true)}
             onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
-            className="flex items-center gap-2 bg-[#111111] text-white px-4 py-1.5 rounded-full hover:bg-[#0072bc] transition-colors cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 font-semibold text-[#2D5A27] hover:text-[#23471E] shrink-0 cursor-pointer"
           >
-            <MenuIcon className="w-4 h-4" />
-            <span>Danh Mục & Bộ Lọc</span>
-            <ChevronDown className="w-3 h-3" />
+            <Compass className="w-3.5 h-3.5" />
+            <span>Tất cả danh mục</span>
+            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isMegaMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {CORE_MENU_GROUPS.map((item) => (
+            <button
+              key={item.label}
+              onClick={() => onSearch(item.query)}
+              className="hover:text-[#2D5A27] shrink-0 transition-colors cursor-pointer"
+            >
+              {item.label}
+            </button>
+          ))}
+
+          <button
+            onClick={() => scrollToSection('village-story')}
+            className="hover:text-[#2D5A27] shrink-0 transition-colors cursor-pointer"
+          >
+            Câu chuyện làng nghề
           </button>
 
           <button
-            onClick={() => onNavigateCatalog()}
-            className="hover:text-[#0072bc] flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+            onClick={() => scrollToSection('forest-fund')}
+            className="hover:text-[#2D5A27] shrink-0 transition-colors cursor-pointer flex items-center gap-1"
           >
-            <Flame className="w-3.5 h-3.5 text-[#e52e2e]" />
-            <span>Tất Cả Sản Phẩm</span>
+            <Sprout className="w-3.5 h-3.5 text-[#2D5A27]" />
+            <span>Quỹ trồng rừng</span>
           </button>
-
-          {categories
-            .filter((c) => !c.parent_id)
-            .map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => onSearch(cat.name)}
-                className="hover:text-[#0072bc] shrink-0 transition-colors cursor-pointer"
-              >
-                {cat.name}
-              </button>
-            ))}
-
-          <div className="ml-auto hidden lg:flex items-center gap-1 font-black text-[#111111] shrink-0">
-            <span>OMNISTORE</span>
-            <span className="text-[#0072bc] uppercase text-[10px] tracking-wider ml-1 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-              Rewards
-            </span>
-          </div>
-        </div>
+        </nav>
       </div>
 
-      {/* Expandable Mega Menu Dropdown */}
+      {/* Expandable Mega Menu */}
       <MegaMenu
         categories={categories}
         isOpen={isMegaMenuOpen}
         onClose={() => setIsMegaMenuOpen(false)}
         onSelectCategory={(query) => {
-          if (query !== undefined) {
-            onSearch(query);
-          } else {
-            onNavigateCatalog();
-          }
+          onSearch(query || '');
+          setIsMegaMenuOpen(false);
         }}
       />
     </header>

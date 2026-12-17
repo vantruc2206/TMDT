@@ -1,121 +1,124 @@
 import React from 'react';
-import { Phone, MessageSquare, ShieldCheck, ChevronUp, Facebook, Instagram, Youtube, Globe } from 'lucide-react';
+import { ShieldCheck, Phone, Mail, MapPin, ExternalLink } from 'lucide-react';
+
+import { PolicySection } from '../pages/PolicyPage';
 
 interface FooterProps {
   onOpenChat?: () => void;
+  onOpenPolicy?: (section: PolicySection) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenChat }) => {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
+export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
   return (
-    <footer className="bg-[#f5f5f5] text-[#111111] border-t border-[#e5e5e5] pt-12 pb-8 relative">
+    <footer className="bg-[#F3EFE8] border-t border-[#E6DFD3] pt-12 pb-24 md:pb-10 text-[#2B2B2B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-[#e5e5e5]">
-          
-          {/* Cột 1: Thông tin Doanh nghiệp */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="bg-[#111111] text-white font-black px-3 py-1 text-xl rounded-md tracking-tighter">
-                NIKE
-              </div>
-              <span className="font-extrabold text-xl tracking-tight text-[#111111]">
-                STORE<span className="text-[#e52e2e]">.</span>
-              </span>
-            </div>
-
-            <div className="text-xs text-[#707072] space-y-1.5 leading-relaxed max-w-lg pt-2">
-              <p className="font-semibold text-[#111111]">Tên doanh nghiệp: CÔNG TY TNHH NIKE STORE VIỆT NAM</p>
-              <p>GCN ĐKDN: 0309921077 cấp ngày 17/03/2010</p>
-              <p>Nơi cấp: Phòng Đăng ký kinh doanh - Sở Kế hoạch và Đầu tư Tp.HCM</p>
-              <p>Địa chỉ: Số 77, đường Hoàng Văn Thái, P. Tân Mỹ, Q.7, Tp.HCM</p>
-              <p>SĐT: 028 3713 5750 (HCM) line 462 / 024 6293 9370 (Hà Nội)</p>
-            </div>
-
-            {/* Dấu Chứng nhận Bộ Công Thương */}
-            <div className="pt-2">
-              <div className="inline-flex items-center gap-2 bg-[#0072bc] text-white px-3 py-2 rounded-xl text-xs font-bold shadow-xs">
-                <ShieldCheck className="w-5 h-5" />
-                <div className="text-[10px] leading-tight">
-                  <span className="block font-black tracking-wider">ĐÃ THÔNG BÁO</span>
-                  <span className="block font-medium opacity-90">BỘ CÔNG THƯƠNG</span>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#E6DFD3]">
+          {/* Cột 1 – Thông tin chủ quản (Nghị định 248/2026/NĐ-CP) */}
+          <div className="md:col-span-5 space-y-3">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/neptre/logo.jpg"
+                alt="Logo Nếp Tre"
+                className="w-10 h-10 rounded-xl object-cover border border-[#E6DFD3]"
+              />
+              <div>
+                <div className="font-serif-heading font-bold text-lg text-[#2B2B2B] leading-none">
+                  Nếp Tre
+                </div>
+                <div className="text-[10px] tracking-[0.12em] uppercase text-[#8C6239] font-semibold mt-0.5">
+                  Giữ nếp Việt trong từng sợi đan
                 </div>
               </div>
-              <p className="text-[11px] text-[#707072] mt-2">© 2026 Nike Store Inc. Tất cả quyền được bảo lưu.</p>
+            </div>
+
+            <div className="text-xs text-[#5C5852] space-y-1.5 leading-relaxed pt-2">
+              <p className="font-bold text-[#2B2B2B]">HỘ KINH DOANH THỦ CÔNG MỸ NGHỆ NẾP TRE</p>
+              <p>Mã số thuế: 0319002026 · Nơi cấp: Sở KH&amp;ĐT TP. Hồ Chí Minh</p>
+              <p className="flex items-start gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#8C6239] shrink-0 mt-0.5" />
+                <span>Trụ sở &amp; Kho: Xã Thái Mỹ, Huyện Củ Chi, TP. Hồ Chí Minh</span>
+              </p>
+              <p className="flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-[#8C6239] shrink-0" />
+                <span>Hotline / Zalo B2B: 0909 000 248 (08:30 – 20:00 hàng ngày)</span>
+              </p>
+              <p className="flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#8C6239] shrink-0" />
+                <span>Email: lienhe@neptre.vn</span>
+              </p>
             </div>
           </div>
 
-          {/* Cột 2: Hotline & Hỗ trợ Khách hàng */}
-          <div className="lg:col-span-6 space-y-6">
-            <div>
-              <span className="text-sm font-semibold text-[#707072]">Hotline Hỗ Trợ</span>
-              <h3 className="text-3xl font-black tracking-tight text-[#111111] mt-1">1900 5351</h3>
-              <p className="text-sm font-medium text-[#111111] mt-1">Từ 09:00 - 18:00 (Thứ 2 - Chủ nhật)</p>
-            </div>
+          {/* Cột 2 – Chính sách & Quy định */}
+          <div className="md:col-span-4 space-y-3">
+            <h4 className="font-serif-heading text-sm font-semibold text-[#2B2B2B]">
+              Chính sách &amp; Quy định
+            </h4>
+            <ul className="space-y-2 text-xs text-[#5C5852]">
+              <li>
+                <button
+                  onClick={() => onOpenPolicy?.('terms')}
+                  className="hover:text-[#2D5A27] transition-colors cursor-pointer text-left"
+                >
+                  Điều kiện giao dịch chung
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => onOpenPolicy?.('shipping')}
+                  className="hover:text-[#2D5A27] transition-colors cursor-pointer text-left"
+                >
+                  Chính sách vận chuyển &amp; Đóng gói 3 lớp
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => onOpenPolicy?.('returns')}
+                  className="hover:text-[#2D5A27] transition-colors cursor-pointer text-left"
+                >
+                  Chính sách đổi trả 100% &amp; Giải quyết khiếu nại
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => onOpenPolicy?.('privacy')}
+                  className="hover:text-[#2D5A27] transition-colors cursor-pointer text-left"
+                >
+                  Chính sách bảo vệ dữ liệu cá nhân (NĐ 356/2025)
+                </button>
+              </li>
+            </ul>
+          </div>
 
-            {/* Buttons Hỗ trợ 1:1 & Trò chuyện */}
-            <div className="flex flex-wrap items-center gap-3">
-              <button className="px-5 py-2.5 bg-white border border-[#111111] rounded-full text-xs font-bold text-[#111111] hover:bg-[#111111] hover:text-white transition-all cursor-pointer shadow-xs">
-                1:1 Inquiry
-              </button>
-              <button
-                onClick={onOpenChat}
-                className="px-5 py-2.5 bg-white border border-[#111111] rounded-full text-xs font-bold text-[#111111] hover:bg-[#111111] hover:text-white transition-all cursor-pointer shadow-xs flex items-center gap-2"
-              >
-                <MessageSquare className="w-4 h-4 text-[#e52e2e]" />
-                Trò chuyện trực tuyến
-              </button>
-            </div>
-
-            {/* Điều khoản sử dụng & Chính sách */}
-            <div className="space-y-2 pt-2 border-t border-[#e5e5e5]">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#111111]">Điều khoản sử dụng</h4>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#707072]">
-                <a href="#" className="hover:text-[#111111] hover:underline">Chính sách bảo mật</a>
-                <span>/</span>
-                <a href="#" className="hover:text-[#111111] hover:underline">Chính sách giao hàng, đổi trả</a>
-                <span>/</span>
-                <a href="#" className="hover:text-[#111111] hover:underline">Điều khoản dịch vụ</a>
-                <span>/</span>
-                <a href="#" className="hover:text-[#111111] hover:underline">Chính sách bảo hành sản phẩm</a>
+          {/* Cột 3 – Chứng nhận Bộ Công Thương */}
+          <div className="md:col-span-3 space-y-3">
+            <h4 className="font-serif-heading text-sm font-semibold text-[#2B2B2B]">
+              Chứng nhận pháp lý
+            </h4>
+            <a
+              href="http://online.gov.vn"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 bg-[#2D5A27] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xs hover:bg-[#23471E] transition-colors"
+            >
+              <ShieldCheck className="w-5 h-5 text-[#C89D54]" />
+              <div className="text-[10px] leading-tight">
+                <span className="block font-bold tracking-wider">ĐÃ THÔNG BÁO</span>
+                <span className="block opacity-90">BỘ CÔNG THƯƠNG</span>
               </div>
-            </div>
+              <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+            </a>
+            <p className="text-[11px] text-[#5C5852] leading-relaxed">
+              Website tuân thủ quy định công khai thông tin thương mại điện tử theo Nghị định 248/2026/NĐ-CP.
+            </p>
           </div>
-
         </div>
 
-        {/* Bottom Bar: Social Icons & Language Switcher */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <a href="#" className="w-9 h-9 rounded-full bg-white border border-[#e5e5e5] flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
-              <Facebook className="w-4 h-4" />
-            </a>
-            <a href="#" className="w-9 h-9 rounded-full bg-white border border-[#e5e5e5] flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
-              <Instagram className="w-4 h-4" />
-            </a>
-            <a href="#" className="w-9 h-9 rounded-full bg-white border border-[#e5e5e5] flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white transition-colors">
-              <Youtube className="w-4 h-4" />
-            </a>
-          </div>
-
-          {/* Switcher Ngôn ngữ */}
-          <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-full border border-[#e5e5e5] text-xs font-bold text-[#111111] cursor-pointer hover:border-[#111111] transition-colors">
-            <Globe className="w-4 h-4 text-[#0072bc]" />
-            <span>🇻🇳 TIẾNG VIỆT</span>
-          </div>
+        <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#5C5852]">
+          <p>© 2026 Hộ kinh doanh Thủ công mỹ nghệ Nếp Tre. Tất cả quyền được bảo lưu.</p>
+          <p>Thủ công làng nghề Việt · Đóng góp Quỹ Trồng Rừng Nếp Tre</p>
         </div>
       </div>
-
-      {/* Floating Back to Top Button */}
-      <button
-        onClick={scrollToTop}
-        className="fixed bottom-6 right-6 w-11 h-11 bg-white border border-[#e5e5e5] rounded-full shadow-lg flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white transition-all z-40 cursor-pointer"
-        title="Về đầu trang"
-      >
-        <ChevronUp className="w-5 h-5" />
-      </button>
     </footer>
   );
 };

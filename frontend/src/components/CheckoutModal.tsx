@@ -1,43 +1,117 @@
-import React, { useState } from 'react';
-import { X, CreditCard, ShieldCheck, MapPin, Tag, Truck, Check, ChevronDown, ChevronUp, Lock, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  CreditCard,
+  ShieldCheck,
+  MapPin,
+  Tag,
+  Truck,
+  Lock,
+  ArrowRight,
+  Sprout,
+  Clock,
+  Plus,
+} from 'lucide-react';
 import { CartItem, Order, Payment, api } from '../services/api';
+import { PolicySection } from '../pages/PolicyPage';
+import {
+  FALLBACK_PROVINCES,
+  VietnamProvince,
+  getVietnamLocations,
+  cleanDetailAddress,
+  formatFullAddress,
+} from '../data/vietnamLocations';
 
 interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   items: CartItem[];
+  onUpdateQuantity?: (sku: string, newQty: number) => void;
   onOrderCreated: (order: Order, payment: Payment | null) => void;
+  onOpenPolicy?: (section: PolicySection, fromCheckout?: boolean) => void;
 }
+
+const FREE_SHIP_THRESHOLD = 250000;
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   isOpen,
   onClose,
   items,
+  onUpdateQuantity,
   onOrderCreated,
+  onOpenPolicy,
 }) => {
-  // Step Accordion state: 1 = Delivery Address & Contact, 2 = Payment Method
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
-
-  // Form states
+  // Bước 1 – Thông tin nhận hàng & Sổ địa chỉ đã lưu
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | 'new'>('new');
+  const [saveNewAddress, setSaveNewAddress] = useState(true);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState('TP. Hồ Chí Minh');
+  const [ward, setWard] = useState('');
+  const [provincesList, setProvincesList] = useState<VietnamProvince[]>(FALLBACK_PROVINCES);
   const [deliveryNote, setDeliveryNote] = useState('');
-  const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'express' | 'pickup'>('standard');
 
-  // Payment method
-  const [provider, setProvider] = useState<'vietqr' | 'momo' | 'vnpay' | 'cod'>('vietqr');
-  
+  useEffect(() => {
+    getVietnamLocations().then((list) => {
+      setProvincesList(list);
+      const prov = list.find((p) => p.name === city) || list[0];
+      if (prov && !ward) {
+        setWard(prov.wards[0] || '');
+      }
+    });
+  }, []);
+
+  const currentProvinceObj = provincesList.find((p) => p.name === city) || provincesList[0];
+  const wardsList = currentProvinceObj?.wards || [];
+
+  const applyAddressObj = (addr: any, fallbackEmail?: string) => {
+    setSelectedAddressId(addr.id);
+    setFullName(addr.receiver_name || '');
+    setPhone(addr.phone || '');
+    if (fallbackEmail) setEmail(fallbackEmail);
+    setAddress(addr.detail || '');
+    setCity(addr.province || 'TP. Hồ Chí Minh');
+    setWard(addr.ward || addr.district || '');
+  };
+
+  useEffect(() => {
+    if (!isOpen || !api.getToken()) return;
+    Promise.all([
+      api.getCurrentUser().catch(() => null),
+      api.getAddresses().catch(() => []),
+    ]).then(([user, addrs]) => {
+      const userEmail = user?.email || '';
+      if (userEmail) setEmail(userEmail);
+      if (addrs && addrs.length > 0) {
+        setSavedAddresses(addrs);
+        const def = addrs.find((a: any) => a.is_default) || addrs[0];
+        applyAddressObj(def, userEmail);
+      } else {
+        setSavedAddresses([]);
+        setSelectedAddressId('new');
+        if (user) {
+          setFullName((prev) => prev || user.full_name || '');
+          setPhone((prev) => prev || user.phone || '');
+        }
+      }
+    });
+  }, [isOpen]);
+
+  // Bước 3 – Phương thức thanh toán
+  const [provider, setProvider] = useState<'cod' | 'vietqr'>('vietqr');
+
+  // Bước 4 – Cơ chế đồng ý chủ động (MẶC ĐỊNH KHÔNG ĐÁNH DẤU SẴN)
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [agreedMarketing, setAgreedMarketing] = useState(false);
+
   // Voucher
   const [voucherCode, setVoucherCode] = useState('');
   const [appliedVoucherCode, setAppliedVoucherCode] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
-  const [voucherOpen, setVoucherOpen] = useState(false);
 
-  // UI state
-  const [itemsOpen, setItemsOpen] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -48,7 +122,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     return sum + price * item.quantity;
   }, 0);
 
-  const shippingFee = deliveryMethod === 'express' ? 30000 : 0;
+  const shippingFee = rawSubtotal >= FREE_SHIP_THRESHOLD || rawSubtotal === 0 ? 0 : 25000;
   const finalTotal = Math.max(0, rawSubtotal - discountAmount + shippingFee);
 
   const handleApplyVoucher = async () => {
@@ -62,19 +136,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     } catch (err: any) {
       setDiscountAmount(0);
       setAppliedVoucherCode('');
-      setErrorMessage(err?.message || 'Mã Voucher không hợp lệ hoặc đã hết hạn.');
+      setErrorMessage(err?.message || 'Mã ưu đãi không hợp lệ hoặc đã hết hạn.');
     }
   };
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (currentStep === 1) {
-      if (!fullName.trim() || !phone.trim() || !address.trim()) {
-        setErrorMessage('Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng.');
-        return;
-      }
-      setErrorMessage('');
-      setCurrentStep(2);
+    if (!fullName.trim() || !phone.trim() || !address.trim()) {
+      setErrorMessage('Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng.');
+      return;
+    }
+    if (!agreedTerms) {
+      setErrorMessage(
+        'Vui lòng tích chọn đồng ý Điều kiện giao dịch chung, Chính sách đổi trả và Bảo mật dữ liệu cá nhân để đặt hàng.'
+      );
       return;
     }
 
@@ -82,29 +157,53 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setErrorMessage('');
 
     try {
-      const fullDeliveryInfo = `[${fullName} - ${phone} - ${email}] ${address}, ${city}. Ghi chú: ${deliveryNote || 'Không'}`;
+      const cleanedDetail = cleanDetailAddress(address, ward, city);
+      const formattedAddr = formatFullAddress(cleanedDetail, ward, city);
+      const fullDeliveryInfo = `[${fullName} - ${phone} - ${email}] ${formattedAddr}. Ghi chú: ${
+        deliveryNote || 'Không'
+      }${agreedMarketing ? ' [Đồng ý nhận tin làng nghề]' : ''}`;
       const orderItems = items.map((i) => ({ sku: i.sku, quantity: i.quantity }));
-      
-      // 1. Create Order
+
+      // Tự động lưu thông tin người nhận vào Hồ sơ & Sổ địa chỉ
+      if (api.getToken()) {
+        api
+          .updateProfile({
+            full_name: fullName.trim(),
+            phone: phone.trim(),
+          })
+          .catch(() => {});
+
+        if ((selectedAddressId === 'new' && saveNewAddress) || savedAddresses.length === 0) {
+          await api
+            .saveAddress({
+              receiver_name: fullName.trim(),
+              phone: phone.trim(),
+              province: city.trim() || 'TP. Hồ Chí Minh',
+              district: '',
+              ward: ward.trim(),
+              detail: cleanedDetail || address.trim(),
+              is_default: savedAddresses.length === 0,
+            })
+            .catch(() => {});
+        }
+      }
+
       const order = await api.createOrder(orderItems, fullDeliveryInfo, undefined, {
         shipping_fee: shippingFee,
         voucher_code: appliedVoucherCode || undefined,
       });
 
-      // 2. For COD: record COD payment in DB, then go straight to order confirmation
       if (provider === 'cod') {
         try {
           await api.createPayment(order.id, 'cod', finalTotal);
         } catch {
-          // Non-fatal if offline demo mode
+          // Non-fatal
         }
         onOrderCreated(order, null);
         return;
       }
 
-      // 3. For electronic payment methods: initialize payment
-      const payment = await api.createPayment(order.id, provider, finalTotal);
-
+      const payment = await api.createPayment(order.id, 'vietqr', finalTotal);
       onOrderCreated(order, payment);
     } catch (err: any) {
       console.error('Lỗi khởi tạo đơn hàng:', err);
@@ -115,380 +214,415 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-      <div className="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden animate-scale-up border border-[#e5e5e5] max-h-[88vh] flex flex-col">
-        
-        {/* Header - Nike Style Top Bar */}
-        <div className="px-5 py-3 bg-[#111111] text-white flex items-center justify-between shrink-0">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+      <div className="bg-[#FAF8F5] w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden border border-[#E6DFD3] max-h-[90vh] flex flex-col">
+        {/* Header */}
+        <div className="px-6 py-4 bg-[#2D5A27] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="bg-[#e52e2e] text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">
-              OMNI CHECKOUT
+            <span className="bg-[#C89D54] text-[#2B2B2B] text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+              Nếp Tre Checkout
             </span>
-            <h2 className="text-base font-black tracking-tight">Thanh Toán Đơn Hàng</h2>
+            <h2 className="font-serif-heading text-lg font-semibold">
+              Thanh toán 1 trang · Tuân thủ 2026
+            </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-white/70 hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 text-white/80 hover:text-white rounded-full hover:bg-white/10 transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Main Content - 2 Column Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 overflow-y-auto flex-1 divide-y lg:divide-y-0 lg:divide-x divide-[#e5e5e5]">
-          
-          {/* Left Column: Multi-Step Form Flow (7 Cols) */}
-          <form onSubmit={handleCheckoutSubmit} className="lg:col-span-7 p-4 sm:p-5 space-y-4">
-            
-            {/* STEP 1: Delivery Address & Contact Details */}
-            <div className={`border rounded-xl transition-all ${currentStep === 1 ? 'border-[#111111] shadow-xs' : 'border-[#e5e5e5] bg-[#fdfdfd]'}`}>
-              <div 
-                onClick={() => setCurrentStep(1)}
-                className="p-3 flex items-center justify-between cursor-pointer border-b border-[#f0f0f0]"
-              >
-                <div className="flex items-center gap-3">
-                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black ${
-                    currentStep === 1 ? 'bg-[#111111] text-white' : 'bg-emerald-500 text-white'
-                  }`}>
-                    {currentStep > 1 ? <Check className="w-4 h-4" /> : '1'}
-                  </span>
-                  <div>
-                    <h3 className="font-extrabold text-sm text-[#111111]">Tùy Chọn Giao Hàng & Địa Chỉ</h3>
-                    {currentStep > 1 && fullName && (
-                      <p className="text-xs text-[#707072] mt-0.5 truncate max-w-xs">{fullName} • {phone} • {address}</p>
-                    )}
-                  </div>
-                </div>
-                {currentStep > 1 && (
-                  <button type="button" className="text-xs font-bold text-[#0072bc] hover:underline cursor-pointer">
-                    Chỉnh sửa
-                  </button>
-                )}
+        {/* Scrollable 1-Page Checkout Form */}
+        <form onSubmit={handleCheckoutSubmit} className="overflow-y-auto p-5 sm:p-6 space-y-5">
+          {errorMessage && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+              {errorMessage}
+            </div>
+          )}
+
+          {/* BƯỚC 1: THÔNG TIN NHẬN HÀNG */}
+          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
+                <MapPin className="w-4 h-4" />
+                <span>Bước 1 · Thông tin nhận hàng</span>
               </div>
-
-              {currentStep === 1 && (
-                <div className="p-4 space-y-4">
-                  {/* Delivery Option Toggle */}
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { id: 'standard', name: 'Giao hàng tận nơi', desc: 'Miễn phí vận chuyển (2-3 ngày)', icon: Truck },
-                      { id: 'express', name: 'Giao hàng hỏa tốc', desc: 'Nhận trong 2 giờ (+30k)', icon: Truck },
-                    ].map((opt) => {
-                      const Icon = opt.icon;
-                      return (
-                        <div
-                          key={opt.id}
-                          onClick={() => setDeliveryMethod(opt.id as any)}
-                          className={`p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                            deliveryMethod === opt.id
-                              ? 'border-[#111111] bg-gray-50/80 font-bold'
-                              : 'border-[#e5e5e5] hover:border-[#111111]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <Icon className="w-4 h-4 text-[#111111]" />
-                            <span className="text-xs font-extrabold text-[#111111]">{opt.name}</span>
-                          </div>
-                          <span className="text-[11px] text-[#707072] block mt-1">{opt.desc}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Input Fields */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[11px] font-bold text-[#111111] uppercase tracking-wider block mb-1">
-                        Họ và Tên *
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Nguyễn Văn A"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2.5 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-bold text-[#111111] uppercase tracking-wider block mb-1">
-                        Số Điện Thoại *
-                      </label>
-                      <input
-                        type="tel"
-                        placeholder="0901234567"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2.5 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-bold text-[#111111] uppercase tracking-wider block mb-1">
-                      Email (Nhận thông báo đơn hàng)
-                    </label>
-                    <input
-                      type="email"
-                      placeholder="customer@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2.5 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="sm:col-span-2">
-                      <label className="text-[11px] font-bold text-[#111111] uppercase tracking-wider block mb-1">
-                        Địa Chỉ Nhận Hàng *
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Số nhà, tên đường..."
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2.5 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-[#111111] uppercase tracking-wider block mb-1">
-                        Tỉnh / Thành Phố
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="TP. Hồ Chí Minh"
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2.5 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-bold text-[#111111] uppercase tracking-wider block mb-1">
-                      Ghi Chú Giao Hàng
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Giao giờ hành chính, gọi trước khi giao..."
-                      value={deliveryNote}
-                      onChange={(e) => setDeliveryNote(e.target.value)}
-                      className="w-full bg-[#f5f5f5] text-xs text-[#111111] px-3 py-2.5 rounded-xl border border-transparent focus:border-[#111111] focus:bg-white outline-none"
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!fullName.trim() || !phone.trim() || !address.trim()) {
-                        setErrorMessage('Vui lòng điền Họ tên, Số điện thoại và Địa chỉ nhận hàng.');
-                        return;
-                      }
-                      setErrorMessage('');
-                      setCurrentStep(2);
-                    }}
-                    className="w-full bg-[#111111] hover:bg-[#333] text-white font-black text-xs py-3 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
-                  >
-                    Tiếp Tục Đến Thanh Toán
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
+              {savedAddresses.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAddressId('new');
+                    setAddress('');
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2D5A27] hover:underline cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Giao tới địa chỉ khác</span>
+                </button>
               )}
             </div>
 
-            {/* STEP 2: Payment Method */}
-            <div className={`border rounded-2xl transition-all ${currentStep === 2 ? 'border-[#111111] shadow-xs' : 'border-[#e5e5e5] bg-[#fdfdfd]'}`}>
-              <div 
-                onClick={() => setCurrentStep(2)}
-                className="p-4 flex items-center justify-between cursor-pointer border-b border-[#f0f0f0]"
-              >
-                <div className="flex items-center gap-3">
-                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black ${
-                    currentStep === 2 ? 'bg-[#111111] text-white' : 'bg-gray-200 text-[#707072]'
-                  }`}>
-                    2
-                  </span>
-                  <div>
-                    <h3 className="font-extrabold text-sm text-[#111111]">Phương Thức Thanh Toán</h3>
-                    {currentStep === 2 && (
-                      <p className="text-xs text-[#707072] mt-0.5">Chọn kênh thanh toán bảo mật tức thì</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {currentStep === 2 && (
-                <div className="p-4 space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {[
-                      { id: 'vietqr', name: 'VietQR (MB Bank)', desc: 'Tự động mở App Ngân Hàng', tag: 'KHUYÊN DÙNG', color: 'border-blue-600 bg-blue-50/40' },
-                      { id: 'momo', name: 'Ví Điện Tử MoMo', desc: 'Quét mã QR MoMo cực nhanh', tag: 'POPULAR', color: 'border-pink-500 bg-pink-50/40' },
-                      { id: 'vnpay', name: 'VNPay QR', desc: 'Hỗ trợ 40+ Ngân Hàng Việt Nam', tag: '', color: 'border-emerald-500 bg-emerald-50/40' },
-                      { id: 'cod', name: 'Thanh Toán COD', desc: 'Thanh toán tiền mặt khi nhận hàng', tag: '', color: 'border-gray-600 bg-gray-50/40' },
-                    ].map((gate) => (
-                      <div
-                        key={gate.id}
-                        onClick={() => setProvider(gate.id as any)}
-                        className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all relative ${
-                          provider === gate.id
-                            ? `${gate.color} font-black`
-                            : 'border-[#e5e5e5] bg-white hover:border-[#111111]'
-                        }`}
-                      >
-                        {gate.tag && (
-                          <span className="absolute top-2 right-2 text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-[#111111] text-white">
-                            {gate.tag}
+            {/* Sổ địa chỉ đã lưu (chọn nhanh 1 chạm) */}
+            {savedAddresses.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {savedAddresses.map((addr) => {
+                  const active = selectedAddressId === addr.id;
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => applyAddressObj(addr)}
+                      className={`text-left p-3 rounded-xl border-2 transition-all cursor-pointer text-xs ${
+                        active
+                          ? 'border-[#2D5A27] bg-[#2D5A27]/5'
+                          : 'border-[#E6DFD3] bg-[#FAF8F5] hover:border-[#2D5A27]/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#2B2B2B] truncate">
+                          {addr.receiver_name} · {addr.phone}
+                        </span>
+                        {addr.is_default && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#2D5A27] text-white font-semibold shrink-0">
+                            Mặc định
                           </span>
                         )}
-                        <span className="text-xs font-extrabold text-[#111111] block">{gate.name}</span>
-                        <span className="text-[11px] text-[#707072] font-normal block mt-1">{gate.desc}</span>
                       </div>
-                    ))}
-                  </div>
-
-                  {errorMessage && (
-                    <div className="bg-red-50 text-red-700 p-3 rounded-xl text-xs font-bold border border-red-200">
-                      {errorMessage}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full bg-[#111111] hover:bg-[#333] text-white text-sm font-black py-4 rounded-xl transition-all shadow-lg cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    <Lock className="w-4 h-4" />
-                    {loading ? 'Đang tạo đơn hàng...' : `Đặt Hàng & Thanh Toán Qua ${provider.toUpperCase()}`}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Security Guarantee Badges */}
-            <div className="pt-2 flex items-center justify-around border-t border-[#e5e5e5] text-[#707072] text-[11px] font-medium">
-              <span className="flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-600" /> Bảo mật SSL 256-bit</span>
-              <span className="flex items-center gap-1.5"><Truck className="w-4 h-4 text-blue-600" /> Giao hàng 2H</span>
-              <span className="flex items-center gap-1.5"><CreditCard className="w-4 h-4 text-purple-600" /> 100% Chính hãng</span>
-            </div>
-          </form>
-
-          {/* Right Column: Order Summary Sidebar (5 Cols) */}
-          <div className="lg:col-span-5 bg-[#fafafa] p-6 space-y-5">
-            
-            {/* Header: Item Preview Toggle */}
-            <div className="flex items-center justify-between pb-3 border-b border-[#e5e5e5]">
-              <h3 className="font-extrabold text-sm text-[#111111]">Tóm Tắt Đơn Hàng ({items.length})</h3>
-              <button
-                type="button"
-                onClick={() => setItemsOpen(!itemsOpen)}
-                className="text-xs font-bold text-[#707072] hover:text-[#111111] flex items-center gap-1 cursor-pointer"
-              >
-                {itemsOpen ? 'Ẩn chi tiết' : 'Hiện chi tiết'}
-                {itemsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              </button>
-            </div>
-
-            {/* Items List */}
-            {itemsOpen && (
-              <div className="space-y-3 max-h-56 overflow-y-auto pr-1 no-scrollbar">
-                {items.map((item) => {
-                  const price = item.price ?? item.variant?.price ?? item.product?.base_price ?? 0;
-                  const imgUrl = item.variant?.image_url || item.product?.images?.[0]?.image_url || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400';
-                  
-                  return (
-                    <div key={item.id} className="flex gap-3 bg-white p-2.5 rounded-xl border border-[#e5e5e5]">
-                      <img
-                        src={imgUrl}
-                        alt={item.product?.name || item.sku}
-                        className="w-14 h-14 object-cover rounded-lg shrink-0 bg-gray-100"
-                      />
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
-                        <div>
-                          <h4 className="text-xs font-extrabold text-[#111111] truncate">{item.product?.name || item.sku}</h4>
-                          <span className="text-[10px] text-[#707072] font-semibold">SKU: {item.sku} • SL: {item.quantity}</span>
-                        </div>
-                        <span className="text-xs font-black text-[#111111]">
-                          {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price * item.quantity)}
-                        </span>
-                      </div>
-                    </div>
+                      <p className="text-[11px] text-[#5C5852] mt-1 line-clamp-1">
+                        {[addr.detail, addr.ward, addr.district, addr.province].filter(Boolean).join(', ')}
+                      </p>
+                    </button>
                   );
                 })}
               </div>
             )}
 
-            {/* Promo Code Accordion */}
-            <div className="border border-[#e5e5e5] rounded-xl bg-white p-3 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                placeholder="Họ và tên người nhận *"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+              />
+              <input
+                type="tel"
+                required
+                placeholder="Số điện thoại *"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+              />
+              <input
+                type="email"
+                placeholder="Email nhận hóa đơn / thông báo"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select
+                value={city}
+                onChange={(e) => {
+                  const nextCity = e.target.value;
+                  setCity(nextCity);
+                  const prov = provincesList.find((p) => p.name === nextCity);
+                  setWard(prov?.wards[0] || '');
+                }}
+                className="px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+              >
+                {provincesList.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={ward}
+                onChange={(e) => setWard(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+              >
+                {wardsList.length === 0 && <option value="">Chọn Phường / Xã</option>}
+                {wardsList.map((w) => (
+                  <option key={w} value={w}>
+                    {w}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <input
+                type="text"
+                required
+                placeholder="Số nhà, tên đường (không cần ghi lại Phường/Xã, Tỉnh/TP) *"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                onBlur={() => setAddress((prev) => cleanDetailAddress(prev, ward, city))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+              />
+              {address.trim() && (
+                <p className="text-[11px] text-[#2D5A27] px-1">
+                  Địa chỉ giao đầy đủ: <strong>{formatFullAddress(address, ward, city)}</strong>
+                </p>
+              )}
+            </div>
+            <input
+              type="text"
+              placeholder="Ghi chú giao hàng hoặc yêu cầu xuất hóa đơn VAT (tùy chọn)"
+              value={deliveryNote}
+              onChange={(e) => setDeliveryNote(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+            />
+            {selectedAddressId === 'new' && api.getToken() && (
+              <label className="flex items-center gap-2 text-[11px] text-[#5C5852] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={saveNewAddress}
+                  onChange={(e) => setSaveNewAddress(e.target.checked)}
+                  className="accent-[#2D5A27]"
+                />
+                <span>Lưu địa chỉ này vào sổ địa chỉ để tự động điền cho lần mua sau</span>
+              </label>
+            )}
+          </div>
+
+          {/* BƯỚC 2: RÀ SOÁT & SỬA ĐƠN (Luật TMĐT 2025) */}
+          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
+                <Truck className="w-4 h-4" />
+                <span>Bước 2 · Rà soát &amp; chỉnh sửa đơn hàng</span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#8C6239] font-medium">
+                <Clock className="w-3.5 h-3.5" />
+                Giao dự kiến: 2–4 ngày
+              </span>
+            </div>
+
+            <div className="divide-y divide-[#E6DFD3]">
+              {items.map((item) => {
+                const name = item.product_name || item.product?.name || item.sku;
+                const price = item.price ?? item.variant?.price ?? item.product?.base_price ?? 0;
+                return (
+                  <div key={item.sku} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-[#2B2B2B] truncate">{name}</p>
+                      <p className="text-[10px] text-[#8C6239]">
+                        {price.toLocaleString('vi-VN')}đ × {item.quantity}
+                      </p>
+                    </div>
+                    {onUpdateQuantity && (
+                      <div className="flex items-center border border-[#E6DFD3] rounded-full bg-[#FAF8F5] px-1.5 py-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQuantity(item.sku, item.quantity - 1)}
+                          className="w-5 h-5 font-bold cursor-pointer"
+                        >
+                          −
+                        </button>
+                        <span className="w-6 text-center font-bold">{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQuantity(item.sku, item.quantity + 1)}
+                          className="w-5 h-5 font-bold cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                    <span className="font-bold text-[#2B2B2B] w-24 text-right">
+                      {(price * item.quantity).toLocaleString('vi-VN')}đ
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Voucher */}
+            <div className="flex gap-2 pt-1">
+              <div className="relative flex-1">
+                <Tag className="w-3.5 h-3.5 text-[#8C6239] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Nhập mã giảm giá (nếu có)"
+                  value={voucherCode}
+                  onChange={(e) => setVoucherCode(e.target.value)}
+                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs uppercase outline-none"
+                />
+              </div>
               <button
                 type="button"
-                onClick={() => setVoucherOpen(!voucherOpen)}
-                className="w-full flex items-center justify-between text-xs font-extrabold text-[#111111] cursor-pointer"
+                onClick={handleApplyVoucher}
+                className="px-4 py-2 rounded-xl bg-[#F3EFE8] hover:bg-[#E6DFD3] text-[#2B2B2B] text-xs font-semibold cursor-pointer"
               >
-                <span className="flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-red-500" />
-                  Mã Khuyến Mãi / Voucher
-                </span>
-                {voucherOpen ? <ChevronUp className="w-3.5 h-3.5 text-[#707072]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#707072]" />}
+                Áp dụng
               </button>
-
-              {(voucherOpen || discountAmount > 0) && (
-                <div className="pt-2 space-y-2 border-t border-[#f0f0f0]">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Mã: NIKE100 / VIP20"
-                      value={voucherCode}
-                      onChange={(e) => setVoucherCode(e.target.value)}
-                      className="flex-1 bg-[#f5f5f5] text-xs font-bold text-[#111111] px-3 py-2 rounded-lg border border-transparent focus:border-[#111111] focus:bg-white outline-none uppercase"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleApplyVoucher}
-                      className="bg-[#111111] hover:bg-[#333] text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer transition-all"
-                    >
-                      Áp Dụng
-                    </button>
-                  </div>
-                  {discountAmount > 0 && (
-                    <p className="text-[11px] font-bold text-emerald-600 flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Đã áp dụng giảm {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(discountAmount)}
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
 
-            {/* Price Calculations */}
-            <div className="space-y-2 text-xs text-[#707072] font-medium pt-2 border-t border-[#e5e5e5]">
-              <div className="flex justify-between">
-                <span>Tạm tính hàng hoá:</span>
-                <span className="font-bold text-[#111111]">
-                  {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(rawSubtotal)}
-                </span>
+            {/* Price Summary */}
+            <div className="border-t border-[#E6DFD3] pt-3 space-y-1.5 text-xs">
+              <div className="flex justify-between text-[#5C5852]">
+                <span>Tạm tính hàng hóa:</span>
+                <span className="font-semibold text-[#2B2B2B]">{rawSubtotal.toLocaleString('vi-VN')}đ</span>
               </div>
-
               {discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-bold">
-                  <span>Giảm giá Voucher:</span>
-                  <span>-{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(discountAmount)}</span>
+                <div className="flex justify-between text-[#2D5A27] font-semibold">
+                  <span>Giảm giá ({appliedVoucherCode}):</span>
+                  <span>-{discountAmount.toLocaleString('vi-VN')}đ</span>
                 </div>
               )}
-
-              <div className="flex justify-between">
-                <span>Phí vận chuyển dự kiến:</span>
-                <span className="font-bold text-emerald-600">Miễn Phí</span>
-              </div>
-
-              <div className="flex justify-between text-[#111111] font-black text-base pt-3 border-t border-[#e5e5e5]">
-                <span>Tổng cộng:</span>
-                <span className="text-[#e52e2e]">
-                  {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(finalTotal)}
+              <div className="flex justify-between text-[#5C5852]">
+                <span>Phí vận chuyển (đóng gói 3 lớp):</span>
+                <span className="font-semibold text-[#2D5A27]">
+                  {shippingFee === 0 ? 'Miễn phí / Hỗ trợ 100%' : `${shippingFee.toLocaleString('vi-VN')}đ`}
                 </span>
               </div>
+              <div className="flex justify-between text-[#2D5A27] text-[11px]">
+                <span className="flex items-center gap-1">
+                  <Sprout className="w-3.5 h-3.5" /> Trích Quỹ Trồng Rừng Nếp Tre (từ doanh thu Nếp Tre):
+                </span>
+                <span className="font-semibold">5.000đ</span>
+              </div>
+              <div className="flex justify-between items-baseline pt-2 border-t border-[#E6DFD3] text-sm font-bold">
+                <span>Tổng thanh toán:</span>
+                <span className="text-lg text-[#2D5A27]">{finalTotal.toLocaleString('vi-VN')}đ</span>
+              </div>
+            </div>
+          </div>
+
+          {/* BƯỚC 3: PHƯƠNG THỨC THANH TOÁN */}
+          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
+              <CreditCard className="w-4 h-4" />
+              <span>Bước 3 · Phương thức thanh toán</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-2.5 ${
+                  provider === 'vietqr'
+                    ? 'border-[#2D5A27] bg-[#2D5A27]/5'
+                    : 'border-[#E6DFD3] bg-[#FAF8F5]'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={provider === 'vietqr'}
+                  onChange={() => setProvider('vietqr')}
+                  className="mt-0.5 accent-[#2D5A27]"
+                />
+                <div className="text-xs">
+                  <p className="font-bold text-[#2B2B2B]">Chuyển khoản VietQR động</p>
+                  <p className="text-[11px] text-[#5C5852] mt-0.5">
+                    Tài khoản đứng tên Hộ kinh doanh Thủ công mỹ nghệ Nếp Tre
+                  </p>
+                </div>
+              </label>
+
+              <label
+                className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-2.5 ${
+                  provider === 'cod'
+                    ? 'border-[#2D5A27] bg-[#2D5A27]/5'
+                    : 'border-[#E6DFD3] bg-[#FAF8F5]'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={provider === 'cod'}
+                  onChange={() => setProvider('cod')}
+                  className="mt-0.5 accent-[#2D5A27]"
+                />
+                <div className="text-xs">
+                  <p className="font-bold text-[#2B2B2B]">Thanh toán khi nhận hàng (COD)</p>
+                  <p className="text-[11px] text-[#5C5852] mt-0.5">
+                    Kiểm tra &amp; quay video đồng kiểm trước khi nhận
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {/* BƯỚC 4: CƠ CHẾ ĐỒNG Ý CHỦ ĐỘNG (Luật BVDLCN 2025 & NĐ 356/2025/NĐ-CP) */}
+          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Bước 4 · Xác nhận đồng ý chủ động</span>
             </div>
 
+            <label className="flex items-start gap-2.5 text-xs text-[#2B2B2B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedTerms}
+                onChange={(e) => setAgreedTerms(e.target.checked)}
+                className="mt-0.5 accent-[#2D5A27]"
+              />
+              <span>
+                Tôi đã đọc và đồng ý với{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPolicy?.('terms', true);
+                  }}
+                  className="font-bold text-[#2D5A27] underline cursor-pointer"
+                >
+                  Điều kiện giao dịch chung
+                </button>
+                ,{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPolicy?.('returns', true);
+                  }}
+                  className="font-bold text-[#2D5A27] underline cursor-pointer"
+                >
+                  Chính sách đổi trả
+                </button>{' '}
+                và{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPolicy?.('privacy', true);
+                  }}
+                  className="font-bold text-[#2D5A27] underline cursor-pointer"
+                >
+                  Chính sách bảo mật dữ liệu cá nhân
+                </button>
+                . <span className="text-red-600 font-semibold">(Bắt buộc)</span>
+              </span>
+            </label>
+
+            <label className="flex items-start gap-2.5 text-xs text-[#5C5852] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedMarketing}
+                onChange={(e) => setAgreedMarketing(e.target.checked)}
+                className="mt-0.5 accent-[#2D5A27]"
+              />
+              <span>
+                Tôi đồng ý nhận thông tin ưu đãi và câu chuyện làng nghề qua email/Zalo. (Tùy chọn)
+              </span>
+            </label>
           </div>
-        </div>
+
+          {/* Submit */}
+          <button
+            type="submit"
+            disabled={loading || items.length === 0}
+            className="w-full py-4 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Lock className="w-4 h-4" />
+            <span>{loading ? 'Đang xử lý đơn hàng...' : `Xác nhận đặt hàng · ${finalTotal.toLocaleString('vi-VN')}đ`}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </form>
       </div>
     </div>
   );
