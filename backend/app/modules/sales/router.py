@@ -1,7 +1,7 @@
 import hmac
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status, Header, Query, BackgroundTasks, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Query, BackgroundTasks, Request, Body
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 from app.core.config import settings
@@ -376,9 +376,11 @@ def create_order(
 
     return new_order
 
-def _build_order_detail(order: Order, db: Session) -> OrderDetailResponse:
+def _build_order_detail(order: Order, db: Session, payment_method: Optional[str] = None, payment_loaded: bool = False) -> OrderDetailResponse:
     from app.modules.sales.schemas import OrderItemResponse, OrderStatusHistoryResponse
-    payment = db.query(Payment).filter(Payment.order_id == order.id).order_by(Payment.created_at.desc()).first()
+    if not payment_loaded:
+        payment = db.query(Payment).filter(Payment.order_id == order.id).order_by(Payment.created_at.desc()).first()
+        payment_method = payment.provider if payment else None
     return OrderDetailResponse(
         id=order.id,
         user_id=order.user_id,
@@ -391,7 +393,7 @@ def _build_order_detail(order: Order, db: Session) -> OrderDetailResponse:
         created_at=order.created_at,
         items=[OrderItemResponse.model_validate(item) for item in order.items],
         status_history=[OrderStatusHistoryResponse.model_validate(h) for h in order.status_history],
-        payment_method=payment.provider if payment else None,
+        payment_method=payment_method,
     )
 
 @router.get("/orders", response_model=List[OrderDetailResponse])
@@ -411,7 +413,23 @@ def list_orders(
         query = query.filter(Order.status == status_filter)
     orders = query.order_by(Order.created_at.desc()).all()
 
-    return [_build_order_detail(order, db) for order in orders]
+    order_ids = [o.id for o in orders]
+    payment_map: Dict[int, str] = {}
+    if order_ids:
+        payments = (
+            db.query(Payment)
+            .filter(Payment.order_id.in_(order_ids))
+            .order_by(Payment.created_at.desc())
+            .all()
+        )
+        for p in payments:
+            if p.order_id not in payment_map:
+                payment_map[p.order_id] = p.provider
+
+    return [
+        _build_order_detail(order, db, payment_method=payment_map.get(order.id), payment_loaded=True)
+        for order in orders
+    ]
 
 @router.get("/orders/{order_id}", response_model=OrderDetailResponse)
 def get_order_detail(order_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -428,7 +446,12 @@ def get_order_detail(order_id: int, current_user: User = Depends(get_current_use
     return _build_order_detail(order, db)
 
 @router.post("/orders/{order_id}/cancel", response_model=OrderDetailResponse)
-def cancel_order(order_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def cancel_order(
+    order_id: int,
+    payload: Optional[Dict[str, Any]] = Body(default=None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     """Khách hàng tự hủy đơn hàng (Giải phóng giữ chỗ tồn kho)"""
     order = db.query(Order).options(
         joinedload(Order.items),
@@ -466,12 +489,15 @@ def cancel_order(order_id: int, current_user: User = Depends(get_current_user), 
             )
             db.add(movement)
 
+    reason = str((payload or {}).get("reason") or "").strip()
+    cancel_note = f"Khách hàng hủy đơn: {reason}"[:500] if reason else "Khách hàng hủy đơn hàng"
+
     order.status = OrderStatus.cancelled_by_user
     history = OrderStatusHistory(
         order_id=order.id,
         status=OrderStatus.cancelled_by_user,
         changed_by=current_user.id,
-        note="Khách hàng hủy đơn hàng"
+        note=cancel_note,
     )
     db.add(history)
     db.commit()
@@ -1049,3 +1075,33 @@ def create_shipment(
     db.commit()
     db.refresh(new_shipment)
     return new_shipment
+
+
+@router.get("/companion-fund")
+def get_companion_fund_stats(db: Session = Depends(get_db)):
+    """Thống kê minh bạch Quỹ Đồng Hành Nếp Tre (2% giá trị sản phẩm trên các đơn đã giao thành công, không tính phí ship)"""
+    from sqlalchemy import text
+
+    delivered_orders = db.query(Order).filter(Order.status == OrderStatus.delivered).all()
+    product_revenue_total = sum(
+        max(0, float(o.total_amount or 0) - float(o.shipping_fee or 0))
+        for o in delivered_orders
+    )
+    total_extracted_vnd = round(product_revenue_total * 0.02)
+
+    transferred_vnd = 0
+    try:
+        row = db.execute(
+            text("SELECT setting_value FROM system.settings WHERE setting_key = 'companion_fund_transferred_vnd' LIMIT 1")
+        ).fetchone()
+        if row and row[0]:
+            transferred_vnd = int(float(row[0]))
+    except Exception:
+        transferred_vnd = 0
+
+    return {
+        "total_extracted_vnd": total_extracted_vnd,
+        "total_transferred_vnd": transferred_vnd,
+        "delivered_orders_count": len(delivered_orders),
+        "updated_at": datetime.utcnow().isoformat(),
+    }

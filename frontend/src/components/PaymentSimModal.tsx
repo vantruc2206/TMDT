@@ -8,6 +8,7 @@ interface PaymentSimModalProps {
   order: Order;
   payment: Payment;
   onPaymentComplete: () => void;
+  onCancelPayment?: () => void;
 }
 
 export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
@@ -16,11 +17,11 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
   order,
   payment,
   onPaymentComplete,
+  onCancelPayment,
 }) => {
   const [loading, setLoading] = useState(false);
   const [paymentStatusResult, setPaymentStatusResult] = useState<'success' | 'failed' | null>(null);
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
-  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
   React.useEffect(() => {
     if (!isOpen || payment.provider === 'cod' || paymentStatusResult) return;
@@ -76,18 +77,11 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
     }
   };
 
-  const handleCancelUnpaidOrder = async () => {
-    setLoading(true);
-    try {
-      await api.cancelOrder(order.id);
-      setConfirmCancelOpen(false);
-      setPaymentStatusResult('failed');
-      setTimeout(() => onPaymentComplete(), 1500);
-    } catch (err: any) {
-      setCheckMessage(err?.message || 'Không thể hủy đơn hàng này.');
-      setConfirmCancelOpen(false);
-    } finally {
-      setLoading(false);
+  const handleCancelPaymentOnly = () => {
+    if (onCancelPayment) {
+      onCancelPayment();
+    } else {
+      onClose();
     }
   };
 
@@ -195,40 +189,15 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                   </button>
                 )}
 
-                {payment.provider !== 'cod' && !confirmCancelOpen && (
+                {payment.provider !== 'cod' && (
                   <button
-                    onClick={() => setConfirmCancelOpen(true)}
+                    type="button"
+                    onClick={handleCancelPaymentOnly}
                     disabled={loading}
-                    className="w-full p-2 text-xs font-bold text-red-500 hover:text-red-700 transition-colors cursor-pointer disabled:opacity-50"
+                    className="w-full p-2.5 text-xs font-semibold text-[#5C5852] hover:text-[#2B2B2B] transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    Hủy Đơn Hàng
+                    Hủy thanh toán (thanh toán sau trong Đơn hàng của tôi)
                   </button>
-                )}
-
-                {confirmCancelOpen && (
-                  <div className="p-3 rounded-2xl bg-red-50 border border-red-200 space-y-2 text-left">
-                    <p className="text-xs font-bold text-red-800">
-                      Xác nhận hủy Đơn Hàng #{order.id}?
-                    </p>
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setConfirmCancelOpen(false)}
-                        disabled={loading}
-                        className="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-[#111111] cursor-pointer"
-                      >
-                        Giữ lại
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCancelUnpaidOrder}
-                        disabled={loading}
-                        className="px-3 py-1.5 rounded-xl bg-[#e52e2e] text-white text-xs font-bold hover:bg-red-700 cursor-pointer disabled:opacity-50"
-                      >
-                        {loading ? 'Đang hủy...' : 'Xác nhận hủy'}
-                      </button>
-                    </div>
-                  </div>
                 )}
               </div>
             </>

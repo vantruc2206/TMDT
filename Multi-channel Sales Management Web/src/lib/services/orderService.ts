@@ -72,10 +72,13 @@ export async function getOrders(filters?: {
         if (o.status === "paid") paymentStatus = "paid";
         else if (o.payment_method === "cod") paymentStatus = "pending_payment";
 
+        const rawChannel = (o.source || "website").toLowerCase();
+        const normalizedChannel = rawChannel === "web" ? "website" : rawChannel;
+
         return {
           id: String(o.id),
           order_code: `ORD-${o.id}`,
-          channel: o.source || "website",
+          channel: normalizedChannel,
           customer_name: customerName,
           product_summary: productSummary,
           total: o.total_amount || 0,
@@ -139,7 +142,7 @@ export async function createOrder(
     const payload = {
       items: data.items && data.items.length > 0 ? data.items : [],
       shipping_fee: data.shipping_fee ?? 0,
-      source: data.channel || "web",
+      source: data.channel === "website" ? "web" : (data.channel || "web"),
       note: data.note || `Đơn tạo từ Admin panel cho ${data.customer_name || "Khách lẻ"}`
     };
     if (payload.items.length === 0) return null;

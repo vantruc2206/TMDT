@@ -4,7 +4,7 @@ import {
   ShoppingCart, Search, Filter, CheckCircle, Printer, Truck,
   RotateCcw, AlertTriangle, Package, Clock, XCircle, Eye,
   ChevronDown, Star, Camera, DollarSign, MapPin, Phone, FileText,
-  TrendingUp, RefreshCw, Plus
+  TrendingUp, RefreshCw, Plus, Download
 } from "lucide-react";
 import { formatVND } from "../../data/mockData";
 import { useTheme } from "../Layout";
@@ -65,28 +65,33 @@ export function Orders() {
   const [ordersData, setOrdersData] = useState<any[]>([]);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [showOrderModal, setShowOrderModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+
+  async function loadOrders() {
+    const data = await getOrders();
+    setOrdersData(data.map(o => ({
+      id: o.id || o.order_code,
+      customer: o.customer_name || "",
+      phone: o.customer_phone || "",
+      product: o.product_summary || "",
+      note: o.note,
+      total: o.total,
+      channel: o.channel || "website",
+      status: o.status,
+      carrier: o.carrier || "—",
+      trackingCode: o.tracking_code || "—",
+      address: o.shipping_addr || "—",
+      date: o.ordered_at || "",
+      priority: o.is_priority,
+      cod: o.cod_amount || 0,
+      deliveryStatus: o.delivery_status || o.status,
+      paymentStatus: o.payment_status || o.status
+    })));
+  }
 
   useEffect(() => {
-    getOrders().then(data => {
-      setOrdersData(data.map(o => ({
-        id: o.id || o.order_code,
-        customer: o.customer_name || "",
-        phone: o.customer_phone || "",
-        product: o.product_summary || "",
-        note: o.note,
-        total: o.total,
-        channel: o.channel || "website",
-        status: o.status,
-        carrier: o.carrier || "—",
-        trackingCode: o.tracking_code || "—",
-        address: o.shipping_addr || "—",
-        date: o.ordered_at || "",
-        priority: o.is_priority,
-        cod: o.cod_amount || 0,
-        deliveryStatus: o.delivery_status || o.status,
-        paymentStatus: o.payment_status || o.status
-      })));
-    });
+    loadOrders();
   }, []);
 
   const textPrimary = dark ? "text-white" : "text-gray-900";
@@ -102,6 +107,36 @@ export function Orders() {
     const matchChannel = channelFilter === "all" || o.channel === channelFilter;
     return matchSearch && matchStatus && matchChannel;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedOrders = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  function handleExportOrders() {
+    if (filtered.length === 0) {
+      toast.info("Không có đơn hàng nào để xuất.");
+      return;
+    }
+    const headers = ["Mã đơn", "Ngày tạo", "Kênh", "Khách hàng", "Sản phẩm", "Trạng thái", "Tổng tiền"];
+    const rows = filtered.map(o => [
+      o.id,
+      o.date,
+      channelConfig[o.channel]?.label || o.channel,
+      `"${(o.customer || "").replace(/"/g, '""')}"`,
+      `"${(o.product || "").replace(/"/g, '""')}"`,
+      statusConfig[o.status]?.label || o.status,
+      o.total,
+    ].join(","));
+    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `don-hang-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Đã xuất ${filtered.length} đơn hàng.`);
+  }
 
   const toggleSelect = (id: string) => setSelected(p => p.includes(id) ? p.filter(i => i !== id) : [...p, id]);
 
@@ -172,12 +207,12 @@ export function Orders() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className={`font-bold text-xl ${textPrimary}`}>Xử lý đơn hàng</h1>
-          <p className={`text-sm ${textSec}`}>Quản lý tập trung từ tất cả kênh • 2.501 đơn hàng</p>
+          <p className={`text-sm ${textSec}`}>Quản lý tập trung từ tất cả kênh • {ordersData.length} đơn hàng</p>
         </div>
         <div className="flex gap-2">
-          <button className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-100"}`}>
+          <button onClick={handleExportOrders} className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-100"}`}>
+            <Download className="w-4 h-4" />
             <span className="font-medium">Xuất dữ liệu</span>
-            <ChevronDown className="w-4 h-4" />
           </button>
           <button onClick={() => setShowOrderModal(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm hover:bg-blue-700 shadow-sm transition-colors font-medium">
             <Plus className="w-4 h-4" />
@@ -213,12 +248,18 @@ export function Orders() {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className={`flex items-center gap-2 flex-1 px-3 py-2 rounded-xl border focus-within:ring-2 focus-within:ring-blue-500/20 transition-all ${inputBg}`}>
               <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
-              <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm kiếm" className="flex-1 text-sm bg-transparent outline-none" />
+              <input type="text" value={search} onChange={e => { setSearch(e.target.value); setCurrentPage(1); }} placeholder="Tìm kiếm theo mã đơn, tên khách hàng..." className="flex-1 text-sm bg-transparent outline-none" />
             </div>
-            ;
-            <button className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}>
-              Bộ lọc <Plus className="w-3 h-3 text-gray-400 border rounded-sm" />
-            </button>
+            <select
+              value={statusFilter}
+              onChange={e => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+              className={`px-3 py-2 rounded-xl border text-sm font-medium outline-none transition-colors ${dark ? "bg-gray-800 border-gray-700 text-gray-200" : "bg-white border-gray-200 text-gray-700"}`}
+            >
+              <option value="all">Tất cả trạng thái ({ordersData.length})</option>
+              {Object.entries(statusConfig).map(([key, cfg]) => (
+                <option key={key} value={key}>{cfg.label} ({statusCounts[key] || 0})</option>
+              ))}
+            </select>
           </div>
 
           {/* Bulk actions */}
@@ -255,12 +296,18 @@ export function Orders() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map(order => {
+                  {paginatedOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className={`py-12 text-center text-sm ${textSec}`}>
+                        Không tìm thấy đơn hàng nào phù hợp.
+                      </td>
+                    </tr>
+                  ) : paginatedOrders.map(order => {
                     const s = statusConfig[order.status] || { label: order.status, color: "bg-gray-100 text-gray-600 border-gray-100", icon: Clock };
                     const ch = channelConfig[order.channel] || { label: order.channel, color: "text-gray-600", bg: "bg-gray-100 border-gray-100" };
                     return (
-                      <tr key={order.id} className={`border-b last:border-0 ${dark ? "border-gray-800" : "border-gray-50"} ${rowHover} transition-colors group`}>
-                        <td className="px-2 py-3 align-middle">
+                      <tr key={order.id} onClick={() => setDetailOrder(order)} className={`border-b last:border-0 cursor-pointer ${dark ? "border-gray-800" : "border-gray-50"} ${rowHover} transition-colors group`}>
+                        <td className="px-2 py-3 align-middle" onClick={e => e.stopPropagation()}>
                           <input type="checkbox" checked={selected.includes(order.id)} onChange={() => toggleSelect(order.id)} className="rounded cursor-pointer" />
                         </td>
                         <td className="px-2 py-2.5 align-middle max-w-[100px]">
@@ -320,25 +367,32 @@ export function Orders() {
               </table>
             </div>
             {/* Pagination Component */}
-            <div className={`p-4 border-t flex flex-col sm:flex-row items-center justify-end gap-3 ${divider}`}>
+            <div className={`p-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 ${divider}`}>
+              <span className={`text-xs ${textSec}`}>
+                Hiển thị {filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} trên tổng {filtered.length} đơn hàng
+              </span>
               <div className="flex items-center gap-1">
-                <button disabled className={`px-3 py-1.5 rounded-lg border text-sm font-medium ${dark ? "border-gray-700 text-gray-500" : "border-gray-200 text-gray-400"}`}>
+                <button
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  className={`px-3 py-1.5 rounded-lg border text-sm font-medium disabled:opacity-40 ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}
+                >
                   Trước
                 </button>
-                <button className={`px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-600 text-white shadow-sm`}>
-                  1
-                </button>
-                <button className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}>
-                  2
-                </button>
-                <button className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}>
-                  3
-                </button>
-                <span className={`px-2 text-sm ${textSec}`}>...</span>
-                <button className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}>
-                  80
-                </button>
-                <button className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${page === safePage ? "bg-blue-600 text-white shadow-sm" : dark ? "border border-gray-700 text-gray-300 hover:bg-gray-800" : "border border-gray-200 text-gray-700 hover:bg-gray-50"}`}
+                  >
+                    {page}
+                  </button>
+                ))}
+                <button
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  className={`px-3 py-1.5 rounded-lg border text-sm font-medium disabled:opacity-40 ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}
+                >
                   Tiếp
                 </button>
               </div>
@@ -561,10 +615,10 @@ export function Orders() {
               )}
             </div>
             <div className={`flex gap-2 p-5 border-t ${dark ? "border-gray-800" : "border-gray-100"}`}>
-              <button className="flex-1 flex items-center justify-center gap-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+              <button onClick={() => window.print()} className="flex-1 flex items-center justify-center gap-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
                 <Printer className="w-4 h-4" />In vận đơn
               </button>
-              <button className="flex-1 flex items-center justify-center gap-1 py-2.5 rounded-xl bg-green-600 text-white text-sm font-medium hover:bg-green-700">
+              <button onClick={() => handleStatusChange(detailOrder.id, "status", "shipping")} disabled={updatingStatus} className="flex-1 flex items-center justify-center gap-1 py-2.5 rounded-xl bg-green-600 text-white text-sm font-medium hover:bg-green-700 disabled:opacity-50">
                 <Camera className="w-4 h-4" />Xác nhận đóng gói
               </button>
             </div>
@@ -573,7 +627,7 @@ export function Orders() {
       )}
 
       {showOrderModal && (
-        <CreateOrderModal onClose={() => setShowOrderModal(false)} />
+        <CreateOrderModal onClose={() => setShowOrderModal(false)} onCreated={loadOrders} />
       )}
     </div>
   );

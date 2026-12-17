@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Search,
   ShoppingBag,
@@ -26,6 +26,8 @@ interface NavbarProps {
   onOpenMyOrders?: () => void;
   onOpenProfile?: () => void;
   onOpenChat?: () => void;
+  activeView?: 'home' | 'catalog' | 'product_detail' | 'policy';
+  activeQuery?: string;
 }
 
 const CORE_MENU_GROUPS = [
@@ -48,9 +50,58 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenMyOrders,
   onOpenProfile,
   onOpenChat,
+  activeView = 'home',
+  activeQuery = '',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
+  const [activeHomeSection, setActiveHomeSection] = useState<'top' | 'village-story' | 'companion-fund'>('top');
+
+  useEffect(() => {
+    if (activeView !== 'home') {
+      setActiveHomeSection('top');
+      return;
+    }
+
+    const detectSection = () => {
+      const threshold = 180;
+      const fundEl = document.getElementById('companion-fund');
+      const storyEl = document.getElementById('village-story');
+
+      if (fundEl) {
+        const rect = fundEl.getBoundingClientRect();
+        if (rect.top <= threshold && rect.bottom > 100) {
+          setActiveHomeSection('companion-fund');
+          return;
+        }
+      }
+      if (storyEl) {
+        const rect = storyEl.getBoundingClientRect();
+        if (rect.top <= threshold && rect.bottom > 100) {
+          setActiveHomeSection('village-story');
+          return;
+        }
+      }
+      setActiveHomeSection('top');
+    };
+
+    detectSection();
+    window.addEventListener('scroll', detectSection, { passive: true });
+    return () => window.removeEventListener('scroll', detectSection);
+  }, [activeView]);
+
+  const normalizedActiveQuery = activeQuery.trim().toLowerCase();
+  const matchedGroup =
+    activeView === 'catalog'
+      ? CORE_MENU_GROUPS.find((g) => normalizedActiveQuery.includes(g.query))?.label
+      : undefined;
+
+  const isAllCategoriesActive =
+    isMegaMenuOpen ||
+    (activeView === 'catalog' && !matchedGroup) ||
+    (activeView === 'home' && activeHomeSection === 'top');
+  const isStoryActive = activeView === 'home' && activeHomeSection === 'village-story';
+  const isFundActive = activeView === 'home' && activeHomeSection === 'companion-fund';
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +112,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
-  const scrollToSection = (id: string) => {
+  const scrollToSection = (id: 'village-story' | 'companion-fund') => {
+    setIsMegaMenuOpen(false);
+    setActiveHomeSection(id);
     onNavigateHome();
     setTimeout(() => {
       const el = document.getElementById(id);
@@ -72,20 +125,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E6DFD3]">
       {/* Top Eco-Bar */}
-      <div className="bg-[#2D5A27] text-[#FAF8F5] text-[11px] font-medium px-4 py-1.5 flex items-center justify-between">
+      <div className="bg-[#2D5A27] text-[#FAF8F5] text-xs font-medium px-4 py-1.5 flex items-center justify-between">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 truncate">
-            <Sprout className="w-3.5 h-3.5 text-[#C89D54] shrink-0" />
+            <Sprout className="w-3.5 h-3.5 text-[#F3D58D] shrink-0" />
             <span className="truncate">
               Nếp Tre – Giữ nếp Việt trong từng sợi đan · Hỗ trợ phí ship đơn từ 250.000đ
             </span>
           </div>
-          <div className="hidden sm:flex items-center gap-4 shrink-0 text-[11px]">
+          <div className="hidden sm:flex items-center gap-4 shrink-0 text-xs">
             <button
-              onClick={() => scrollToSection('forest-fund')}
+              onClick={() => scrollToSection('companion-fund')}
               className="hover:text-[#C89D54] transition-colors cursor-pointer"
             >
-              Quỹ trồng rừng
+              Quỹ Đồng Hành
             </button>
             <span className="opacity-40">|</span>
             <button
@@ -115,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="font-serif-heading font-bold text-xl tracking-tight text-[#2B2B2B] leading-none">
                 Nếp Tre
               </div>
-              <div className="text-[10px] tracking-[0.12em] uppercase text-[#8C6239] font-semibold mt-0.5">
+              <div className="text-[11px] tracking-[0.1em] uppercase text-[#8C6239] font-semibold mt-0.5">
                 Thủ công làng nghề
               </div>
             </div>
@@ -128,7 +181,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               placeholder="Tìm khay tre, giỏ đan, đèn mây tre, quà tặng xanh..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white text-xs text-[#2B2B2B] placeholder-[#8C847B] pl-4 pr-10 py-2.5 rounded-full border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden transition-all"
+              className="w-full bg-white text-xs text-[#2B2B2B] placeholder-[#6B655E] pl-4 pr-10 py-2.5 rounded-full border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden transition-all"
             />
             <button
               type="submit"
@@ -219,7 +272,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-[#C89D54] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-xs">
+                <span className="absolute -top-1 -right-1 bg-[#8C6239] text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-xs">
                   {cartCount}
                 </span>
               )}
@@ -231,36 +284,58 @@ export const Navbar: React.FC<NavbarProps> = ({
         <nav className="flex items-center gap-6 py-2.5 border-t border-[#E6DFD3]/70 text-xs font-medium text-[#5C5852] overflow-x-auto no-scrollbar">
           <button
             onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
-            className="flex items-center gap-1.5 font-semibold text-[#2D5A27] hover:text-[#23471E] shrink-0 cursor-pointer"
+            className={`flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+              isAllCategoriesActive
+                ? 'font-semibold text-[#2D5A27]'
+                : 'text-[#5C5852] hover:text-[#2D5A27]'
+            }`}
           >
             <Compass className="w-3.5 h-3.5" />
             <span>Tất cả danh mục</span>
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isMegaMenuOpen ? 'rotate-180' : ''}`} />
           </button>
 
-          {CORE_MENU_GROUPS.map((item) => (
-            <button
-              key={item.label}
-              onClick={() => onSearch(item.query)}
-              className="hover:text-[#2D5A27] shrink-0 transition-colors cursor-pointer"
-            >
-              {item.label}
-            </button>
-          ))}
+          {CORE_MENU_GROUPS.map((item) => {
+            const isActive = matchedGroup === item.label;
+            return (
+              <button
+                key={item.label}
+                onClick={() => {
+                  setIsMegaMenuOpen(false);
+                  onSearch(item.query);
+                }}
+                className={`shrink-0 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'font-semibold text-[#2D5A27]'
+                    : 'text-[#5C5852] hover:text-[#2D5A27]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
 
           <button
             onClick={() => scrollToSection('village-story')}
-            className="hover:text-[#2D5A27] shrink-0 transition-colors cursor-pointer"
+            className={`shrink-0 transition-colors cursor-pointer ${
+              isStoryActive
+                ? 'font-semibold text-[#2D5A27]'
+                : 'text-[#5C5852] hover:text-[#2D5A27]'
+            }`}
           >
             Câu chuyện làng nghề
           </button>
 
           <button
-            onClick={() => scrollToSection('forest-fund')}
-            className="hover:text-[#2D5A27] shrink-0 transition-colors cursor-pointer flex items-center gap-1"
+            onClick={() => scrollToSection('companion-fund')}
+            className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${
+              isFundActive
+                ? 'font-semibold text-[#2D5A27]'
+                : 'text-[#5C5852] hover:text-[#2D5A27]'
+            }`}
           >
-            <Sprout className="w-3.5 h-3.5 text-[#2D5A27]" />
-            <span>Quỹ trồng rừng</span>
+            <Sprout className={`w-3.5 h-3.5 ${isFundActive ? 'text-[#2D5A27]' : 'text-[#5C5852]'}`} />
+            <span>Quỹ Đồng Hành</span>
           </button>
         </nav>
       </div>

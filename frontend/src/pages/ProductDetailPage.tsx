@@ -345,37 +345,49 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 >
                   <Maximize2 className="w-4 h-4" />
                 </button>
-                <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-[#2B2B2B]/70 text-white text-[10px] font-medium">
+                <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-[#2B2B2B]/80 text-white text-xs font-medium">
                   {activeImageIndex + 1} / {galleryImages.length}
                 </div>
               </div>
             </div>
 
             {/* Minh họa quy cách đóng gói 3 lớp */}
-            <div className="rounded-2xl bg-white border border-[#E6DFD3] p-4 space-y-2.5">
+            <div className="rounded-2xl bg-white border border-[#E6DFD3] p-4 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-[#2D5A27]">
                 <PackageCheck className="w-4 h-4" />
                 <span>Quy cách đóng gói 3 lớp chống móp méo</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 text-[11px]">
-                <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2.5 border-t border-[#E6DFD3] text-xs">
+                <div>
                   <span className="font-bold text-[#8C6239] block">Lớp 1</span>
                   <span className="text-[#5C5852]">Giấy chống ẩm bảo vệ sợi đan</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3]">
+                <div className="sm:border-l sm:border-[#E6DFD3] sm:pl-3">
                   <span className="font-bold text-[#8C6239] block">Lớp 2</span>
                   <span className="text-[#5C5852]">Giấy tổ ong giảm chấn va đập</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3]">
+                <div className="sm:border-l sm:border-[#E6DFD3] sm:pl-3">
                   <span className="font-bold text-[#8C6239] block">Lớp 3</span>
                   <span className="text-[#5C5852]">Thùng carton 5 lớp chịu lực</span>
                 </div>
               </div>
             </div>
+
+            {/* THẺ XUẤT XỨ & AN TOÀN */}
+            <div className="rounded-2xl bg-[#2D5A27]/5 border border-[#2D5A27]/20 p-4 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-[#2D5A27] shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1">
+                <p className="font-bold text-[#2D5A27]">Xuất xứ làng nghề &amp; Quy trình an toàn</p>
+                <p className="text-[#5C5852] leading-relaxed">
+                  Sản xuất tại <strong>{village}</strong>. Tre nứa được phơi sấy &amp; xử lý nhiệt tự nhiên,
+                  cam kết <strong>không sử dụng hóa chất tẩy trắng</strong> hay lưu huỳnh.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* CỘT PHẢI: Thông tin, Thông số & Dung sai thủ công, Mua hàng */}
-          <div className="lg:col-span-6 space-y-5">
+          <div className="lg:col-span-6 space-y-4">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8C6239]">
                 <MapPin className="w-3.5 h-3.5" />
@@ -458,21 +470,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <div className="text-[#5C5852]">Trọng lượng:</div>
                 <div className="font-semibold text-[#2B2B2B]">{weight}</div>
               </div>
-              <div className="rounded-xl bg-[#F3EFE8] px-3 py-2 text-[11px] text-[#8C6239] leading-relaxed">
+              <div className="border-l-2 border-[#8C6239] pl-3 py-0.5 text-xs text-[#8C6239] leading-relaxed">
                 <strong>Lưu ý minh bạch:</strong> Vì sản phẩm được đan tay 100% từ tre nứa tự nhiên,
                 màu sắc vân tre và kích thước có thể có dung sai nhẹ <strong>±0.5–1cm</strong>.
-              </div>
-            </div>
-
-            {/* THẺ XUẤT XỨ & AN TOÀN */}
-            <div className="rounded-2xl bg-[#2D5A27]/5 border border-[#2D5A27]/20 p-4 flex items-start gap-3">
-              <ShieldCheck className="w-5 h-5 text-[#2D5A27] shrink-0 mt-0.5" />
-              <div className="text-xs space-y-1">
-                <p className="font-bold text-[#2D5A27]">Xuất xứ làng nghề &amp; Quy trình an toàn</p>
-                <p className="text-[#5C5852] leading-relaxed">
-                  Sản xuất tại <strong>{village}</strong>. Tre nứa được phơi sấy &amp; xử lý nhiệt tự nhiên,
-                  cam kết <strong>không sử dụng hóa chất tẩy trắng</strong> hay lưu huỳnh.
-                </p>
               </div>
             </div>
 
@@ -558,22 +558,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
           <div className="p-6 sm:p-8">
             {activeTab === 'care' && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-sm text-[#5C5852] leading-relaxed">
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] space-y-1.5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs sm:text-sm text-[#5C5852] leading-relaxed">
+                <div className="space-y-1.5">
                   <div className="flex items-center gap-2 font-bold text-[#2D5A27]">
                     <Sparkles className="w-4 h-4" />
                     <span>1. Vệ sinh đúng cách</span>
                   </div>
                   <p>Lau nhẹ bằng khăn ẩm hoặc bàn chải mềm. Với đồ bàn ăn, rửa nhanh qua nước sạch và không ngâm lâu trong nước.</p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] space-y-1.5">
+                <div className="md:border-l md:border-[#E6DFD3] md:pl-6 space-y-1.5">
                   <div className="flex items-center gap-2 font-bold text-[#2D5A27]">
                     <Sparkles className="w-4 h-4" />
                     <span>2. Phơi ráo tự nhiên</span>
                   </div>
                   <p>Phơi ở nơi thoáng gió hoặc nắng nhẹ buổi sáng cho khô hoàn toàn trước khi cất giữ, tránh phơi nắng gắt liên tục.</p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] space-y-1.5">
+                <div className="md:border-l md:border-[#E6DFD3] md:pl-6 space-y-1.5">
                   <div className="flex items-center gap-2 font-bold text-[#2D5A27]">
                     <Sparkles className="w-4 h-4" />
                     <span>3. Xử lý khi thời tiết nồm ẩm</span>
@@ -610,14 +610,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     Chưa có đánh giá nào từ khách hàng đã mua sản phẩm này.
                   </p>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="divide-y divide-[#E6DFD3]">
                     {reviews.map((rev) => (
-                      <div key={rev.id} className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] space-y-1.5">
+                      <div key={rev.id} className="py-4 first:pt-0 last:pb-0 space-y-1.5">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-bold text-[#2B2B2B]">{rev.author_name}</span>
                             {((rev as any).is_verified || (rev as any).is_verified_purchase) && (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-[#2D5A27] font-semibold">
+                              <span className="inline-flex items-center gap-1 text-xs text-[#2D5A27] font-semibold">
                                 <BadgeCheck className="w-3.5 h-3.5" /> Đã mua hàng
                               </span>
                             )}
@@ -707,7 +707,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       {/* MOBILE STICKY ADD-TO-CART */}
       <div className="md:hidden fixed bottom-16 left-0 right-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E6DFD3] px-4 py-2.5 flex items-center justify-between gap-3 shadow-lg">
         <div>
-          <p className="text-[10px] text-[#5C5852] line-clamp-1">{product.name}</p>
+          <p className="text-xs text-[#5C5852] line-clamp-1">{product.name}</p>
           <p className="text-base font-bold text-[#2D5A27]">{formattedPrice}</p>
         </div>
         <button

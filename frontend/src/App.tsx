@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Home, Grid, ShoppingBag, MessageCircle } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
@@ -97,25 +97,60 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const qtyTimersRef = useRef<Record<string, number>>({});
+  const qtySeqRef = useRef<Record<string, number>>({});
+  const lastAddRef = useRef<{ key: string; ts: number }>({ key: '', ts: 0 });
+
   const handleAddToCart = async (
     sku: string,
     quantity: number,
     meta?: { product_name?: string; price?: number; image_url?: string; max_stock?: number },
     openCheckout = false
   ) => {
+    // Chống bấm nhầm 2-3 lần liên tiếp trong 500ms khi vội
+    const now = Date.now();
+    const tapKey = `${sku}:${openCheckout ? 'buy' : 'cart'}`;
+    if (lastAddRef.current.key === tapKey && now - lastAddRef.current.ts < 500) {
+      return;
+    }
+    lastAddRef.current = { key: tapKey, ts: now };
+
+    // Optimistic UI: cập nhật ngay lập tức, không chờ round-trip DB
+    const previousItems = cartItems;
+    setCartItems((prev) => {
+      const existing = prev.find((i) => i.sku === sku);
+      if (existing) {
+        return prev.map((i) => (i.sku === sku ? { ...i, quantity: i.quantity + quantity } : i));
+      }
+      return [
+        ...prev,
+        {
+          id: Date.now(),
+          sku,
+          quantity,
+          product_name: meta?.product_name,
+          price: meta?.price,
+          image_url: meta?.image_url,
+          variant: meta?.max_stock !== undefined ? { sku, stock_quantity: meta.max_stock } : undefined,
+        } as CartItem,
+      ];
+    });
+
+    if (openCheckout) {
+      if (!currentUser && !api.getToken()) {
+        setIsAuthOpen(true);
+      } else {
+        setIsCheckoutOpen(true);
+      }
+    } else {
+      setIsCartOpen(true);
+    }
+
     try {
       const updatedCart = await api.addToCart(sku, quantity, undefined, meta);
       setCartItems(updatedCart.items || []);
-      if (openCheckout) {
-        if (!currentUser && !api.getToken()) {
-          setIsAuthOpen(true);
-        } else {
-          setIsCheckoutOpen(true);
-        }
-      } else {
-        setIsCartOpen(true);
-      }
     } catch (err: any) {
+      setCartItems(previousItems);
       showToast(err?.message || 'Không thể thêm vào giỏ hàng.', 'error');
     }
   };
@@ -138,20 +173,54 @@ export function App() {
     }
   };
 
-  const handleUpdateQuantity = async (sku: string, quantity: number) => {
-    try {
-      const updatedCart = await api.updateCartItemQuantity(sku, quantity);
-      setCartItems(updatedCart.items || []);
-    } catch (err: any) {
-      showToast(err?.message || 'Không thể cập nhật số lượng.', 'error');
+  const handleUpdateQuantity = (sku: string, quantity: number) => {
+    const nextSeq = (qtySeqRef.current[sku] || 0) + 1;
+    qtySeqRef.current[sku] = nextSeq;
+
+    // 1. Cập nhật UI tức thì (0ms)
+    setCartItems((prev) => {
+      if (quantity <= 0) {
+        return prev.filter((item) => item.sku !== sku);
+      }
+      return prev.map((item) => {
+        if (item.sku !== sku) return item;
+        const maxStock = item.variant?.stock_quantity;
+        const clamped = maxStock !== undefined ? Math.min(quantity, maxStock) : quantity;
+        return { ...item, quantity: clamped };
+      });
+    });
+
+    // 2. Gom các lần bấm liên tiếp (debounce 300ms) rồi mới gọi API đồng bộ
+    if (qtyTimersRef.current[sku]) {
+      window.clearTimeout(qtyTimersRef.current[sku]);
     }
+    qtyTimersRef.current[sku] = window.setTimeout(async () => {
+      delete qtyTimersRef.current[sku];
+      try {
+        const updatedCart = await api.updateCartItemQuantity(sku, quantity);
+        // Bỏ qua response cũ nếu người dùng đã bấm tiếp trong lúc chờ mạng
+        if (qtySeqRef.current[sku] !== nextSeq) return;
+        setCartItems(updatedCart.items || []);
+      } catch (err: any) {
+        if (qtySeqRef.current[sku] !== nextSeq) return;
+        showToast(err?.message || 'Không thể cập nhật số lượng.', 'error');
+        api.getCart().then((c) => setCartItems(c.items || [])).catch(console.error);
+      }
+    }, 300);
   };
 
   const handleRemoveCartItem = async (sku: string) => {
+    if (qtyTimersRef.current[sku]) {
+      window.clearTimeout(qtyTimersRef.current[sku]);
+      delete qtyTimersRef.current[sku];
+    }
+    const previousItems = cartItems;
+    setCartItems((prev) => prev.filter((item) => item.sku !== sku));
     try {
       const updatedCart = await api.removeFromCart(sku);
       setCartItems(updatedCart.items || []);
     } catch (err) {
+      setCartItems(previousItems);
       console.error('Lỗi xóa giỏ hàng:', err);
     }
   };
@@ -177,8 +246,13 @@ export function App() {
         onOpenCart={() => setIsCartOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onSearch={handleSearchFromNavbar}
-        onNavigateHome={() => setCurrentView('home')}
+        onNavigateHome={() => {
+          setSearchQuery('');
+          setCurrentView('home');
+        }}
         onNavigateCatalog={() => setCurrentView('catalog')}
+        activeView={currentView}
+        activeQuery={searchQuery}
         currentUser={currentUser}
         onLogout={() => {
           api.clearToken();
@@ -277,6 +351,14 @@ export function App() {
           onPaymentComplete={() => {
             setPaymentSimData(null);
             setIsMyOrdersOpen(true);
+          }}
+          onCancelPayment={() => {
+            const cancelledOrderId = paymentSimData.order.id;
+            setPaymentSimData(null);
+            showToast(
+              `Đã hủy thanh toán. Đơn hàng #${cancelledOrderId} vẫn được giữ ở trạng thái Chờ thanh toán.`,
+              'info'
+            );
           }}
         />
       )}

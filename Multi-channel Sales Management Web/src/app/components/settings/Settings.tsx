@@ -34,8 +34,20 @@ export function Settings() {
   const [language, setLanguage] = useState("vi");
   const [rolesData, setRolesData] = useState<any[]>([]);
   const [warehousesData, setWarehousesData] = useState<any[]>([]);
-  const [carriersData, setCarriersData] = useState(shippingCarriers);
-  const [platformsData, setPlatformsData] = useState(ecommercePlatforms);
+  const [carriersData, setCarriersData] = useState(() => {
+    try {
+      const saved = localStorage.getItem("neptre_carriers");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return shippingCarriers;
+  });
+  const [platformsData, setPlatformsData] = useState(() => {
+    try {
+      const saved = localStorage.getItem("neptre_platforms");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return ecommercePlatforms;
+  });
 
   useEffect(() => {
     getRoles().then(setRolesData);
@@ -87,9 +99,13 @@ export function Settings() {
   function handleCarrierConnect(carrierId: string) {
     const input = carrierInputs[carrierId];
     if (!input?.shopId || !input?.apiKey) return;
-    setCarriersData(prev => prev.map(c =>
-      c.id === carrierId ? { ...c, connected: true, shopId: input.shopId, apiKey: input.apiKey, lastSync: new Date().toLocaleString("vi-VN") } : c
-    ));
+    setCarriersData((prev: any[]) => {
+      const next = prev.map(c =>
+        c.id === carrierId ? { ...c, connected: true, shopId: input.shopId, apiKey: input.apiKey, lastSync: new Date().toLocaleString("vi-VN") } : c
+      );
+      localStorage.setItem("neptre_carriers", JSON.stringify(next));
+      return next;
+    });
     setConnectSuccess(carrierId);
     setTimeout(() => setConnectSuccess(null), 3000);
   }
@@ -97,9 +113,13 @@ export function Settings() {
   function handlePlatformConnect(platformId: string) {
     const input = platformInputs[platformId];
     if (!input?.shopId || !input?.apiKey) return;
-    setPlatformsData(prev => prev.map(c =>
-      c.id === platformId ? { ...c, connected: true, shopId: input.shopId, apiKey: input.apiKey, lastSync: new Date().toLocaleString("vi-VN") } : c
-    ));
+    setPlatformsData((prev: any[]) => {
+      const next = prev.map(c =>
+        c.id === platformId ? { ...c, connected: true, shopId: input.shopId, apiKey: input.apiKey, lastSync: new Date().toLocaleString("vi-VN") } : c
+      );
+      localStorage.setItem("neptre_platforms", JSON.stringify(next));
+      return next;
+    });
     setConnectPlatformSuccess(platformId);
     setTimeout(() => setConnectPlatformSuccess(null), 3000);
   }

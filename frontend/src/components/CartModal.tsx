@@ -12,7 +12,7 @@ interface CartModalProps {
 }
 
 const FREE_SHIP_THRESHOLD = 250000;
-const FOREST_FUND_CONTRIBUTION = 5000;
+const COMPANION_FUND_RATE = 0.02;
 
 export const CartModal: React.FC<CartModalProps> = ({
   isOpen,
@@ -174,10 +174,10 @@ export const CartModal: React.FC<CartModalProps> = ({
             <div className="rounded-xl bg-[#2D5A27]/5 border border-[#2D5A27]/20 px-3.5 py-2.5 flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 text-[#2D5A27] font-medium">
                 <Sprout className="w-4 h-4 shrink-0" />
-                Dự kiến trích Quỹ Trồng Rừng Nếp Tre:
+                Dự kiến trích Quỹ Đồng Hành (2%):
               </span>
               <span className="font-bold text-[#2D5A27]">
-                {FOREST_FUND_CONTRIBUTION.toLocaleString('vi-VN')}đ
+                {Math.round(totalAmount * COMPANION_FUND_RATE).toLocaleString('vi-VN')}đ
               </span>
             </div>
 

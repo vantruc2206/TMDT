@@ -47,12 +47,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Top Badges */}
       <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
         {isOutOfStock && (
-          <div className="bg-[#2B2B2B] text-white font-semibold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full">
+          <div className="bg-[#2B2B2B] text-white font-semibold text-xs uppercase tracking-wider px-2.5 py-1 rounded-full">
             Hết hàng
           </div>
         )}
         {isFoodContact && (
-          <div className="inline-flex items-center gap-1 bg-[#FAF8F5]/95 text-[#2D5A27] border border-[#2D5A27]/25 text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-xs">
+          <div className="inline-flex items-center gap-1 bg-[#FAF8F5]/95 text-[#2D5A27] border border-[#2D5A27]/25 text-xs font-semibold px-2.5 py-1 rounded-full shadow-xs">
             <ShieldCheck className="w-3 h-3" />
             <span>Đạt chuẩn tiếp xúc thực phẩm</span>
           </div>
@@ -102,14 +102,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Card Content */}
       <div className="p-4 space-y-2.5 flex-1 flex flex-col justify-between">
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1 text-[#8C6239] font-medium truncate">
               <MapPin className="w-3 h-3 shrink-0" />
               {villageName}
             </span>
             {(product.review_count || 0) > 0 && (
-              <div className="flex items-center gap-1 text-[#C89D54] font-semibold shrink-0">
-                <Star className="w-3 h-3 fill-[#C89D54]" />
+              <div className="flex items-center gap-1 text-[#8C6239] font-semibold shrink-0">
+                <Star className="w-3 h-3 fill-[#C89D54] text-[#C89D54]" />
                 <span>{Number(product.avg_rating || 0).toFixed(1)}</span>
               </div>
             )}
@@ -117,7 +117,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           <h3
             onClick={() => onSelect(product)}
-            className="font-serif-heading text-sm font-semibold text-[#2B2B2B] hover:text-[#2D5A27] transition-colors cursor-pointer line-clamp-2 leading-snug"
+            className="font-serif-heading text-sm font-semibold text-[#2B2B2B] hover:text-[#2D5A27] transition-colors cursor-pointer line-clamp-2 leading-snug [text-wrap:balance]"
           >
             {product.name}
           </h3>
@@ -134,7 +134,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               if (!isOutOfStock) onQuickAddToCart(product);
             }}
             disabled={isOutOfStock}
-            className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               isOutOfStock
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                 : 'bg-[#F3EFE8] hover:bg-[#2D5A27] text-[#2D5A27] hover:text-white cursor-pointer'

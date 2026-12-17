@@ -1,16 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowRight,
   Flame,
   PackageCheck,
   MapPin,
-  Sprout,
+  HeartHandshake,
   ExternalLink,
   MessageCircle,
   FileCheck2,
   X,
 } from 'lucide-react';
-import { Product, Category } from '../services/api';
+import { Product, Category, api } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
 
 interface HomePageProps {
@@ -56,6 +56,16 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenChat,
 }) => {
   const [showFundProof, setShowFundProof] = useState(false);
+  const [fundStats, setFundStats] = useState({
+    total_extracted_vnd: 0,
+    total_transferred_vnd: 0,
+    delivered_orders_count: 0,
+    updated_at: '',
+  });
+
+  useEffect(() => {
+    api.getCompanionFund().then(setFundStats).catch(() => {});
+  }, []);
 
   const featuredProducts = products.slice(0, 8);
   const displayCategories = categories.map((cat) => {
@@ -66,10 +76,11 @@ export const HomePage: React.FC<HomePageProps> = ({
     };
     return { ...cat, ...meta };
   });
-  // Số cây đóng góp tính minh bạch từ đơn hàng thực tế (khi chưa có đơn sẽ là 0)
-  const contributedTrees = 0;
-  const targetTrees = 500;
-  const progressPercent = Math.min(100, Math.round((contributedTrees / targetTrees) * 100));
+  const totalExtractedVnd = fundStats.total_extracted_vnd;
+  const totalTransferredVnd = fundStats.total_transferred_vnd;
+  const updatedDateStr = fundStats.updated_at
+    ? new Date(fundStats.updated_at).toLocaleDateString('vi-VN')
+    : new Date().toLocaleDateString('vi-VN');
 
   return (
     <div className="bg-[#FAF8F5] text-[#2B2B2B]">
@@ -77,18 +88,13 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="relative overflow-hidden border-b border-[#E6DFD3]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#2D5A27]/10 border border-[#2D5A27]/20 text-[#2D5A27] text-xs font-semibold">
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Làng nghề đan lát Thái Mỹ · Củ Chi, TP.HCM</span>
-            </div>
-
-            <h1 className="font-serif-heading text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#2B2B2B] leading-[1.12] tracking-tight">
+            <h1 className="font-serif-heading text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#2B2B2B] leading-[1.12] tracking-tight [text-wrap:balance]">
               Giữ nếp Việt <br />
-              <span className="italic text-[#2D5A27]">trong từng sợi đan</span>
+              <span className="text-[#2D5A27]">trong từng sợi đan</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-[#5C5852] max-w-xl leading-relaxed">
-              Mỗi sản phẩm Nếp Tre được chuốt nan và đan tay tỉ mỉ bởi nghệ nhân làng nghề Việt,
+            <p className="text-sm sm:text-base text-[#5C5852] max-w-xl leading-relaxed [text-wrap:pretty]">
+              Mỗi sản phẩm Nếp Tre được chuốt nan và đan tay tỉ mỉ bởi nghệ nhân làng nghề Thái Mỹ (Củ Chi, TP.HCM),
               xử lý nhiệt tự nhiên không hóa chất tẩy trắng — bền bỉ cho gia đình, quán cà phê và homestay.
             </p>
 
@@ -118,16 +124,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                 alt="Quy trình đan lát thủ công làng nghề Thái Mỹ"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#2B2B2B]/65 via-transparent to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
-                <div>
-                  <p className="text-[11px] uppercase tracking-widest text-[#C89D54] font-semibold">
-                    100% Thủ công bản địa
-                  </p>
-                  <p className="font-serif-heading text-lg font-medium mt-0.5">
-                    Từ bụi tre làng đến không gian sống hiện đại
-                  </p>
-                </div>
+              <div className="absolute bottom-4 left-4 right-4 bg-[#2B2B2B]/85 backdrop-blur-xs rounded-2xl px-4 py-3 text-white">
+                <p className="text-xs uppercase tracking-widest text-[#F5E2AC] font-semibold">
+                  100% Thủ công bản địa
+                </p>
+                <p className="font-serif-heading text-lg font-medium mt-0.5 text-white">
+                  Từ bụi tre làng đến không gian sống hiện đại
+                </p>
               </div>
             </div>
           </div>
@@ -136,6 +139,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 2. TRUST BAR (4 CỘT) */}
       <section className="bg-white border-b border-[#E6DFD3]">
+        <h2 className="sr-only">Cam kết chất lượng Nếp Tre</h2>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[
             {
@@ -154,9 +158,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               desc: 'Ghi rõ xuất xứ Thái Mỹ, Hòa Thành, Bình Dương trên từng sản phẩm.',
             },
             {
-              icon: Sprout,
-              title: 'Tự động trích quỹ trồng rừng',
-              desc: 'Mỗi đơn thành công đóng góp trực tiếp vào Quỹ Trồng Rừng Nếp Tre.',
+              icon: HeartHandshake,
+              title: 'Trích 2% cho Quỹ Đồng Hành',
+              desc: 'Nếp Tre trích 2% doanh thu mỗi đơn hàng giao thành công cho Quỹ Đồng Hành.',
             },
           ].map((item, idx) => (
             <div key={idx} className="flex items-start gap-3.5 p-3 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3]/70">
@@ -164,8 +168,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <item.icon className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-xs font-bold text-[#2B2B2B]">{item.title}</h3>
-                <p className="text-[11px] text-[#5C5852] mt-0.5 leading-relaxed">{item.desc}</p>
+                <h3 className="text-xs font-bold text-[#2B2B2B] [text-wrap:balance]">{item.title}</h3>
+                <p className="text-xs text-[#5C5852] mt-0.5 leading-relaxed [text-wrap:pretty]">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -176,10 +180,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#8C6239]">
-              Bộ sưu tập cốt lõi
-            </span>
-            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B] mt-1">
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B] [text-wrap:balance]">
               4 Nhóm sản phẩm mây tre Nếp Tre
             </h2>
           </div>
@@ -205,16 +206,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                   alt={cat.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#FAF8F5]/95 text-[#2D5A27] text-[10px] font-semibold border border-[#E6DFD3]">
+                <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#FAF8F5]/95 text-[#2D5A27] text-[11px] font-semibold border border-[#E6DFD3]">
                   {cat.badge}
                 </span>
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="font-serif-heading text-base font-semibold text-[#2B2B2B] group-hover:text-[#2D5A27] transition-colors">
+                  <h3 className="font-serif-heading text-base font-semibold text-[#2B2B2B] group-hover:text-[#2D5A27] transition-colors [text-wrap:balance]">
                     {cat.name}
                   </h3>
-                  <p className="text-xs text-[#5C5852] mt-1.5 leading-relaxed">{cat.desc}</p>
+                  <p className="text-xs text-[#5C5852] mt-1.5 leading-relaxed [text-wrap:pretty]">{cat.desc}</p>
                 </div>
                 <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#8C6239]">
                   <span>Khám phá nhóm này</span>
@@ -230,10 +231,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 space-y-6">
         <div className="flex items-end justify-between">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#8C6239]">
-              Sản phẩm thực tế
-            </span>
-            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B] mt-1">
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B] [text-wrap:balance]">
               Sản phẩm mới lên kệ
             </h2>
           </div>
@@ -272,13 +270,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section id="village-story" className="bg-[#F3EFE8] border-y border-[#E6DFD3] py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.15em] text-[#8C6239]">
-              Câu chuyện làng nghề Việt
-            </span>
-            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B]">
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2B2B2B] [text-wrap:balance]">
               Minh bạch từ xưởng đan đến tay người dùng
             </h2>
-            <p className="text-xs sm:text-sm text-[#5C5852] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#5C5852] leading-relaxed [text-wrap:pretty]">
               Nếp Tre hợp tác trực tiếp với các hộ nghệ nhân tại Thái Mỹ (Củ Chi), Hòa Thành (Tây Ninh)
               và Bình Dương. Tre được thu hoạch đúng vụ, phơi sấy và xử lý nhiệt tự nhiên để giữ màu vàng rơm
               ấm áp và độ bền lâu dài.
@@ -291,69 +286,89 @@ export const HomePage: React.FC<HomePageProps> = ({
               { name: 'Thủ Dầu Một · Bình Dương', specialty: 'Hộp quà tặng & văn phòng phẩm tre' },
             ].map((v) => (
               <div key={v.name} className="bg-white rounded-2xl p-5 border border-[#E6DFD3] space-y-2">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#2D5A27]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2D5A27]">
                   <MapPin className="w-3.5 h-3.5" />
                   <span>{v.name}</span>
                 </div>
-                <p className="text-xs text-[#5C5852] leading-relaxed">{v.specialty}</p>
+                <p className="text-xs text-[#5C5852] leading-relaxed [text-wrap:pretty]">{v.specialty}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 6. WIDGET QUỸ TRỒNG RỪNG NẾP TRE */}
-      <section id="forest-fund" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      {/* 6. WIDGET QUỸ ĐỒNG HÀNH NẾP TRE */}
+      <section id="companion-fund" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="rounded-3xl bg-[#2D5A27] text-[#FAF8F5] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#C89D54] text-xs font-semibold">
-              <Sprout className="w-3.5 h-3.5" />
-              <span>Quỹ Trồng Rừng Nếp Tre</span>
+          <div className="lg:col-span-7 space-y-3.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-[#FAF8F5] text-xs font-semibold">
+              <HeartHandshake className="w-3.5 h-3.5 text-[#F3D58D]" />
+              <span>Quỹ Đồng Hành Nếp Tre</span>
             </div>
-            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold">
-              Mỗi đơn hàng góp 5.000đ trồng mới rừng tre Việt
+            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold [text-wrap:balance]">
+              Nếp Tre trích 2% mỗi đơn giao thành công cho Quỹ Đồng Hành
             </h2>
-            <p className="text-xs sm:text-sm text-[#FAF8F5]/80 leading-relaxed max-w-2xl">
-              Toàn bộ khoản trích lập từ mỗi đơn hàng hoàn tất được công khai định kỳ hàng tháng
-              kèm chứng từ chuyển khoản và biên bản nghiệm thu trồng rừng.
+            <p className="text-xs sm:text-sm text-[#FAF8F5]/95 leading-relaxed max-w-prose [text-wrap:pretty]">
+              Mỗi sản phẩm tre nứa bạn chọn tại Nếp Tre đều mang theo một phần sẻ chia. Với mỗi đơn hàng giao thành công,
+              Nếp Tre trích <strong>2% giá trị sản phẩm</strong> để chuyển tới{' '}
+              <a
+                href="http://nguoikhuyettathcm.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#F3D58D] underline hover:text-white inline-flex items-center gap-1"
+              >
+                Hội Bảo trợ Người khuyết tật và Trẻ mồ côi TP. Hồ Chí Minh
+                <ExternalLink className="w-3 h-3 inline" />
+              </a>
+              , góp phần chăm lo cho người khuyết tật và trẻ mồ côi có hoàn cảnh khó khăn trên địa bàn thành phố.
+            </p>
+            <p className="text-xs text-[#FAF8F5]/90 leading-relaxed max-w-prose [text-wrap:pretty]">
+              Khoản này đã nằm sẵn trong giá bán, bạn không phải trả thêm đồng nào. Chúng tôi chỉ tính trên đơn đã giao thành công
+              và hết thời hạn đổi trả, không tính phí vận chuyển. Sau mỗi lần chuyển khoản, Nếp Tre đăng biên lai và bảng tổng hợp để bạn tự kiểm chứng.
             </p>
             <button
               onClick={() => setShowFundProof(true)}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#C89D54] hover:underline cursor-pointer pt-1"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#F3D58D] hover:text-white hover:underline cursor-pointer pt-1"
             >
               <FileCheck2 className="w-4 h-4" />
-              <span>Xem chứng từ đối soát công khai</span>
+              <span>Xem biên lai &amp; bảng tổng hợp đối soát công khai</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="lg:col-span-5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-5 space-y-3">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs text-[#FAF8F5]/80">Tiến độ mùa trồng rừng 2026</span>
-              <span className="font-serif-heading text-2xl font-bold text-[#C89D54]">
-                {contributedTrees} / {targetTrees} cây
-              </span>
+          <div className="lg:col-span-5 lg:border-l lg:border-white/20 lg:pl-8 space-y-4">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#FCE8B2]">
+              Bảng tổng hợp minh bạch
             </div>
-            <div className="h-3 rounded-full bg-black/25 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#C89D54] transition-all duration-700"
-                style={{ width: `${Math.max(4, progressPercent)}%` }}
-              />
+            <div className="grid grid-cols-2 gap-4 py-3 border-y border-white/20">
+              <div>
+                <span className="text-xs text-[#FAF8F5]/90 block">Tổng số tiền đã trích</span>
+                <span className="font-serif-heading text-lg font-bold text-white mt-0.5 block">
+                  {totalExtractedVnd.toLocaleString('vi-VN')} đồng
+                </span>
+              </div>
+              <div className="border-l border-white/20 pl-4">
+                <span className="text-xs text-[#FAF8F5]/90 block">Đã chuyển</span>
+                <span className="font-serif-heading text-lg font-bold text-[#FCE8B2] mt-0.5 block">
+                  {totalTransferredVnd.toLocaleString('vi-VN')} đồng
+                </span>
+              </div>
             </div>
-            <p className="text-[11px] text-[#FAF8F5]/75">
-              Số liệu tự động cập nhật theo đơn hàng giao thành công trên hệ thống.
-            </p>
+            <div className="text-xs text-[#FAF8F5]/90 flex items-center justify-between">
+              <span>Cập nhật: {updatedDateStr}</span>
+              <span>Định mức: 2% giá trị SP</span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Modal Chứng từ đối soát Quỹ trồng rừng */}
+      {/* Modal Biên lai & Đối soát Quỹ Đồng Hành */}
       {showFundProof && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-[#FAF8F5] border border-[#E6DFD3] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
               <h3 className="font-serif-heading text-lg font-semibold text-[#2B2B2B]">
-                Đối soát Quỹ Trồng Rừng Nếp Tre
+                Đối soát Quỹ Đồng Hành Nếp Tre
               </h3>
               <button
                 onClick={() => setShowFundProof(false)}
@@ -363,17 +378,34 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             </div>
             <p className="text-xs text-[#5C5852] leading-relaxed">
-              Chứng từ đối soát được tổng hợp vào ngày 05 hàng tháng dựa trên tổng số đơn hàng hoàn tất
-              trong kỳ. Hiện tại hệ thống đang ở chu kỳ đầu tiên (0 đơn hàng hoàn tất).
+              Khoản trích <strong>2% giá trị sản phẩm</strong> (không tính phí vận chuyển) chỉ tính trên các đơn hàng
+              đã giao thành công và hết thời hạn đổi trả. Biên lai chuyển khoản tới Hội Bảo trợ Người khuyết tật
+              và Trẻ mồ côi TP. Hồ Chí Minh (đã che thông tin nhạy cảm) sẽ được đăng công khai tại đây sau mỗi kỳ chuyển.
             </p>
-            <div className="rounded-2xl bg-white border border-[#E6DFD3] p-4 text-xs space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-[#5C5852]">Định mức trích lập:</span>
-                <span className="font-semibold text-[#2D5A27]">5.000đ / đơn thành công</span>
+            <div className="rounded-2xl bg-white border border-[#E6DFD3] p-4 text-xs space-y-2">
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-[#5C5852]">Đơn vị thụ hưởng:</span>
+                <a
+                  href="http://nguoikhuyettathcm.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#2D5A27] hover:underline inline-flex items-center gap-1 text-right"
+                >
+                  <span>Hội Bảo trợ NKT &amp; TMC TP.HCM</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#5C5852]">Số cây đã đóng góp kỳ này:</span>
-                <span className="font-semibold text-[#2B2B2B]">{contributedTrees} cây</span>
+                <span className="text-[#5C5852]">Tổng số tiền đã trích:</span>
+                <span className="font-semibold text-[#2D5A27]">{totalExtractedVnd.toLocaleString('vi-VN')} đồng</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#5C5852]">Đã chuyển:</span>
+                <span className="font-semibold text-[#2B2B2B]">{totalTransferredVnd.toLocaleString('vi-VN')} đồng</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#5C5852]">Cập nhật:</span>
+                <span className="font-medium text-[#5C5852]">{updatedDateStr}</span>
               </div>
             </div>
             <button

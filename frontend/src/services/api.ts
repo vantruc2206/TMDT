@@ -467,9 +467,19 @@ class ApiService {
     return await this.request<Order[]>('/sales/orders');
   }
 
-  async cancelOrder(orderId: number): Promise<Order> {
+  async getCompanionFund(): Promise<{
+    total_extracted_vnd: number;
+    total_transferred_vnd: number;
+    delivered_orders_count: number;
+    updated_at: string;
+  }> {
+    return await this.request('/sales/companion-fund');
+  }
+
+  async cancelOrder(orderId: number, reason?: string): Promise<Order> {
     return this.request<Order>(`/sales/orders/${orderId}/cancel`, {
       method: 'POST',
+      body: reason && reason.trim() ? JSON.stringify({ reason: reason.trim() }) : undefined,
     });
   }
 

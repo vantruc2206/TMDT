@@ -3,7 +3,7 @@ import re
 import uuid
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import or_, cast, String, func as sa_func
 from app.core.database import get_db
 from app.modules.catalog.models import Category, Attribute, CategoryAttribute, Product, ProductVariant, ProductImage, ProductStatus, ProductReview
@@ -67,7 +67,9 @@ def list_categories(
     db: Session = Depends(get_db)
 ):
     """Lấy danh sách tất cả danh mục sản phẩm kèm thuộc tính liên kết"""
-    query = db.query(Category)
+    query = db.query(Category).options(
+        selectinload(Category.category_attributes).selectinload(CategoryAttribute.attribute)
+    )
     if not include_inactive:
         query = query.filter(Category.is_active == True)
     return query.order_by(Category.id.asc()).all()
@@ -183,7 +185,10 @@ def list_products(
     - Tìm kiếm Tên/Mô tả, Khoảng Giá, Danh mục, Trạng thái.
     - Bộ lọc Thuộc tính Động linh hoạt (Màu sắc, Size, Mẫu mã HOẶC bất kỳ attr_key & attr_value tùy chỉnh nào).
     """
-    query = db.query(Product)
+    query = db.query(Product).options(
+        selectinload(Product.variants),
+        selectinload(Product.images)
+    )
     
     if status_filter:
         query = query.filter(Product.status == status_filter)

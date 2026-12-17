@@ -103,9 +103,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Bước 3 – Phương thức thanh toán
   const [provider, setProvider] = useState<'cod' | 'vietqr'>('vietqr');
 
-  // Bước 4 – Cơ chế đồng ý chủ động (MẶC ĐỊNH KHÔNG ĐÁNH DẤU SẴN)
-  const [agreedTerms, setAgreedTerms] = useState(false);
+  // Bước 4 – Cơ chế đồng ý chủ động 3 ô (MẶC ĐỊNH KHÔNG ĐÁNH DẤU SẴN theo Mục 7.10)
+  const [agreedPrivacy, setAgreedPrivacy] = useState(false);
   const [agreedMarketing, setAgreedMarketing] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
 
   // Voucher
   const [voucherCode, setVoucherCode] = useState('');
@@ -146,9 +147,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setErrorMessage('Vui lòng nhập đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng.');
       return;
     }
-    if (!agreedTerms) {
+    if (!agreedPrivacy || !agreedTerms) {
       setErrorMessage(
-        'Vui lòng tích chọn đồng ý Điều kiện giao dịch chung, Chính sách đổi trả và Bảo mật dữ liệu cá nhân để đặt hàng.'
+        'Vui lòng tích chọn cả 2 ô bắt buộc (Đồng ý xử lý dữ liệu cá nhân và Điều kiện giao dịch chung) để đặt hàng.'
       );
       return;
     }
@@ -219,7 +220,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         {/* Header */}
         <div className="px-6 py-4 bg-[#2D5A27] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="bg-[#C89D54] text-[#2B2B2B] text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+            <span className="bg-[#C89D54] text-[#2B2B2B] text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
               Nếp Tre Checkout
             </span>
             <h2 className="font-serif-heading text-lg font-semibold">
@@ -243,7 +244,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           )}
 
           {/* BƯỚC 1: THÔNG TIN NHẬN HÀNG */}
-          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3.5">
+          <div className="border-b border-[#E6DFD3] pb-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
                 <MapPin className="w-4 h-4" />
@@ -256,7 +257,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     setSelectedAddressId('new');
                     setAddress('');
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2D5A27] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2D5A27] hover:underline cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Giao tới địa chỉ khác</span>
@@ -285,7 +286,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           {addr.receiver_name} · {addr.phone}
                         </span>
                         {addr.is_default && (
-                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#2D5A27] text-white font-semibold shrink-0">
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#2D5A27] text-white font-semibold shrink-0">
                             Mặc định
                           </span>
                         )}
@@ -362,10 +363,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 onBlur={() => setAddress((prev) => cleanDetailAddress(prev, ward, city))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-white text-xs placeholder:text-[#6B655E] focus:border-[#2D5A27] outline-none"
               />
               {address.trim() && (
-                <p className="text-[11px] text-[#2D5A27] px-1">
+                <p className="text-xs text-[#2D5A27] px-1">
                   Địa chỉ giao đầy đủ: <strong>{formatFullAddress(address, ward, city)}</strong>
                 </p>
               )}
@@ -375,10 +376,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               placeholder="Ghi chú giao hàng hoặc yêu cầu xuất hóa đơn VAT (tùy chọn)"
               value={deliveryNote}
               onChange={(e) => setDeliveryNote(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs focus:border-[#2D5A27] outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6DFD3] bg-white text-xs placeholder:text-[#6B655E] focus:border-[#2D5A27] outline-none"
             />
             {selectedAddressId === 'new' && api.getToken() && (
-              <label className="flex items-center gap-2 text-[11px] text-[#5C5852] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[#5C5852] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={saveNewAddress}
@@ -391,13 +392,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* BƯỚC 2: RÀ SOÁT & SỬA ĐƠN (Luật TMĐT 2025) */}
-          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3.5">
+          <div className="border-b border-[#E6DFD3] pb-5 space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
                 <Truck className="w-4 h-4" />
                 <span>Bước 2 · Rà soát &amp; chỉnh sửa đơn hàng</span>
               </div>
-              <span className="inline-flex items-center gap-1 text-[11px] text-[#8C6239] font-medium">
+              <span className="inline-flex items-center gap-1 text-xs text-[#8C6239] font-medium">
                 <Clock className="w-3.5 h-3.5" />
                 Giao dự kiến: 2–4 ngày
               </span>
@@ -411,7 +412,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <div key={item.sku} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-[#2B2B2B] truncate">{name}</p>
-                      <p className="text-[10px] text-[#8C6239]">
+                      <p className="text-xs text-[#8C6239]">
                         {price.toLocaleString('vi-VN')}đ × {item.quantity}
                       </p>
                     </div>
@@ -451,7 +452,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   placeholder="Nhập mã giảm giá (nếu có)"
                   value={voucherCode}
                   onChange={(e) => setVoucherCode(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs uppercase outline-none"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E6DFD3] bg-white text-xs placeholder:text-[#6B655E] uppercase outline-none"
                 />
               </div>
               <button
@@ -481,11 +482,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   {shippingFee === 0 ? 'Miễn phí / Hỗ trợ 100%' : `${shippingFee.toLocaleString('vi-VN')}đ`}
                 </span>
               </div>
-              <div className="flex justify-between text-[#2D5A27] text-[11px]">
+              <div className="flex justify-between text-[#2D5A27] text-xs">
                 <span className="flex items-center gap-1">
-                  <Sprout className="w-3.5 h-3.5" /> Trích Quỹ Trồng Rừng Nếp Tre (từ doanh thu Nếp Tre):
+                  <Sprout className="w-3.5 h-3.5" /> Trích Quỹ Đồng Hành Nếp Tre (2% giá trị SP, đã nằm trong giá bán):
                 </span>
-                <span className="font-semibold">5.000đ</span>
+                <span className="font-semibold">{Math.round(rawSubtotal * 0.02).toLocaleString('vi-VN')}đ</span>
               </div>
               <div className="flex justify-between items-baseline pt-2 border-t border-[#E6DFD3] text-sm font-bold">
                 <span>Tổng thanh toán:</span>
@@ -495,7 +496,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* BƯỚC 3: PHƯƠNG THỨC THANH TOÁN */}
-          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3">
+          <div className="border-b border-[#E6DFD3] pb-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
               <CreditCard className="w-4 h-4" />
               <span>Bước 3 · Phương thức thanh toán</span>
@@ -517,7 +518,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 />
                 <div className="text-xs">
                   <p className="font-bold text-[#2B2B2B]">Chuyển khoản VietQR động</p>
-                  <p className="text-[11px] text-[#5C5852] mt-0.5">
+                  <p className="text-xs text-[#5C5852] mt-0.5">
                     Tài khoản đứng tên Hộ kinh doanh Thủ công mỹ nghệ Nếp Tre
                   </p>
                 </div>
@@ -539,7 +540,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 />
                 <div className="text-xs">
                   <p className="font-bold text-[#2B2B2B]">Thanh toán khi nhận hàng (COD)</p>
-                  <p className="text-[11px] text-[#5C5852] mt-0.5">
+                  <p className="text-xs text-[#5C5852] mt-0.5">
                     Kiểm tra &amp; quay video đồng kiểm trước khi nhận
                   </p>
                 </div>
@@ -548,11 +549,46 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
 
           {/* BƯỚC 4: CƠ CHẾ ĐỒNG Ý CHỦ ĐỘNG (Luật BVDLCN 2025 & NĐ 356/2025/NĐ-CP) */}
-          <div className="bg-white rounded-2xl border border-[#E6DFD3] p-5 space-y-3">
+          <div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-bold text-[#2D5A27]">
               <ShieldCheck className="w-4 h-4" />
               <span>Bước 4 · Xác nhận đồng ý chủ động</span>
             </div>
+
+            <label className="flex items-start gap-2.5 text-xs text-[#2B2B2B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedPrivacy}
+                onChange={(e) => setAgreedPrivacy(e.target.checked)}
+                className="mt-0.5 accent-[#2D5A27]"
+              />
+              <span>
+                Tôi đồng ý để Nếp Tre thu thập và xử lý họ tên, số điện thoại, địa chỉ, email của tôi nhằm xử lý đơn hàng, giao hàng, đổi trả và hỗ trợ sau bán, theo{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPolicy?.('privacy', true);
+                  }}
+                  className="font-bold text-[#2D5A27] underline cursor-pointer"
+                >
+                  Chính sách bảo vệ dữ liệu cá nhân
+                </button>
+                . <span className="text-red-600 font-semibold">(bắt buộc để đặt hàng)</span>
+              </span>
+            </label>
+
+            <label className="flex items-start gap-2.5 text-xs text-[#5C5852] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedMarketing}
+                onChange={(e) => setAgreedMarketing(e.target.checked)}
+                className="mt-0.5 accent-[#2D5A27]"
+              />
+              <span>
+                Tôi đồng ý nhận thông tin ưu đãi, bản tin của Nếp Tre qua email/tin nhắn. Tôi có thể rút lại đồng ý bất cứ lúc nào. (không bắt buộc)
+              </span>
+            </label>
 
             <label className="flex items-start gap-2.5 text-xs text-[#2B2B2B] cursor-pointer">
               <input
@@ -578,36 +614,24 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   type="button"
                   onClick={() => {
                     onClose();
+                    onOpenPolicy?.('shipping', true);
+                  }}
+                  className="font-bold text-[#2D5A27] underline cursor-pointer"
+                >
+                  Chính sách vận chuyển
+                </button>
+                ,{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
                     onOpenPolicy?.('returns', true);
                   }}
                   className="font-bold text-[#2D5A27] underline cursor-pointer"
                 >
                   Chính sách đổi trả
-                </button>{' '}
-                và{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenPolicy?.('privacy', true);
-                  }}
-                  className="font-bold text-[#2D5A27] underline cursor-pointer"
-                >
-                  Chính sách bảo mật dữ liệu cá nhân
                 </button>
-                . <span className="text-red-600 font-semibold">(Bắt buộc)</span>
-              </span>
-            </label>
-
-            <label className="flex items-start gap-2.5 text-xs text-[#5C5852] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={agreedMarketing}
-                onChange={(e) => setAgreedMarketing(e.target.checked)}
-                className="mt-0.5 accent-[#2D5A27]"
-              />
-              <span>
-                Tôi đồng ý nhận thông tin ưu đãi và câu chuyện làng nghề qua email/Zalo. (Tùy chọn)
+                . <span className="text-red-600 font-semibold">(bắt buộc để đặt hàng)</span>
               </span>
             </label>
           </div>

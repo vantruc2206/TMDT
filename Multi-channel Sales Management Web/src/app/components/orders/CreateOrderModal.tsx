@@ -6,6 +6,7 @@ import { getInventory, InventoryItem } from "../../../lib/services/inventoryServ
 
 interface CreateOrderModalProps {
   onClose: () => void;
+  onCreated?: () => void;
   initialCustomer?: {
     name: string;
     phone?: string;
@@ -14,7 +15,7 @@ interface CreateOrderModalProps {
   };
 }
 
-export function CreateOrderModal({ onClose, initialCustomer }: CreateOrderModalProps) {
+export function CreateOrderModal({ onClose, onCreated, initialCustomer }: CreateOrderModalProps) {
   const [customerInfo, setCustomerInfo] = useState({
     name: initialCustomer?.name || "",
     phone: initialCustomer?.phone || "",
@@ -54,6 +55,7 @@ export function CreateOrderModal({ onClose, initialCustomer }: CreateOrderModalP
     setIsSubmitting(false);
     if (res) {
       setSuccess(true);
+      onCreated?.();
       setTimeout(onClose, 1500);
     } else {
       toast.error("Có lỗi xảy ra khi tạo đơn hàng.");
@@ -183,7 +185,7 @@ export function CreateOrderModal({ onClose, initialCustomer }: CreateOrderModalP
                   <div className="text-xs text-gray-500">SKU: {selectedProduct.sku}</div>
                 </div>
                 <div className="text-sm font-semibold text-gray-900">
-                  {((selectedProduct.value || 250000) * quantity).toLocaleString()} đ
+                  {((selectedProduct.unit_price || 0) * quantity).toLocaleString()} đ
                 </div>
               </div>
             )}

@@ -62,7 +62,7 @@ export function Products() {
 
   // Form state
   const [form, setForm] = useState<ProductForm>({
-    sku: "", name: "", category: "Chăm sóc da", category_id: undefined,
+    sku: "", name: "", category: "Đồ bàn ăn & bếp", category_id: undefined,
     sell_price: 0, cost_price: 0,
     brand_name: "", skin_type: "",
     dynamicAttributes: {},
@@ -163,9 +163,13 @@ export function Products() {
       dynamicAttributes: cleanedDynamicAttrs
     };
     if (editProduct) {
-      await updateProduct(editProduct.id, { ...payload, sell_price: payload.sell_price, cost_price: payload.cost_price } as any);
+      const ok = await updateProduct(editProduct.id, { ...payload, sell_price: payload.sell_price, cost_price: payload.cost_price } as any);
+      if (ok) toast.success("Đã cập nhật sản phẩm!");
+      else toast.error("Cập nhật sản phẩm thất bại!");
     } else {
-      await createProduct(payload as any);
+      const created = await createProduct(payload as any);
+      if (created) toast.success("Đã thêm sản phẩm mới!");
+      else toast.error("Tạo sản phẩm thất bại (kiểm tra lại mã SKU hoặc tên sản phẩm)!");
     }
     await loadProducts();
     setSaving(false);
@@ -236,7 +240,7 @@ export function Products() {
     const firstCat = dbCategories.length > 0 ? dbCategories[0] : null;
     setForm({
       sku: "", name: "",
-      category: firstCat ? firstCat.name : "Chăm sóc da",
+      category: firstCat ? firstCat.name : "Đồ bàn ăn & bếp",
       category_id: firstCat ? firstCat.id : undefined,
       sell_price: 0, cost_price: 0,
       brand_name: "", skin_type: "",
@@ -251,7 +255,7 @@ export function Products() {
     const catObj = p.category_id ? dbCategories.find(c => c.id === p.category_id) : dbCategories.find(c => c.name === p.category);
     setForm({
       sku: p.sku, name: p.name,
-      category: p.category ?? catObj?.name ?? "Chăm sóc da",
+      category: p.category ?? catObj?.name ?? "Đồ bàn ăn & bếp",
       category_id: p.category_id ?? catObj?.id,
       sell_price: p.sell_price, cost_price: p.cost_price,
       brand_name: p.brand_name || p.dynamicAttributes?.brand_name || "",
@@ -263,6 +267,32 @@ export function Products() {
     setEditProduct(p);
   }
 
+  function handleExportProducts() {
+    if (filtered.length === 0) {
+      toast.info("Không có sản phẩm nào để xuất.");
+      return;
+    }
+    const headers = ["SKU", "Tên sản phẩm", "Danh mục", "Giá bán", "Tồn kho", "Đã bán", "Trạng thái"];
+    const rows = filtered.map(p => [
+      p.sku,
+      `"${(p.name || "").replace(/"/g, '""')}"`,
+      `"${(p.category || "").replace(/"/g, '""')}"`,
+      p.sell_price,
+      p.stock ?? 0,
+      p.sold_this_month ?? 0,
+      p.status || "active",
+    ].join(","));
+    const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `san-pham-neptre-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Đã xuất ${filtered.length} sản phẩm.`);
+  }
+
   return (
     <div className="p-4 lg:p-6 space-y-5">
       {/* Header */}
@@ -272,7 +302,7 @@ export function Products() {
           <p className={`text-sm ${textSec}`}>{allProducts.length} sản phẩm • Đăng đa kênh tập trung</p>
         </div>
         <div className="flex gap-2">
-          <button className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-600 hover:bg-gray-50"} transition-colors`}>
+          <button onClick={handleExportProducts} className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-600 hover:bg-gray-50"} transition-colors`}>
             <Download className="w-4 h-4" />
             <span className="hidden sm:block">Xuất</span>
           </button>
@@ -363,7 +393,7 @@ export function Products() {
         {showAdvancedFilters && (
           <div className={`mt-4 pt-4 border-t grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 ${dark ? "border-gray-800" : "border-gray-100"}`}>
             <div>
-              <label className={`block text-xs font-semibold mb-2 ${textSec}`}>Thương hiệu</label>
+              <label className={`block text-xs font-semibold mb-2 ${textSec}`}>Làng nghề / Thương hiệu</label>
               <select
                 value={brandFilter}
                 onChange={e => setBrandFilter(e.target.value)}
@@ -373,7 +403,7 @@ export function Products() {
               </select>
             </div>
             <div>
-              <label className={`block text-xs font-semibold mb-2 ${textSec}`}>Loại da / Tóc phù hợp</label>
+              <label className={`block text-xs font-semibold mb-2 ${textSec}`}>Chất liệu / Quy cách</label>
               <select
                 value={skinTypeFilter}
                 onChange={e => setSkinTypeFilter(e.target.value)}
@@ -797,14 +827,14 @@ export function Products() {
                   </select>
                 </div>
                 <div>
-                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Thương hiệu</label>
+                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Làng nghề / Thương hiệu</label>
                   <input value={form.brand_name} onChange={e => setForm(f => ({ ...f, brand_name: e.target.value, dynamicAttributes: { ...f.dynamicAttributes, brand_name: e.target.value } }))}
-                    type="text" placeholder="VD: Lana Beauty" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
+                    type="text" placeholder="VD: Nếp Tre - Thái Mỹ" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
                 </div>
                 <div>
-                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Loại da / Tóc phù hợp</label>
+                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Chất liệu / Quy cách</label>
                   <input value={form.skin_type} onChange={e => setForm(f => ({ ...f, skin_type: e.target.value, dynamicAttributes: { ...f.dynamicAttributes, skin_type: e.target.value } }))}
-                    type="text" placeholder="VD: Da dầu, Tóc khô..." className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
+                    type="text" placeholder="VD: Tre nứa xử lý nhiệt" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
                 </div>
               </div>
 

@@ -25,10 +25,10 @@ const segmentColors: Record<string, string> = {
 
 const quickReplies = [
   "Dạ shop còn hàng ạ! Bạn để lại địa chỉ để shop báo phí ship nhé 😊",
-  "Đơn từ HN thường 2-3 ngày nhận ạ! Shop sẽ giao qua GHN nha bạn",
-  "Sản phẩm phù hợp với da dầu mụn ạ. Bạn cho biết tình trạng da để shop tư vấn kỹ hơn nha!",
-  "Shop đang có sale 20% các dòng Serum đến hết 31/3 ạ! Mua ngay để được giá tốt nha 🎉",
-  "Bạn muốn đổi trả hàng mình tạo đơn thu hồi cho bạn ngay nha, hoàn toàn miễn phí ạ!",
+  "Đơn từ HCM thường 1-3 ngày nhận ạ! Shop đóng gói 3 lớp chống móp cẩn thận nha bạn",
+  "Sản phẩm làm từ 100% tre nứa xử lý nhiệt, chống ẩm mốc và đạt chuẩn an toàn thực phẩm ạ!",
+  "Nếp Tre nhận đơn số lượng lớn cho quán cà phê/homestay và có xuất hóa đơn VAT đầy đủ ạ 🌿",
+  "Nếu sản phẩm bị gãy nan hoặc móp méo khi nhận, bạn quay video đồng kiểm để shop đổi mới 100% miễn phí ạ!",
 ];
 
 const channelColor: Record<string, string> = {
@@ -130,27 +130,33 @@ export function CRM() {
     if (activeTab !== "reviews") return;
     async function loadReviews() {
       try {
-        const prodRes = await fetch(`${API_BASE}/catalog/products?limit=20`);
+        const prodRes = await fetch(`${API_BASE}/catalog/products?limit=100`);
         if (!prodRes.ok) return;
         const prods = await prodRes.json();
         const collected: any[] = [];
-        for (const p of prods.slice(0, 10)) {
-          const rRes = await fetch(`${API_BASE}/catalog/products/${p.id}/reviews`);
-          if (rRes.ok) {
-            const summary = await rRes.json();
-            for (const rev of summary.reviews || []) {
-              collected.push({
-                id: rev.id,
-                customer: rev.user_name || `Khách #${rev.user_id}`,
+        const results = await Promise.all(
+          prods.map(async (p: any) => {
+            try {
+              const rRes = await fetch(`${API_BASE}/catalog/products/${p.id}/reviews?page=1&page_size=50`);
+              if (!rRes.ok) return [];
+              const summary = await rRes.json();
+              return (summary.reviews || []).map((rev: any) => ({
+                id: `${p.id}-${rev.id}`,
+                customer: rev.author_name || rev.user_name || `Khách #${rev.user_id}`,
                 rating: rev.rating,
                 product: p.name,
                 channel: "website",
-                content: rev.comment || "(Không có bình luận)",
+                title: rev.title || "",
+                content: rev.content || rev.comment || "(Không có bình luận)",
+                isVerified: !!rev.is_verified_purchase,
                 date: rev.created_at ? new Date(rev.created_at).toLocaleDateString("vi-VN") : "Gần đây",
-              });
+              }));
+            } catch {
+              return [];
             }
-          }
-        }
+          })
+        );
+        for (const list of results) collected.push(...list);
         setRealReviews(collected);
       } catch (e) {
         console.warn("Could not fetch real reviews:", e);
@@ -570,7 +576,15 @@ export function CRM() {
                         <Star key={s} className={`w-3.5 h-3.5 ${s <= review.rating ? "text-yellow-400 fill-yellow-400" : "text-gray-300"}`} />
                       ))}
                     </div>
-                    <div className={`text-xs ${textSec} mb-1`}>Sản phẩm: {review.product}</div>
+                    <div className={`text-xs ${textSec} mb-1`}>
+                      Sản phẩm: {review.product}
+                      {review.isVerified && (
+                        <span className="ml-2 text-emerald-600 font-medium">• Đã mua hàng</span>
+                      )}
+                    </div>
+                    {review.title && (
+                      <div className={`text-sm font-semibold mb-0.5 ${textPrimary}`}>{review.title}</div>
+                    )}
                     <p className={`text-sm ${textPrimary}`}>{review.content}</p>
                   </div>
                 </div>

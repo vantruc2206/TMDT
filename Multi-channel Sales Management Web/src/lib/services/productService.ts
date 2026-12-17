@@ -64,7 +64,9 @@ export async function getProducts(): Promise<Product[]> {
           cost_price: Math.round((p.base_price || 0) * 0.6),
           sell_price: p.base_price || 0,
           status: p.status || "active",
-          img_url: p.images && p.images.length > 0 ? p.images[0].image_url : "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80",
+          img_url: p.images && p.images.length > 0
+            ? (p.images.find((i: any) => i.is_primary)?.image_url || p.images[0].image_url)
+            : "/images/neptre/logo.jpg",
           stock: totalStock,
           channels: { shopee: true, tiktok: true, lazada: true, website: true },
           channelConfig: {
@@ -132,8 +134,8 @@ export async function createProduct(
         cost_price: data.cost_price || Math.round(res.base_price * 0.6),
         sell_price: res.base_price,
         status: res.status,
-        img_url: data.img_url || "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80",
-        stock: 100,
+        img_url: data.img_url || "/images/neptre/logo.jpg",
+        stock: 0,
         sync_status: "synced",
         category_id: res.category_id,
         dynamicAttributes: data.dynamicAttributes || {}
@@ -205,7 +207,7 @@ export async function uploadProductImage(file: File, productId: string): Promise
       const formData = new FormData();
       formData.append("file", file);
       const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-      const res = await fetch(`${API_BASE}/catalog/products/${numId}/images/upload`, {
+      const res = await fetch(`${API_BASE}/catalog/products/${numId}/images/upload?is_primary=true`, {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,

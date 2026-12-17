@@ -22,10 +22,11 @@ const formatCurrency = (value: number) => {
   return value.toLocaleString("vi-VN");
 };
 
-const heatmapData = [
+const DEFAULT_HEATMAP = [
   { region: "TP. Hồ Chí Minh", orders: 0, percent: 0 },
   { region: "Hà Nội", orders: 0, percent: 0 },
   { region: "Đà Nẵng", orders: 0, percent: 0 },
+  { region: "Tỉnh thành khác", orders: 0, percent: 0 },
 ];
 
 const DEFAULT_TODOS = [
@@ -65,8 +66,10 @@ export function Dashboard() {
   const navigate = useNavigate();
   const [chartView, setChartView] = useState<"area" | "bar">("area");
   const [topProductsData, setTopProductsData] = useState<any[]>([]);
+  const [allProductsList, setAllProductsList] = useState<any[]>([]);
+  const [heatmapData, setHeatmapData] = useState(DEFAULT_HEATMAP);
   const [showQuickOrder, setShowQuickOrder] = useState(false);
-  const [quickOrderForm, setQuickOrderForm] = useState({ customer: "", product: "", channel: "shopee", note: "" });
+  const [quickOrderForm, setQuickOrderForm] = useState({ customer: "", product: "", channel: "website", note: "" });
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [dynamicKPIs, setDynamicKPIs] = useState<any[]>([]);
   const [dynamicChart, setDynamicChart] = useState<any[]>([]);
@@ -82,7 +85,7 @@ export function Dashboard() {
       toast.error("Vui lòng nhập định danh khách hàng và sản phẩm.");
       return;
     }
-    const matched = topProductsData.find(
+    const matched = allProductsList.find(
       (p) => p.sku.toLowerCase() === quickOrderForm.product.toLowerCase() || p.name.toLowerCase().includes(quickOrderForm.product.toLowerCase())
     );
     const skuToUse = matched?.sku || quickOrderForm.product.trim();
@@ -98,32 +101,49 @@ export function Dashboard() {
     if (success) {
       toast.success(`Đã tạo đơn cho ${quickOrderForm.customer} thành công!`);
       setShowQuickOrder(false);
-      setQuickOrderForm({ customer: "", product: "", channel: "shopee", note: "" });
+      setQuickOrderForm({ customer: "", product: "", channel: "website", note: "" });
+      loadData();
     } else {
       toast.error("Lỗi khi tạo đơn hàng (kiểm tra lại mã SKU hoặc tồn kho).");
     }
   }
 
-  useEffect(() => {
-    async function loadData() {
-      // Fetch real products, orders & low-stock items from backend APIs
-      const [prods, ords, lowStock] = await Promise.all([
-        getProducts(),
-        getOrders(),
-        getLowStockItems(),
-      ]);
+  async function loadData() {
+    const [prods, ords, lowStock] = await Promise.all([
+      getProducts(),
+      getOrders(),
+      getLowStockItems(),
+    ]);
+    setAllProductsList(prods);
 
-      // Calculate Top Products dynamically from DB products
-      const topProds = prods.slice(0, 5).map((p, i) => ({
-        rank: i + 1,
-        sku: p.sku,
-        name: p.name,
-        img: p.img_url || "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80",
-        sold: p.sold_this_month || 0,
-        revenue: (p.sold_this_month || 0) * (p.sell_price || 0),
-        trend: "0%",
-      }));
-      setTopProductsData(topProds);
+    const sortedProds = [...prods].sort((a, b) => (b.sold_this_month || 0) - (a.sold_this_month || 0));
+    const topProds = sortedProds.slice(0, 5).map((p, i) => ({
+      rank: i + 1,
+      sku: p.sku,
+      name: p.name,
+      img: p.img_url || "/images/neptre/logo.jpg",
+      sold: p.sold_this_month || 0,
+      revenue: (p.sold_this_month || 0) * (p.sell_price || 0),
+      trend: (p.sold_this_month || 0) > 0 ? "+100%" : "0%",
+    }));
+    setTopProductsData(topProds);
+
+    // Compute heatmap dynamically from orders
+    const regions = { hcm: 0, hn: 0, dn: 0, other: 0 };
+    for (const o of ords) {
+      const addr = (o.shipping_addr || "").toLowerCase();
+      if (addr.includes("hồ chí minh") || addr.includes("hcm") || addr.includes("sài gòn")) regions.hcm += 1;
+      else if (addr.includes("hà nội")) regions.hn += 1;
+      else if (addr.includes("đà nẵng")) regions.dn += 1;
+      else regions.other += 1;
+    }
+    const totalOrd = ords.length || 1;
+    setHeatmapData([
+      { region: "TP. Hồ Chí Minh", orders: regions.hcm, percent: Math.round((regions.hcm / totalOrd) * 100) },
+      { region: "Hà Nội", orders: regions.hn, percent: Math.round((regions.hn / totalOrd) * 100) },
+      { region: "Đà Nẵng", orders: regions.dn, percent: Math.round((regions.dn / totalOrd) * 100) },
+      { region: "Tỉnh thành khác", orders: regions.other, percent: Math.round((regions.other / totalOrd) * 100) },
+    ]);
 
       // Compute KPIs dynamically from DB orders & products
       const activeOrders = ords.filter(o => o.status !== "cancelled");
@@ -165,7 +185,9 @@ export function Dashboard() {
         chartMap.set(d, entry);
       }
       setDynamicChart(Array.from(chartMap.values()));
-    }
+  }
+
+  useEffect(() => {
     loadData();
   }, []);
 
@@ -429,6 +451,8 @@ export function Dashboard() {
                   <div style={{ height: 5, borderRadius: 99, background: dark ? "rgba(255,255,255,0.05)" : "#f1f3f9" }}>
                     <div style={{
                       width: `${item.percent}%`,
+                      height: "100%",
+                      borderRadius: 99,
                       background: `linear-gradient(90deg, #6366f1, #8b5cf6)`
                     }} />
                   </div>
@@ -448,21 +472,39 @@ export function Dashboard() {
               <button onClick={() => setShowQuickOrder(false)} style={{ background: "none", border: "none", cursor: "pointer", color: dark ? "#8892a4" : "#6b7280", fontSize: 18 }}>×</button>
             </div>
             <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: 14 }}>
-              {[
-                { label: "Khách hàng *", key: "customer", placeholder: "Tên hoặc số điện thoại" },
-                { label: "Sản phẩm *", key: "product", placeholder: "Tên sản phẩm / SKU" },
-                { label: "Ghi chú", key: "note", placeholder: "Ghi chú cho đơn hàng..." },
-              ].map(f => (
-                <div key={f.key}>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: dark ? "#8892a4" : "#6b7280", marginBottom: 6 }}>{f.label}</label>
-                  <input
-                    value={quickOrderForm[f.key as keyof typeof quickOrderForm]}
-                    onChange={e => setQuickOrderForm(p => ({ ...p, [f.key]: e.target.value }))}
-                    placeholder={f.placeholder}
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: 10, border: `1px solid ${dark ? "rgba(255,255,255,0.1)" : "#e5e7ef"}`, background: dark ? "rgba(255,255,255,0.04)" : "#f8f9fc", color: dark ? "#e2e8f5" : "#0f1117", fontSize: 13, outline: "none", boxSizing: "border-box" }}
-                  />
-                </div>
-              ))}
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: dark ? "#8892a4" : "#6b7280", marginBottom: 6 }}>Khách hàng *</label>
+                <input
+                  value={quickOrderForm.customer}
+                  onChange={e => setQuickOrderForm(p => ({ ...p, customer: e.target.value }))}
+                  placeholder="Tên hoặc số điện thoại"
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: 10, border: `1px solid ${dark ? "rgba(255,255,255,0.1)" : "#e5e7ef"}`, background: dark ? "rgba(255,255,255,0.04)" : "#f8f9fc", color: dark ? "#e2e8f5" : "#0f1117", fontSize: 13, outline: "none", boxSizing: "border-box" }}
+                />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: dark ? "#8892a4" : "#6b7280", marginBottom: 6 }}>Sản phẩm *</label>
+                <select
+                  value={quickOrderForm.product}
+                  onChange={e => setQuickOrderForm(p => ({ ...p, product: e.target.value }))}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: 10, border: `1px solid ${dark ? "rgba(255,255,255,0.1)" : "#e5e7ef"}`, background: dark ? "#1f2937" : "#f8f9fc", color: dark ? "#e2e8f5" : "#0f1117", fontSize: 13, outline: "none", boxSizing: "border-box" }}
+                >
+                  <option value="">-- Chọn sản phẩm --</option>
+                  {allProductsList.map(p => (
+                    <option key={p.id} value={p.sku}>
+                      {p.sku} - {p.name} (Tồn: {p.stock ?? 0})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: dark ? "#8892a4" : "#6b7280", marginBottom: 6 }}>Ghi chú</label>
+                <input
+                  value={quickOrderForm.note}
+                  onChange={e => setQuickOrderForm(p => ({ ...p, note: e.target.value }))}
+                  placeholder="Ghi chú cho đơn hàng..."
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: 10, border: `1px solid ${dark ? "rgba(255,255,255,0.1)" : "#e5e7ef"}`, background: dark ? "rgba(255,255,255,0.04)" : "#f8f9fc", color: dark ? "#e2e8f5" : "#0f1117", fontSize: 13, outline: "none", boxSizing: "border-box" }}
+                />
+              </div>
               <div>
                 <label style={{ display: "block", fontSize: 12, fontWeight: 500, color: dark ? "#8892a4" : "#6b7280", marginBottom: 6 }}>Kênh bán</label>
                 <select

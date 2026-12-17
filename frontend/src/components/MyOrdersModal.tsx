@@ -17,8 +17,18 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<number | null>(null);
+  const [cancelReason, setCancelReason] = useState<string>('Đổi ý / không muốn mua nữa');
+  const [customCancelReason, setCustomCancelReason] = useState<string>('');
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
+
+  const CANCEL_REASONS = [
+    'Đổi ý / không muốn mua nữa',
+    'Muốn thay đổi sản phẩm hoặc số lượng',
+    'Muốn thay đổi địa chỉ / SĐT nhận hàng',
+    'Thay đổi phương thức thanh toán',
+    'Khác',
+  ];
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -34,11 +44,18 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
 
   const handleConfirmCancelOrder = async () => {
     if (!confirmCancelId) return;
+    const finalReason = cancelReason === 'Khác' ? customCancelReason.trim() : cancelReason;
+    if (!finalReason) {
+      setCancelError('Vui lòng nhập lý do hủy đơn.');
+      return;
+    }
     setCancellingId(confirmCancelId);
     setCancelError(null);
     try {
-      await api.cancelOrder(confirmCancelId);
+      await api.cancelOrder(confirmCancelId, finalReason);
       setConfirmCancelId(null);
+      setCancelReason('Đổi ý / không muốn mua nữa');
+      setCustomCancelReason('');
       await fetchOrders();
     } catch (err: any) {
       setCancelError(err?.message || 'Không thể hủy đơn hàng này.');
@@ -294,6 +311,46 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                   <p className="text-xs text-[#707072] mt-0.5">Đơn hàng sẽ bị hủy và hoàn trả số lượng tồn kho giữ chỗ.</p>
                 </div>
               </div>
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[#2B2B2B]">Lý do hủy đơn *</p>
+                <div className="space-y-1.5">
+                  {CANCEL_REASONS.map((r) => (
+                    <label
+                      key={r}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                        cancelReason === r
+                          ? 'border-[#2D5A27] bg-[#2D5A27]/5 text-[#2D5A27] font-semibold'
+                          : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#5C5852] hover:border-[#2D5A27]/40'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="cancel-reason"
+                        checked={cancelReason === r}
+                        onChange={() => {
+                          setCancelReason(r);
+                          setCancelError(null);
+                        }}
+                        className="accent-[#2D5A27]"
+                      />
+                      <span>{r}</span>
+                    </label>
+                  ))}
+                </div>
+                {cancelReason === 'Khác' && (
+                  <input
+                    type="text"
+                    value={customCancelReason}
+                    onChange={(e) => {
+                      setCustomCancelReason(e.target.value);
+                      setCancelError(null);
+                    }}
+                    placeholder="Nhập lý do hủy đơn của bạn..."
+                    maxLength={250}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6DFD3] bg-white text-xs text-[#2B2B2B] placeholder:text-[#6B655E] focus:border-[#2D5A27] outline-none"
+                  />
+                )}
+              </div>
               {cancelError && (
                 <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
                   {cancelError}
@@ -301,7 +358,12 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
               )}
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
-                  onClick={() => { setConfirmCancelId(null); setCancelError(null); }}
+                  onClick={() => {
+                    setConfirmCancelId(null);
+                    setCancelError(null);
+                    setCancelReason('Đổi ý / không muốn mua nữa');
+                    setCustomCancelReason('');
+                  }}
                   disabled={cancellingId !== null}
                   className="px-4 py-2 rounded-xl border border-[#e5e5e5] text-xs font-bold text-[#111111] hover:bg-[#f5f5f5] cursor-pointer"
                 >

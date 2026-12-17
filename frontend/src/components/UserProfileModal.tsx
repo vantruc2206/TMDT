@@ -306,7 +306,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             {addr.receiver_name} · {addr.phone}
                           </span>
                           {addr.is_default && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#2D5A27] text-white font-semibold">
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#2D5A27] text-white font-semibold">
                               Mặc định
                             </span>
                           )}

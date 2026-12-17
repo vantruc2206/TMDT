@@ -138,7 +138,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 Thành Viên Nếp Tre
               </h3>
               <p className="text-xs text-[#FAF8F5]/80 mt-1.5 leading-relaxed">
-                Đăng nhập để theo dõi đơn hàng, tích lũy đóng góp Quỹ Trồng Rừng và nhận tư vấn B2B nhanh chóng.
+                Đăng nhập để theo dõi đơn hàng, đóng góp Quỹ Đồng Hành Nếp Tre và nhận tư vấn nhanh chóng.
               </p>
             </div>
 
@@ -151,8 +151,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/15 space-y-1">
                 <Award className="w-5 h-5 text-[#C89D54]" />
-                <h4 className="text-xs font-bold">Quỹ Trồng Rừng</h4>
-                <p className="text-[10px] text-[#FAF8F5]/75">5.000đ mỗi đơn hàng</p>
+                <h4 className="text-xs font-bold">Quỹ Đồng Hành</h4>
+                <p className="text-[10px] text-[#FAF8F5]/75">Trích 2% mỗi đơn thành công</p>
               </div>
 
               <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl border border-white/15 space-y-1">
@@ -512,16 +512,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-[#111111] uppercase tracking-wider block">Mật Khẩu</label>
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('forgot'); setErrorMessage(''); setResetSuccessMsg(''); }}
-                    className="text-[11px] font-bold text-[#0072bc] hover:underline cursor-pointer"
-                  >
-                    Quên mật khẩu?
-                  </button>
-                </div>
+                <label className="text-xs font-bold text-[#111111] uppercase tracking-wider block">Mật Khẩu</label>
                 <div className="relative">
                   <input
                     type="password"

@@ -23,15 +23,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
-  // Load from local storage on mount
+  // Load from local storage on mount (only if access_token also exists)
   useEffect(() => {
     const saved = localStorage.getItem("system_auth_user");
-    if (saved) {
+    const token = localStorage.getItem("access_token");
+    if (saved && token) {
       try {
         setUser(JSON.parse(saved));
       } catch (e) {
         localStorage.removeItem("system_auth_user");
       }
+    } else if (saved && !token) {
+      localStorage.removeItem("system_auth_user");
     }
   }, []);
 

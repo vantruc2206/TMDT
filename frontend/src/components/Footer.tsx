@@ -101,22 +101,22 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2.5 bg-[#2D5A27] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xs hover:bg-[#23471E] transition-colors"
             >
-              <ShieldCheck className="w-5 h-5 text-[#C89D54]" />
-              <div className="text-[10px] leading-tight">
+              <ShieldCheck className="w-5 h-5 text-[#F3D58D]" />
+              <div className="text-[11px] leading-tight">
                 <span className="block font-bold tracking-wider">ĐÃ THÔNG BÁO</span>
-                <span className="block opacity-90">BỘ CÔNG THƯƠNG</span>
+                <span className="block opacity-95">BỘ CÔNG THƯƠNG</span>
               </div>
               <ExternalLink className="w-3.5 h-3.5 opacity-80" />
             </a>
-            <p className="text-[11px] text-[#5C5852] leading-relaxed">
+            <p className="text-xs text-[#5C5852] leading-relaxed [text-wrap:pretty]">
               Website tuân thủ quy định công khai thông tin thương mại điện tử theo Nghị định 248/2026/NĐ-CP.
             </p>
           </div>
         </div>
 
-        <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#5C5852]">
+        <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5C5852]">
           <p>© 2026 Hộ kinh doanh Thủ công mỹ nghệ Nếp Tre. Tất cả quyền được bảo lưu.</p>
-          <p>Thủ công làng nghề Việt · Đóng góp Quỹ Trồng Rừng Nếp Tre</p>
+          <p>Thủ công làng nghề Việt · Quỹ Đồng Hành Nếp Tre (2%)</p>
         </div>
       </div>
     </footer>
