@@ -39,6 +39,7 @@ export function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | undefined>(undefined);
 
   // Modals
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -86,6 +87,14 @@ export function App() {
 
   const handleSearchFromNavbar = (query: string) => {
     setSearchQuery(query);
+    setSelectedCategoryId(undefined);
+    setCurrentView('catalog');
+    window.history.pushState({}, '', '/catalog');
+  };
+
+  const handleSelectCategory = (categoryId?: number) => {
+    setSelectedCategoryId(categoryId);
+    setSearchQuery('');
     setCurrentView('catalog');
     window.history.pushState({}, '', '/catalog');
   };
@@ -246,13 +255,20 @@ export function App() {
         onOpenCart={() => setIsCartOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onSearch={handleSearchFromNavbar}
+        onSelectCategory={handleSelectCategory}
         onNavigateHome={() => {
           setSearchQuery('');
+          setSelectedCategoryId(undefined);
           setCurrentView('home');
         }}
-        onNavigateCatalog={() => setCurrentView('catalog')}
+        onNavigateCatalog={() => {
+          setSearchQuery('');
+          setSelectedCategoryId(undefined);
+          setCurrentView('catalog');
+        }}
         activeView={currentView}
         activeQuery={searchQuery}
+        activeCategoryId={selectedCategoryId}
         currentUser={currentUser}
         onLogout={() => {
           api.clearToken();
@@ -274,8 +290,12 @@ export function App() {
             categories={categories}
             onSelectProduct={handleSelectProduct}
             onQuickAddToCart={handleQuickAddToCart}
-            onNavigateCatalog={() => setCurrentView('catalog')}
-            onSelectCategory={handleSearchFromNavbar}
+            onNavigateCatalog={() => {
+              setSearchQuery('');
+              setSelectedCategoryId(undefined);
+              setCurrentView('catalog');
+            }}
+            onSelectCategory={handleSelectCategory}
             onOpenChat={() => setIsChatOpen(true)}
           />
         )}
@@ -286,6 +306,7 @@ export function App() {
             onSelectProduct={handleSelectProduct}
             onQuickAddToCart={handleQuickAddToCart}
             initialSearch={searchQuery}
+            initialCategoryId={selectedCategoryId}
           />
         )}
 

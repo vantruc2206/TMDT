@@ -1,5 +1,26 @@
 const API_BASE_URL = '/api/v1';
 
+const LOCAL_BACKEND_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1):8000/i;
+
+export function normalizeAssetUrl(url?: string | null): string {
+  if (!url) return '';
+  return url.replace(LOCAL_BACKEND_ORIGIN_RE, '');
+}
+
+function normalizeProduct(product: Product): Product {
+  return {
+    ...product,
+    images: product.images?.map((img) => ({
+      ...img,
+      image_url: normalizeAssetUrl(img.image_url),
+    })),
+    variants: product.variants?.map((v) => ({
+      ...v,
+      image_url: v.image_url ? normalizeAssetUrl(v.image_url) : v.image_url,
+    })),
+  };
+}
+
 export interface CategoryAttribute {
   category_id: number;
   attribute_id: number;
@@ -310,11 +331,13 @@ class ApiService {
       });
     }
     const queryStr = searchParams.toString();
-    return this.request<Product[]>(`/catalog/products${queryStr ? `?${queryStr}` : ''}`);
+    const products = await this.request<Product[]>(`/catalog/products${queryStr ? `?${queryStr}` : ''}`);
+    return products.map(normalizeProduct);
   }
 
   async getProductBySlug(slug: string): Promise<Product> {
-    return this.request<Product>(`/catalog/products/${slug}`);
+    const product = await this.request<Product>(`/catalog/products/${slug}`);
+    return normalizeProduct(product);
   }
 
   async getProductVariantOptions(productId: number): Promise<Record<string, string[]>> {

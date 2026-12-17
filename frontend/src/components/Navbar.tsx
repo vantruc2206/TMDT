@@ -18,6 +18,7 @@ interface NavbarProps {
   onOpenCart: () => void;
   onOpenAuth: () => void;
   onSearch: (query: string) => void;
+  onSelectCategory: (categoryId?: number) => void;
   onNavigateHome: () => void;
   onNavigateCatalog: () => void;
   currentUser?: any;
@@ -28,13 +29,14 @@ interface NavbarProps {
   onOpenChat?: () => void;
   activeView?: 'home' | 'catalog' | 'product_detail' | 'policy';
   activeQuery?: string;
+  activeCategoryId?: number;
 }
 
 const CORE_MENU_GROUPS = [
-  { label: 'Đồ bàn ăn & bếp', query: 'bàn ăn' },
-  { label: 'Decor gọn nhẹ', query: 'decor' },
-  { label: 'Quà tặng xanh', query: 'quà tặng' },
-  { label: 'Phụ kiện', query: 'phụ kiện' },
+  { label: 'Đồ bàn ăn & bếp', slug: 'do-ban-an-bep' },
+  { label: 'Decor gọn nhẹ', slug: 'decor-gon-nhe' },
+  { label: 'Quà tặng xanh', slug: 'qua-tang-xanh' },
+  { label: 'Phụ kiện', slug: 'phu-kien-thu-cong' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -42,6 +44,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenCart,
   onOpenAuth,
   onSearch,
+  onSelectCategory,
   onNavigateHome,
   onNavigateCatalog,
   currentUser,
@@ -52,6 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenChat,
   activeView = 'home',
   activeQuery = '',
+  activeCategoryId,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
@@ -90,10 +94,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', detectSection);
   }, [activeView]);
 
+  const activeCat = categories.find((c) => c.id === activeCategoryId);
   const normalizedActiveQuery = activeQuery.trim().toLowerCase();
   const matchedGroup =
     activeView === 'catalog'
-      ? CORE_MENU_GROUPS.find((g) => normalizedActiveQuery.includes(g.query))?.label
+      ? CORE_MENU_GROUPS.find(
+          (g) =>
+            (activeCat && activeCat.slug === g.slug) ||
+            (normalizedActiveQuery && g.label.toLowerCase().includes(normalizedActiveQuery))
+        )?.label
       : undefined;
 
   const isAllCategoriesActive =
@@ -297,12 +306,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {CORE_MENU_GROUPS.map((item) => {
             const isActive = matchedGroup === item.label;
+            const matchedCat = categories.find((c) => c.slug === item.slug);
             return (
               <button
                 key={item.label}
                 onClick={() => {
                   setIsMegaMenuOpen(false);
-                  onSearch(item.query);
+                  if (matchedCat) {
+                    onSelectCategory(matchedCat.id);
+                  } else {
+                    onSearch(item.label);
+                  }
                 }}
                 className={`shrink-0 transition-colors cursor-pointer ${
                   isActive
@@ -345,8 +359,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         categories={categories}
         isOpen={isMegaMenuOpen}
         onClose={() => setIsMegaMenuOpen(false)}
-        onSelectCategory={(query) => {
-          onSearch(query || '');
+        onSelectCategory={(categoryId) => {
+          onSelectCategory(categoryId);
           setIsMegaMenuOpen(false);
         }}
       />

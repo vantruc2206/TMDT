@@ -6,7 +6,7 @@ interface MegaMenuProps {
   categories: Category[];
   isOpen: boolean;
   onClose: () => void;
-  onSelectCategory: (categoryName?: string) => void;
+  onSelectCategory: (categoryId?: number) => void;
 }
 
 export const MegaMenu: React.FC<MegaMenuProps> = ({
@@ -42,7 +42,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
               <div key={section.id} className="space-y-3 bg-[#fafafa] p-3.5 rounded-2xl border border-[#f0f0f0] hover:border-[#111111] transition-all group/card">
                 <button
                   onClick={() => {
-                    onSelectCategory(section.title);
+                    onSelectCategory(section.id);
                     onClose();
                   }}
                   className="text-xs font-black uppercase tracking-wider text-[#111111] hover:text-[#0072bc] border-b border-[#e5e5e5] pb-2 text-left w-full flex items-center justify-between group cursor-pointer transition-colors"
@@ -57,7 +57,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                       <li key={child.id}>
                         <button
                           onClick={() => {
-                            onSelectCategory(child.name);
+                            onSelectCategory(child.id);
                             onClose();
                           }}
                           className="text-[#707072] hover:text-[#111111] hover:font-bold transition-all text-left flex items-center justify-between w-full group py-0.5 cursor-pointer"
@@ -82,7 +82,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                         <button
                           key={ca.attribute_id}
                           onClick={() => {
-                            onSelectCategory(section.title);
+                            onSelectCategory(section.id);
                             onClose();
                           }}
                           className="bg-white hover:bg-[#111111] hover:text-white text-[10px] font-medium text-[#111111] px-2 py-0.5 rounded-md border border-[#e5e5e5] transition-all cursor-pointer"
@@ -97,7 +97,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                 {section.children.length === 0 && (!section.category_attributes || section.category_attributes.length === 0) && (
                   <button
                     onClick={() => {
-                      onSelectCategory(section.title);
+                      onSelectCategory(section.id);
                       onClose();
                     }}
                     className="w-full mt-1 text-[11px] font-bold text-[#0072bc] bg-blue-50 hover:bg-[#0072bc] hover:text-white px-3 py-1.5 rounded-xl transition-all text-left flex items-center justify-between cursor-pointer"

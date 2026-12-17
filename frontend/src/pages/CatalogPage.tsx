@@ -8,6 +8,7 @@ interface CatalogPageProps {
   onSelectProduct: (product: Product) => void;
   onQuickAddToCart: (product: Product) => void;
   initialSearch?: string;
+  initialCategoryId?: number;
 }
 
 const SORT_OPTIONS = [
@@ -40,6 +41,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   onSelectProduct,
   onQuickAddToCart,
   initialSearch = '',
+  initialCategoryId,
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +57,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [priceOpen, setPriceOpen] = useState(true);
 
   const [search, setSearch] = useState(initialSearch);
-  const [selectedCategory, setSelectedCategory] = useState<number | undefined>(undefined);
+  const [selectedCategory, setSelectedCategory] = useState<number | undefined>(initialCategoryId);
   const [selectedVillages, setSelectedVillages] = useState<string[]>([]);
   const [selectedNeeds, setSelectedNeeds] = useState<string[]>([]);
   const [minPrice, setMinPrice] = useState<string>('');
@@ -88,20 +90,17 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   };
 
   useEffect(() => {
-    if (initialSearch) {
-      const matchedCat = activeCategories.find(
-        (c) => c.name.toLowerCase() === initialSearch.toLowerCase()
-      );
-      if (matchedCat) {
-        setSelectedCategory(matchedCat.id);
-        setSearch('');
-      } else {
-        setSearch(initialSearch);
-      }
+    if (initialCategoryId !== undefined) {
+      setSelectedCategory(initialCategoryId);
+      setSearch('');
+    } else if (initialSearch) {
+      setSearch(initialSearch);
+      setSelectedCategory(undefined);
     } else {
       setSearch('');
+      setSelectedCategory(undefined);
     }
-  }, [initialSearch, activeCategories]);
+  }, [initialCategoryId, initialSearch]);
 
   useEffect(() => {
     fetchFilteredProducts();

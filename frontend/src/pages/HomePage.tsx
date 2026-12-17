@@ -19,7 +19,7 @@ interface HomePageProps {
   onSelectProduct: (product: Product) => void;
   onQuickAddToCart: (product: Product) => void;
   onNavigateCatalog: () => void;
-  onSelectCategory?: (query: string) => void;
+  onSelectCategory?: (categoryId: number) => void;
   onOpenChat?: () => void;
 }
 
@@ -197,7 +197,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           {displayCategories.map((cat) => (
             <button
               key={cat.id}
-              onClick={() => (onSelectCategory ? onSelectCategory(cat.name) : onNavigateCatalog())}
+              onClick={() => (onSelectCategory ? onSelectCategory(cat.id) : onNavigateCatalog())}
               className="group text-left rounded-2xl overflow-hidden bg-white border border-[#E6DFD3] hover:border-[#2D5A27]/50 hover-lift transition-all cursor-pointer flex flex-col"
             >
               <div className="aspect-[4/3] w-full overflow-hidden bg-[#F3EFE8] relative">
