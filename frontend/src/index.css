@@ -7,17 +7,17 @@
   --font-family-primary: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-family-display: 'Playfair Display', Georgia, serif;
 
-  /* Nếp Tre Color Palette */
-  --color-bg-ivory: #FAF8F5;
+  /* Nếp Tre Pure Deep Bamboo Palette */
+  --color-bg-ivory: #F6F1E7;
   --color-bg-card: #FFFFFF;
-  --color-bg-warm: #F3EFE8;
-  --color-primary: #2D5A27;
-  --color-primary-hover: #23471E;
-  --color-secondary: #8C6239;
-  --color-accent-gold: #C89D54;
-  --color-text-primary: #2B2B2B;
-  --color-text-secondary: #5C5852;
-  --color-border-subtle: #E6DFD3;
+  --color-bg-warm: #EDE5D8;
+  --color-primary: #1F4A20;
+  --color-primary-hover: #163617;
+  --color-secondary: #7A4E2A;
+  --color-accent-gold: #B68942;
+  --color-text-primary: #2A1D13;
+  --color-text-secondary: #5A4A3E;
+  --color-border-subtle: #DFD3C3;
 }
 
 * {
@@ -43,9 +43,9 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid #2D5A27;
+  outline: 2px solid #1F4A20;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(45, 90, 39, 0.15);
+  box-shadow: 0 0 0 4px rgba(31, 74, 32, 0.16);
 }
 
 /* Custom Scrollbar */
@@ -54,10 +54,10 @@ textarea:focus-visible {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F3EFE8;
+  background: #EDE5D8;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C8BFA8;
+  background: #C9B9A3;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {

@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Header, Query, BackgroundTasks, Request, Body
 from sqlalchemy import or_
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import decode_token
@@ -376,11 +376,26 @@ def create_order(
 
     return new_order
 
-def _build_order_detail(order: Order, db: Session, payment_method: Optional[str] = None, payment_loaded: bool = False) -> OrderDetailResponse:
+def _build_order_detail(
+    order: Order,
+    db: Session,
+    payment_method: Optional[str] = None,
+    payment_loaded: bool = False,
+    sku_meta_map: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> OrderDetailResponse:
     from app.modules.sales.schemas import OrderItemResponse, OrderStatusHistoryResponse
     if not payment_loaded:
         payment = db.query(Payment).filter(Payment.order_id == order.id).order_by(Payment.created_at.desc()).first()
         payment_method = payment.provider if payment else None
+    meta_map = sku_meta_map or {}
+    enriched_items = []
+    for item in order.items:
+        item_data = OrderItemResponse.model_validate(item)
+        meta = meta_map.get(item.sku)
+        if meta:
+            item_data.product_id = meta.get("product_id")
+            item_data.image_url = meta.get("image_url")
+        enriched_items.append(item_data)
     return OrderDetailResponse(
         id=order.id,
         user_id=order.user_id,
@@ -391,10 +406,31 @@ def _build_order_detail(order: Order, db: Session, payment_method: Optional[str]
         shipping_address_id=order.shipping_address_id,
         note=order.note,
         created_at=order.created_at,
-        items=[OrderItemResponse.model_validate(item) for item in order.items],
+        items=enriched_items,
         status_history=[OrderStatusHistoryResponse.model_validate(h) for h in order.status_history],
         payment_method=payment_method,
     )
+
+def _load_sku_meta_map(skus: List[str], db: Session) -> Dict[str, Dict[str, Any]]:
+    if not skus:
+        return {}
+    variants = (
+        db.query(ProductVariant)
+        .options(selectinload(ProductVariant.product).selectinload(Product.images))
+        .filter(ProductVariant.sku.in_(skus))
+        .all()
+    )
+    meta_map: Dict[str, Dict[str, Any]] = {}
+    for v in variants:
+        img = v.image_url
+        if not img and v.product and v.product.images:
+            primary = next((i for i in v.product.images if i.is_primary), None)
+            img = primary.image_url if primary else v.product.images[0].image_url
+        meta_map[v.sku] = {
+            "product_id": v.product_id,
+            "image_url": img,
+        }
+    return meta_map
 
 @router.get("/orders", response_model=List[OrderDetailResponse])
 def list_orders(
@@ -426,8 +462,17 @@ def list_orders(
             if p.order_id not in payment_map:
                 payment_map[p.order_id] = p.provider
 
+    all_skus = list({it.sku for o in orders for it in o.items if it.sku})
+    sku_meta_map = _load_sku_meta_map(all_skus, db)
+
     return [
-        _build_order_detail(order, db, payment_method=payment_map.get(order.id), payment_loaded=True)
+        _build_order_detail(
+            order,
+            db,
+            payment_method=payment_map.get(order.id),
+            payment_loaded=True,
+            sku_meta_map=sku_meta_map,
+        )
         for order in orders
     ]
 
@@ -1105,3 +1150,90 @@ def get_companion_fund_stats(db: Session = Depends(get_db)):
         "delivered_orders_count": len(delivered_orders),
         "updated_at": datetime.utcnow().isoformat(),
     }
+
+
+@router.get("/companion-fund/my")
+def get_my_companion_fund_stats(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Thống kê tổng số tiền khách hàng hiện tại đã đóng góp vào Quỹ Đồng Hành Nếp Tre (2% giá trị sản phẩm)"""
+    valid_statuses = [
+        OrderStatus.paid,
+        OrderStatus.confirmed,
+        OrderStatus.packed,
+        OrderStatus.shipping,
+        OrderStatus.delivered,
+    ]
+    user_orders = (
+        db.query(Order)
+        .filter(Order.user_id == current_user.id, Order.status.in_(valid_statuses))
+        .all()
+    )
+    product_revenue = sum(
+        max(0.0, float(o.total_amount or 0) - float(o.shipping_fee or 0))
+        for o in user_orders
+    )
+    return {
+        "total_contributed_vnd": round(product_revenue * 0.02),
+        "orders_count": len(user_orders),
+    }
+
+
+_SHIPPING_CONFIG_PATH = __import__("os").path.join(
+    __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__file__)))),
+    "shipping_config.json",
+)
+_DEFAULT_SHIPPING_CONFIG = {
+    "default_shipping_fee": 25000,
+    "free_ship_threshold": 250000,
+}
+
+
+def _load_shipping_config() -> Dict[str, int]:
+    import json, os
+    if os.path.exists(_SHIPPING_CONFIG_PATH):
+        try:
+            with open(_SHIPPING_CONFIG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return {
+                "default_shipping_fee": max(0, int(data.get("default_shipping_fee", 25000))),
+                "free_ship_threshold": max(0, int(data.get("free_ship_threshold", 250000))),
+            }
+        except Exception:
+            pass
+    return dict(_DEFAULT_SHIPPING_CONFIG)
+
+
+@router.get("/shipping-config")
+def get_shipping_config():
+    """Lấy cấu hình phí vận chuyển mặc định và ngưỡng miễn phí vận chuyển"""
+    return _load_shipping_config()
+
+
+@router.put("/shipping-config")
+def update_shipping_config(
+    payload: Dict[str, Any] = Body(...),
+    current_user: User = Depends(get_current_user),
+):
+    """Cập nhật cấu hình phí vận chuyển (Chỉ Admin/Nhân viên nội bộ)"""
+    if current_user.role == UserRole.customer:
+        raise HTTPException(status_code=403, detail="Chỉ nhân viên quản trị mới có quyền chỉnh phí vận chuyển")
+    import json
+    current = _load_shipping_config()
+    try:
+        default_fee = int(payload.get("default_shipping_fee", current["default_shipping_fee"]))
+        threshold = int(payload.get("free_ship_threshold", current["free_ship_threshold"]))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Giá trị phí vận chuyển phải là số nguyên hợp lệ")
+
+    if default_fee < 0 or threshold < 0:
+        raise HTTPException(status_code=400, detail="Phí vận chuyển và ngưỡng miễn phí phải >= 0")
+
+    updated = {
+        "default_shipping_fee": default_fee,
+        "free_ship_threshold": threshold,
+    }
+    with open(_SHIPPING_CONFIG_PATH, "w", encoding="utf-8") as f:
+        json.dump(updated, f, ensure_ascii=False, indent=2)
+    return updated

@@ -24,7 +24,7 @@ class VietQRService:
         bank_id = bank_id or settings.VIETQR_BANK_ID
         account_no = account_no or settings.VIETQR_ACCOUNT_NO
         account_name = account_name or settings.VIETQR_ACCOUNT_NAME
-        memo = f"DH{order_id}"
+        memo = f"SEVQR DH{order_id}" if settings.SEPAY_API_TOKEN or settings.SEPAY_API_KEY else f"DH{order_id}"
         encoded_memo = urllib.parse.quote(memo)
         encoded_name = urllib.parse.quote(account_name)
         amount_int = int(amount)
@@ -185,7 +185,7 @@ class SepaySyncService:
             return None
 
         transactions = data.get("transactions") or []
-        pattern = re.compile(rf"\bDH{order_id}\b", re.IGNORECASE)
+        pattern = re.compile(rf"(?<![A-Z0-9])DH{order_id}(?!\d)", re.IGNORECASE)
         for tx in transactions:
             amount_in = float(tx.get("amount_in") or 0)
             content = str(tx.get("transaction_content") or "")

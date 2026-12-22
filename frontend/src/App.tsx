@@ -47,6 +47,7 @@ export function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authInitialTab, setAuthInitialTab] = useState<'login' | 'register'>('login');
   const [isMyOrdersOpen, setIsMyOrdersOpen] = useState(false);
+  const [unpaidOrdersCount, setUnpaidOrdersCount] = useState(0);
   const [isUserProfileOpen, setIsUserProfileOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [paymentSimData, setPaymentSimData] = useState<{ order: Order; payment: Payment } | null>(null);
@@ -84,6 +85,21 @@ export function App() {
     }
     api.getCart().then((c) => setCartItems(c.items || [])).catch(console.error);
   }, []);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setUnpaidOrdersCount(0);
+      return;
+    }
+    api.getOrders().then((orders) => {
+      const count = orders.filter((o: any) => {
+        const isPending = o.status === 'pending' || o.status === 'pending_confirm';
+        const isCod = (o.payment_method || '').toLowerCase() === 'cod';
+        return (isPending && !isCod) || o.status === 'payment_failed';
+      }).length;
+      setUnpaidOrdersCount(count);
+    }).catch(() => {});
+  }, [currentUser, isMyOrdersOpen, paymentSimData]);
 
   const handleSearchFromNavbar = (query: string) => {
     setSearchQuery(query);
@@ -252,6 +268,7 @@ export function App() {
       {/* LocknLock Style Header Navbar */}
       <Navbar
         cartCount={cartItems.reduce((acc, item) => acc + item.quantity, 0)}
+        unpaidOrdersCount={unpaidOrdersCount}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onSearch={handleSearchFromNavbar}
@@ -266,6 +283,7 @@ export function App() {
           setSelectedCategoryId(undefined);
           setCurrentView('catalog');
         }}
+        onOpenPolicy={() => handleOpenPolicy('terms')}
         activeView={currentView}
         activeQuery={searchQuery}
         activeCategoryId={selectedCategoryId}
@@ -397,6 +415,25 @@ export function App() {
       <MyOrdersModal
         isOpen={isMyOrdersOpen}
         onClose={() => setIsMyOrdersOpen(false)}
+        onSelectProduct={async (productId) => {
+          setIsMyOrdersOpen(false);
+          const found = products.find((p) => p.id === productId);
+          if (found) {
+            handleSelectProduct(found);
+            return;
+          }
+          try {
+            const list = await api.getProducts();
+            const matched = list.find((p) => p.id === productId);
+            if (matched) {
+              handleSelectProduct(matched);
+            } else {
+              showToast('Không tìm thấy sản phẩm này.', 'error');
+            }
+          } catch {
+            showToast('Không thể mở trang chi tiết sản phẩm lúc này.', 'error');
+          }
+        }}
         onSelectOrderForPayment={async (order) => {
           try {
             const payment = await api.createPayment(order.id, (order as any).payment_method || 'vietqr', order.total_amount);
@@ -432,20 +469,21 @@ export function App() {
       {/* Live Chat Widget */}
       <ChatWidget
         isOpen={isChatOpen}
+        onOpen={() => setIsChatOpen(true)}
         onClose={() => setIsChatOpen(false)}
         onOpenAuth={() => setIsAuthOpen(true)}
         currentUser={currentUser}
       />
 
       {/* Mobile Bottom Navigation Bar (Mobile-First) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-t border-[#E6DFD3] px-2 py-1.5 flex items-center justify-around shadow-lg">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F6F1E7]/95 backdrop-blur-md border-t border-[#DFD3C3] px-2 py-1.5 flex items-center justify-around shadow-lg">
         <button
           onClick={() => {
             setCurrentView('home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
-            currentView === 'home' ? 'text-[#2D5A27]' : 'text-[#5C5852]'
+            currentView === 'home' ? 'text-[#1F4A20]' : 'text-[#5A4A3E]'
           }`}
         >
           <Home className="w-5 h-5" />
@@ -459,7 +497,7 @@ export function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
-            currentView === 'catalog' ? 'text-[#2D5A27]' : 'text-[#5C5852]'
+            currentView === 'catalog' ? 'text-[#1F4A20]' : 'text-[#5A4A3E]'
           }`}
         >
           <Grid className="w-5 h-5" />
@@ -468,12 +506,12 @@ export function App() {
 
         <button
           onClick={() => setIsCartOpen(true)}
-          className="relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#5C5852] cursor-pointer"
+          className="relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#5A4A3E] cursor-pointer"
         >
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
             {cartItems.length > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-[#2D5A27] text-white text-[9px] font-bold px-1.5 rounded-full min-w-[16px] text-center">
+              <span className="absolute -top-1.5 -right-2 bg-[#1F4A20] text-white text-[9px] font-bold px-1.5 rounded-full min-w-[16px] text-center">
                 {cartItems.reduce((acc, item) => acc + item.quantity, 0)}
               </span>
             )}
@@ -483,7 +521,7 @@ export function App() {
 
         <button
           onClick={() => setIsChatOpen(true)}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#8C6239] cursor-pointer"
+          className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#2A1D13] cursor-pointer"
         >
           <MessageCircle className="w-5 h-5" />
           <span>Tư vấn</span>

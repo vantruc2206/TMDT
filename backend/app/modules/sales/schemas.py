@@ -42,6 +42,8 @@ class OrderItemResponse(BaseModel):
     product_name: str
     quantity: int
     price_at_order: float
+    product_id: Optional[int] = None
+    image_url: Optional[str] = None
 
     class Config:
         from_attributes = True

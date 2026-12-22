@@ -1,11 +1,17 @@
 import os
 import re
 import uuid
+import mimetypes
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import or_, cast, String, func as sa_func
 from app.core.database import get_db
+from app.core.storage import (
+    is_supabase_storage_enabled,
+    upload_to_supabase_storage,
+    delete_from_supabase_storage,
+)
 from app.modules.catalog.models import Category, Attribute, CategoryAttribute, Product, ProductVariant, ProductImage, ProductStatus, ProductReview
 from app.modules.catalog.schemas import (
     CategoryCreate, CategoryUpdate, CategoryResponse,
@@ -492,16 +498,23 @@ def upload_product_media(
     if ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=400, detail=f"Định dạng tệp '{ext}' không được hỗ trợ. Vui lòng chọn ảnh (jpg, png, webp) hoặc video (mp4, webm).")
 
-    uploads_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "static", "uploads", "products")
-    os.makedirs(uploads_dir, exist_ok=True)
-
     filename = f"prod_{product_id}_{uuid.uuid4().hex[:8]}{ext}"
-    file_path = os.path.join(uploads_dir, filename)
+    raw_bytes = file.file.read()
 
-    with open(file_path, "wb") as f:
-        f.write(file.file.read())
-
-    media_url = f"/static/uploads/products/{filename}"
+    if is_supabase_storage_enabled():
+        content_type = file.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        media_url = upload_to_supabase_storage(
+            content=raw_bytes,
+            object_path=f"products/{filename}",
+            content_type=content_type,
+        )
+    else:
+        uploads_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "static", "uploads", "products")
+        os.makedirs(uploads_dir, exist_ok=True)
+        file_path = os.path.join(uploads_dir, filename)
+        with open(file_path, "wb") as f:
+            f.write(raw_bytes)
+        media_url = f"/static/uploads/products/{filename}"
 
     if is_primary:
         db.query(ProductImage).filter(ProductImage.product_id == product_id).update({"is_primary": False})
@@ -558,6 +571,8 @@ def delete_product_media(product_id: int, image_id: int, db: Session = Depends(g
                 os.remove(full_path)
             except Exception:
                 pass
+    else:
+        delete_from_supabase_storage(img.image_url)
 
     db.delete(img)
     db.commit()

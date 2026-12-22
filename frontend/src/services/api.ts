@@ -100,6 +100,8 @@ export interface OrderItem {
   product_name: string;
   quantity: number;
   price_at_order: number;
+  product_id?: number;
+  image_url?: string;
 }
 
 export interface Order {
@@ -569,6 +571,29 @@ class ApiService {
         paid_at: new Date().toISOString(),
         created_at: new Date().toISOString(),
       };
+    }
+  }
+
+  // ── Shipping Config ──────────────────────────────────────────────────────
+  async getShippingConfig(): Promise<{ default_shipping_fee: number; free_ship_threshold: number }> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/sales/shipping-config`);
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch {
+      // Fallback to defaults
+    }
+    return { default_shipping_fee: 25000, free_ship_threshold: 250000 };
+  }
+
+  async getMyCompanionFund(): Promise<{ total_contributed_vnd: number; orders_count: number }> {
+    try {
+      return await this.request<{ total_contributed_vnd: number; orders_count: number }>(
+        '/sales/companion-fund/my'
+      );
+    } catch {
+      return { total_contributed_vnd: 0, orders_count: 0 };
     }
   }
 

@@ -1,0 +1,4 @@
+{
+  "default_shipping_fee": 25000,
+  "free_ship_threshold": 1000
+}

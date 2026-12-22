@@ -150,3 +150,24 @@ export async function addWarehouse(warehouse: Omit<Warehouse, "id">): Promise<Wa
   saveLsWarehouses(whs);
   return newWh;
 }
+
+// ─── SHIPPING FEE CONFIG ──────────────────────────────────────
+export interface ShippingConfig {
+  default_shipping_fee: number;
+  free_ship_threshold: number;
+}
+
+export async function getShippingConfig(): Promise<ShippingConfig> {
+  const res = await fetchApi<ShippingConfig>("/sales/shipping-config");
+  if (res && typeof res.default_shipping_fee === "number") {
+    return res;
+  }
+  return { default_shipping_fee: 25000, free_ship_threshold: 250000 };
+}
+
+export async function updateShippingConfig(config: ShippingConfig): Promise<ShippingConfig | null> {
+  return await fetchApi<ShippingConfig>("/sales/shipping-config", {
+    method: "PUT",
+    body: JSON.stringify(config),
+  });
+}

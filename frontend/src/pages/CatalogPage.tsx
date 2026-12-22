@@ -168,15 +168,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     (minPrice || maxPrice ? 1 : 0);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#2B2B2B]">
+    <div className="min-h-screen bg-[#F6F1E7] text-[#2A1D13]">
       {/* Top Toolbar */}
-      <div className="sticky top-[106px] z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E6DFD3]">
+      <div className="sticky top-[106px] z-30 bg-[#F6F1E7]/95 backdrop-blur-md border-b border-[#DFD3C3]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="font-serif-heading text-lg sm:text-xl font-semibold text-[#2B2B2B] truncate">
+            <h1 className="font-serif-heading text-lg sm:text-xl font-semibold text-[#2A1D13] truncate">
               {selectedCatObj ? selectedCatObj.name : search ? `Tìm kiếm: "${search}"` : 'Bộ sưu tập Nếp Tre'}
             </h1>
-            <span className="text-xs font-medium text-[#5C5852] shrink-0">
+            <span className="text-xs font-medium text-[#5A4A3E] shrink-0">
               ({sortedProducts.length} sản phẩm)
             </span>
           </div>
@@ -184,7 +184,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           <div className="flex items-center gap-4 shrink-0">
             <button
               onClick={() => setFiltersVisible(!filtersVisible)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-[#2D5A27] hover:text-[#23471E] cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-semibold text-[#1F4A20] hover:text-[#163617] cursor-pointer"
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span className="hidden sm:inline">
@@ -196,9 +196,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             <div className="relative">
               <button
                 onClick={() => setSortOpen(!sortOpen)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-[#2B2B2B] hover:text-[#2D5A27] cursor-pointer"
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#2A1D13] hover:text-[#1F4A20] cursor-pointer"
               >
-                <span className="hidden sm:inline text-[#5C5852] font-normal">Sắp xếp:</span>
+                <span className="hidden sm:inline text-[#5A4A3E] font-normal">Sắp xếp:</span>
                 <span>{currentSortLabel}</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${sortOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -206,7 +206,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               {sortOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setSortOpen(false)} />
-                  <div className="absolute right-0 mt-2 w-48 bg-white border border-[#E6DFD3] rounded-2xl shadow-xl py-1.5 z-20">
+                  <div className="absolute right-0 mt-2 w-48 bg-white border border-[#DFD3C3] rounded-2xl shadow-xl py-1.5 z-20">
                     {SORT_OPTIONS.map((opt) => (
                       <button
                         key={opt.value}
@@ -216,8 +216,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         }}
                         className={`w-full text-left px-4 py-2 text-xs transition-colors cursor-pointer ${
                           sortBy === opt.value
-                            ? 'font-bold text-[#2D5A27] bg-[#FAF8F5]'
-                            : 'text-[#5C5852] hover:bg-[#FAF8F5]'
+                            ? 'font-bold text-[#1F4A20] bg-[#F6F1E7]'
+                            : 'text-[#5A4A3E] hover:bg-[#F6F1E7]'
                         }`}
                       >
                         {opt.label}
@@ -236,7 +236,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         <div className="flex flex-col lg:flex-row gap-8 items-start">
           {/* Sidebar Bộ lọc thông minh */}
           {filtersVisible && (
-            <aside className="w-full lg:w-[260px] shrink-0 bg-white border border-[#E6DFD3] rounded-2xl p-5 space-y-5">
+            <aside className="w-full lg:w-[260px] shrink-0 bg-white border border-[#DFD3C3] rounded-2xl p-5 space-y-5">
               {/* Search */}
               <form onSubmit={handleSearchSubmit} className="relative">
                 <input
@@ -244,9 +244,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   placeholder="Tìm theo tên hoặc chất liệu..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full bg-[#FAF8F5] text-xs text-[#2B2B2B] placeholder-[#8C847B] pl-3.5 pr-9 py-2.5 rounded-xl border border-[#E6DFD3] focus:border-[#2D5A27] focus:outline-hidden"
+                  className="w-full bg-[#F6F1E7] text-xs text-[#2A1D13] placeholder-[#8C847B] pl-3.5 pr-9 py-2.5 rounded-xl border border-[#DFD3C3] focus:border-[#1F4A20] focus:outline-hidden"
                 />
-                <button type="submit" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5C5852] hover:text-[#2D5A27] cursor-pointer">
+                <button type="submit" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5A4A3E] hover:text-[#1F4A20] cursor-pointer">
                   <Search className="w-4 h-4" />
                 </button>
               </form>
@@ -254,7 +254,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               {activeFilterCount > 0 && (
                 <button
                   onClick={handleResetFilters}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-full border border-[#8C6239]/40 text-xs font-semibold text-[#8C6239] hover:bg-[#F3EFE8] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-center gap-1.5 py-2 rounded-full border border-[#2A1D13]/40 text-xs font-semibold text-[#2A1D13] hover:bg-[#EDE5D8] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Xóa bộ lọc ({activeFilterCount})
@@ -262,20 +262,20 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               )}
 
               {/* 1. Nhóm công năng */}
-              <div className="border-t border-[#E6DFD3] pt-4">
+              <div className="border-t border-[#DFD3C3] pt-4">
                 <button
                   onClick={() => setCatOpen(!catOpen)}
-                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2A1D13] mb-2.5 cursor-pointer"
                 >
                   <span>Nhóm công năng</span>
-                  {catOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                  {catOpen ? <ChevronUp className="w-4 h-4 text-[#2A1D13]" /> : <ChevronDown className="w-4 h-4 text-[#2A1D13]" />}
                 </button>
                 {catOpen && (
                   <div className="space-y-1.5 text-xs">
                     <button
                       onClick={() => setSelectedCategory(undefined)}
                       className={`block w-full text-left py-1 transition-colors cursor-pointer ${
-                        selectedCategory === undefined ? 'font-bold text-[#2D5A27]' : 'text-[#5C5852] hover:text-[#2D5A27]'
+                        selectedCategory === undefined ? 'font-bold text-[#1F4A20]' : 'text-[#5A4A3E] hover:text-[#1F4A20]'
                       }`}
                     >
                       Tất cả sản phẩm
@@ -285,7 +285,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         key={cat.id}
                         onClick={() => setSelectedCategory(selectedCategory === cat.id ? undefined : cat.id)}
                         className={`block w-full text-left py-1 transition-colors cursor-pointer ${
-                          selectedCategory === cat.id ? 'font-bold text-[#2D5A27]' : 'text-[#5C5852] hover:text-[#2D5A27]'
+                          selectedCategory === cat.id ? 'font-bold text-[#1F4A20]' : 'text-[#5A4A3E] hover:text-[#1F4A20]'
                         }`}
                       >
                         {cat.name}
@@ -296,25 +296,25 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               </div>
 
               {/* 2. Làng nghề xuất xứ */}
-              <div className="border-t border-[#E6DFD3] pt-4">
+              <div className="border-t border-[#DFD3C3] pt-4">
                 <button
                   onClick={() => setVillageOpen(!villageOpen)}
-                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2A1D13] mb-2.5 cursor-pointer"
                 >
                   <span>Làng nghề xuất xứ</span>
-                  {villageOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                  {villageOpen ? <ChevronUp className="w-4 h-4 text-[#2A1D13]" /> : <ChevronDown className="w-4 h-4 text-[#2A1D13]" />}
                 </button>
                 {villageOpen && (
                   <div className="space-y-2">
                     {CRAFT_VILLAGES.map((v) => (
-                      <label key={v} className="flex items-center gap-2 text-xs text-[#5C5852] cursor-pointer hover:text-[#2B2B2B]">
+                      <label key={v} className="flex items-center gap-2 text-xs text-[#5A4A3E] cursor-pointer hover:text-[#2A1D13]">
                         <input
                           type="checkbox"
                           checked={selectedVillages.includes(v)}
                           onChange={() => toggleItem(selectedVillages, setSelectedVillages, v)}
-                          className="rounded accent-[#2D5A27]"
+                          className="rounded accent-[#1F4A20]"
                         />
-                        <MapPin className="w-3 h-3 text-[#8C6239]" />
+                        <MapPin className="w-3 h-3 text-[#2A1D13]" />
                         <span>{v}</span>
                       </label>
                     ))}
@@ -323,23 +323,23 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               </div>
 
               {/* 3. Nhu cầu sử dụng */}
-              <div className="border-t border-[#E6DFD3] pt-4">
+              <div className="border-t border-[#DFD3C3] pt-4">
                 <button
                   onClick={() => setNeedOpen(!needOpen)}
-                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2A1D13] mb-2.5 cursor-pointer"
                 >
                   <span>Nhu cầu</span>
-                  {needOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                  {needOpen ? <ChevronUp className="w-4 h-4 text-[#2A1D13]" /> : <ChevronDown className="w-4 h-4 text-[#2A1D13]" />}
                 </button>
                 {needOpen && (
                   <div className="space-y-2">
                     {USAGE_NEEDS.map((n) => (
-                      <label key={n} className="flex items-center gap-2 text-xs text-[#5C5852] cursor-pointer hover:text-[#2B2B2B]">
+                      <label key={n} className="flex items-center gap-2 text-xs text-[#5A4A3E] cursor-pointer hover:text-[#2A1D13]">
                         <input
                           type="checkbox"
                           checked={selectedNeeds.includes(n)}
                           onChange={() => toggleItem(selectedNeeds, setSelectedNeeds, n)}
-                          className="rounded accent-[#2D5A27]"
+                          className="rounded accent-[#1F4A20]"
                         />
                         <span>{n}</span>
                       </label>
@@ -349,13 +349,13 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               </div>
 
               {/* 4. Khoảng giá */}
-              <div className="border-t border-[#E6DFD3] pt-4">
+              <div className="border-t border-[#DFD3C3] pt-4">
                 <button
                   onClick={() => setPriceOpen(!priceOpen)}
-                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2B2B2B] mb-2.5 cursor-pointer"
+                  className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#2A1D13] mb-2.5 cursor-pointer"
                 >
                   <span>Khoảng giá</span>
-                  {priceOpen ? <ChevronUp className="w-4 h-4 text-[#8C6239]" /> : <ChevronDown className="w-4 h-4 text-[#8C6239]" />}
+                  {priceOpen ? <ChevronUp className="w-4 h-4 text-[#2A1D13]" /> : <ChevronDown className="w-4 h-4 text-[#2A1D13]" />}
                 </button>
                 {priceOpen && (
                   <div className="space-y-2">
@@ -369,8 +369,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         }}
                         className={`block w-full text-left text-xs py-1 cursor-pointer transition-colors ${
                           minPrice === r.min && maxPrice === r.max
-                            ? 'font-bold text-[#2D5A27]'
-                            : 'text-[#5C5852] hover:text-[#2D5A27]'
+                            ? 'font-bold text-[#1F4A20]'
+                            : 'text-[#5A4A3E] hover:text-[#1F4A20]'
                         }`}
                       >
                         {r.label}
@@ -382,7 +382,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         placeholder="Từ"
                         value={minPrice}
                         onChange={(e) => setMinPrice(e.target.value)}
-                        className="w-1/2 px-2.5 py-1.5 bg-[#FAF8F5] border border-[#E6DFD3] rounded-lg text-xs"
+                        className="w-1/2 px-2.5 py-1.5 bg-[#F6F1E7] border border-[#DFD3C3] rounded-lg text-xs"
                       />
                       <span className="text-[#8C847B]">-</span>
                       <input
@@ -390,12 +390,12 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         placeholder="Đến"
                         value={maxPrice}
                         onChange={(e) => setMaxPrice(e.target.value)}
-                        className="w-1/2 px-2.5 py-1.5 bg-[#FAF8F5] border border-[#E6DFD3] rounded-lg text-xs"
+                        className="w-1/2 px-2.5 py-1.5 bg-[#F6F1E7] border border-[#DFD3C3] rounded-lg text-xs"
                       />
                     </div>
                     <button
                       onClick={() => fetchFilteredProducts()}
-                      className="w-full py-2 rounded-full bg-[#2D5A27] text-white text-xs font-semibold hover:bg-[#23471E] transition-colors cursor-pointer"
+                      className="w-full py-2 rounded-full bg-[#1F4A20] text-white text-xs font-semibold hover:bg-[#163617] transition-colors cursor-pointer"
                     >
                       Áp dụng khoảng giá
                     </button>
@@ -410,24 +410,24 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             {loading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="bg-white rounded-2xl border border-[#E6DFD3] p-4 animate-pulse space-y-3">
-                    <div className="aspect-square bg-[#F3EFE8] rounded-xl" />
-                    <div className="h-4 bg-[#F3EFE8] rounded w-3/4" />
-                    <div className="h-4 bg-[#F3EFE8] rounded w-1/3" />
+                  <div key={i} className="bg-white rounded-2xl border border-[#DFD3C3] p-4 animate-pulse space-y-3">
+                    <div className="aspect-square bg-[#EDE5D8] rounded-xl" />
+                    <div className="h-4 bg-[#EDE5D8] rounded w-3/4" />
+                    <div className="h-4 bg-[#EDE5D8] rounded w-1/3" />
                   </div>
                 ))}
               </div>
             ) : sortedProducts.length === 0 ? (
-              <div className="bg-white border border-dashed border-[#C89D54]/60 rounded-2xl p-12 text-center space-y-3">
-                <p className="font-serif-heading text-lg font-semibold text-[#2B2B2B]">
+              <div className="bg-white border border-dashed border-[#DFD3C3]/60 rounded-2xl p-12 text-center space-y-3">
+                <p className="font-serif-heading text-lg font-semibold text-[#2A1D13]">
                   Không tìm thấy sản phẩm phù hợp
                 </p>
-                <p className="text-xs text-[#5C5852]">
+                <p className="text-xs text-[#5A4A3E]">
                   Thử thay đổi bộ lọc hoặc quay lại tất cả sản phẩm Nếp Tre.
                 </p>
                 <button
                   onClick={handleResetFilters}
-                  className="px-5 py-2.5 rounded-full bg-[#2D5A27] text-white text-xs font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#1F4A20] text-white text-xs font-semibold cursor-pointer"
                 >
                   Xem tất cả sản phẩm
                 </button>

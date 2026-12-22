@@ -16,12 +16,13 @@ function getOrCreateSessionId(): string {
 
 interface ChatWidgetProps {
   isOpen: boolean;
+  onOpen?: () => void;
   onClose: () => void;
   currentUser?: any;
   onOpenAuth?: () => void;
 }
 
-export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, currentUser, onOpenAuth }) => {
+export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onOpen, onClose, currentUser, onOpenAuth }) => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [step, setStep] = useState<'name' | 'chat'>('name');
   const [customerName, setCustomerName] = useState('');
@@ -156,7 +157,23 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return (
+      <button
+        onClick={onOpen}
+        aria-label="Tư vấn trực tuyến"
+        title="Tư vấn trực tuyến"
+        className="hidden md:flex fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-[#1F4A20] hover:bg-[#163617] text-[#F6F1E7] shadow-xl border-2 border-[#DFD3C3] items-center justify-center transition-all hover:scale-105 cursor-pointer"
+      >
+        <MessageCircle className="w-6 h-6" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 bg-[#3B2416] text-[#F3D58D] text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center border border-[#DFD3C3]">
+            {unreadCount}
+          </span>
+        )}
+      </button>
+    );
+  }
 
   return (
     <div
@@ -168,14 +185,14 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
       }}
     >
       {/* Header */}
-      <div className="bg-[#2D5A27] px-4 py-3 flex items-center gap-3 flex-shrink-0">
-        <div className="w-9 h-9 rounded-full bg-[#C89D54] flex items-center justify-center flex-shrink-0">
-          <Bot className="w-4 h-4 text-[#2B2B2B]" />
+      <div className="bg-[#1F4A20] px-4 py-3 flex items-center gap-3 flex-shrink-0">
+        <div className="w-9 h-9 rounded-full bg-[#DFD3C3] flex items-center justify-center flex-shrink-0">
+          <Bot className="w-4 h-4 text-[#2A1D13]" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[#FAF8F5] text-xs font-semibold truncate">Nếp Tre · Tư vấn</p>
-          <p className="text-[#C89D54] text-[10px] flex items-center gap-1">
-            <span className="w-1.5 h-1.5 bg-[#C89D54] rounded-full animate-pulse inline-block" />
+          <p className="text-[#F6F1E7] text-xs font-semibold truncate">Nếp Tre · Tư vấn</p>
+          <p className="text-[#DFD3C3] text-[10px] flex items-center gap-1">
+            <span className="w-1.5 h-1.5 bg-[#DFD3C3] rounded-full animate-pulse inline-block" />
             Đang trực tuyến
           </p>
         </div>
@@ -201,13 +218,13 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
             <>
               {step === 'name' || !currentUser ? (
                 /* Login Required Screen */
-                <div className="flex-1 bg-[#FAF8F5] flex flex-col items-center justify-center p-6 gap-4 text-center">
-                  <div className="w-16 h-16 bg-[#2D5A27]/10 rounded-full flex items-center justify-center text-[#2D5A27]">
+                <div className="flex-1 bg-[#F6F1E7] flex flex-col items-center justify-center p-6 gap-4 text-center">
+                  <div className="w-16 h-16 bg-[#1F4A20]/10 rounded-full flex items-center justify-center text-[#1F4A20]">
                     <User className="w-8 h-8" />
                   </div>
                   <div>
-                    <h4 className="font-serif-heading text-base font-semibold text-[#2B2B2B]">Vui lòng Đăng nhập</h4>
-                    <p className="text-[11px] text-[#5C5852] mt-1.5 leading-relaxed px-2">
+                    <h4 className="font-serif-heading text-base font-semibold text-[#2A1D13]">Vui lòng Đăng nhập</h4>
+                    <p className="text-[11px] text-[#5A4A3E] mt-1.5 leading-relaxed px-2">
                       Đăng nhập để trao đổi trực tiếp với nghệ nhân &amp; tư vấn viên Nếp Tre (báo giá B2B, xuất VAT, đơn hàng).
                     </p>
                   </div>
@@ -215,7 +232,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
                     onClick={() => {
                       if (onOpenAuth) onOpenAuth();
                     }}
-                    className="w-full bg-[#2D5A27] text-white py-2.5 rounded-full text-xs font-semibold hover:bg-[#23471E] transition-colors cursor-pointer shadow-sm mt-2 flex items-center justify-center gap-2"
+                    className="w-full bg-[#1F4A20] text-white py-2.5 rounded-full text-xs font-semibold hover:bg-[#163617] transition-colors cursor-pointer shadow-sm mt-2 flex items-center justify-center gap-2"
                   >
                     <span>Đăng nhập ngay</span>
                   </button>
@@ -224,24 +241,24 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
               ) : (
                 <>
                   {/* Messages Area */}
-                  <div className="flex-1 overflow-y-auto bg-[#FAF8F5] p-3 space-y-2" style={{ minHeight: 0 }}>
+                  <div className="flex-1 overflow-y-auto bg-[#F6F1E7] p-3 space-y-2" style={{ minHeight: 0 }}>
                     {messages.map(msg => (
                       <div
                         key={msg.id}
                         className={`flex gap-2 ${msg.sender_type === 'customer' ? 'flex-row-reverse' : 'flex-row'}`}
                       >
                         <div className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-[9px] font-bold ${
-                          msg.sender_type === 'admin' ? 'bg-[#8C6239] text-white' : msg.sender_type === 'system' ? 'bg-[#C89D54] text-[#2B2B2B]' : 'bg-[#2D5A27] text-white'
+                          msg.sender_type === 'admin' ? 'bg-[#2A1D13] text-white' : msg.sender_type === 'system' ? 'bg-[#DFD3C3] text-[#2A1D13]' : 'bg-[#1F4A20] text-white'
                         }`}>
                           {msg.sender_type === 'customer' ? <User className="w-3 h-3" /> : <Bot className="w-3 h-3" />}
                         </div>
                         <div className={`max-w-[75%] space-y-0.5 ${msg.sender_type === 'customer' ? 'items-end' : 'items-start'} flex flex-col`}>
                           <div className={`px-3 py-2 rounded-2xl text-[11px] leading-relaxed whitespace-pre-wrap break-words w-fit ${
                             msg.sender_type === 'customer'
-                              ? 'bg-[#2D5A27] text-white rounded-tr-sm'
+                              ? 'bg-[#1F4A20] text-white rounded-tr-sm'
                               : msg.sender_type === 'system'
-                              ? 'bg-[#F3EFE8] text-[#2B2B2B] border border-[#C89D54]/40 rounded-tl-sm'
-                              : 'bg-white text-[#2B2B2B] shadow-xs border border-[#E6DFD3] rounded-tl-sm'
+                              ? 'bg-[#EDE5D8] text-[#2A1D13] border border-[#DFD3C3]/40 rounded-tl-sm'
+                              : 'bg-white text-[#2A1D13] shadow-xs border border-[#DFD3C3] rounded-tl-sm'
                           }`}>
                             {msg.message}
                           </div>
@@ -252,7 +269,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
 
                     {isSending && (
                       <div className="flex gap-2 flex-row-reverse">
-                        <div className="bg-[#2D5A27] rounded-2xl rounded-tr-sm px-3 py-2 flex items-center gap-1 shadow-xs">
+                        <div className="bg-[#1F4A20] rounded-2xl rounded-tr-sm px-3 py-2 flex items-center gap-1 shadow-xs">
                           <span className="w-1.5 h-1.5 bg-white/70 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
                           <span className="w-1.5 h-1.5 bg-white/70 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
                           <span className="w-1.5 h-1.5 bg-white/70 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
@@ -263,7 +280,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
                   </div>
 
                   {/* Input Area */}
-                  <div className="bg-white border-t border-[#E6DFD3] p-3 flex-shrink-0">
+                  <div className="bg-white border-t border-[#DFD3C3] p-3 flex-shrink-0">
                     <div className="flex items-center gap-2">
                       <input
                         ref={inputRef}
@@ -272,12 +289,12 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onClose, current
                         value={inputText}
                         onChange={e => setInputText(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        className="flex-1 bg-[#FAF8F5] text-xs px-3.5 py-2 rounded-full border border-[#E6DFD3] focus:border-[#2D5A27] focus:bg-white focus:outline-none transition"
+                        className="flex-1 bg-[#F6F1E7] text-xs px-3.5 py-2 rounded-full border border-[#DFD3C3] focus:border-[#1F4A20] focus:bg-white focus:outline-none transition"
                       />
                       <button
                         onClick={handleSend}
                         disabled={!inputText.trim() || isSending}
-                        className="w-8 h-8 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex-shrink-0"
+                        className="w-8 h-8 rounded-full bg-[#1F4A20] hover:bg-[#163617] text-white flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex-shrink-0"
                       >
                         <Send className="w-3.5 h-3.5" />
                       </button>

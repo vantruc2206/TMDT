@@ -6,7 +6,11 @@ import {
   Building, RefreshCw, Languages
 } from "lucide-react";
 import { useTheme } from "../Layout";
-import { getRoles, addRole as serviceAddRole, getWarehouses, addWarehouse as serviceAddWarehouse } from "../../../lib/services/settingsService";
+import { toast } from "sonner";
+import {
+  getRoles, addRole as serviceAddRole, getWarehouses, addWarehouse as serviceAddWarehouse,
+  getShippingConfig, updateShippingConfig
+} from "../../../lib/services/settingsService";
 
 const auditLogs: { time: string; user: string; action: string; ip: string; type: string }[] = [];
 
@@ -34,6 +38,9 @@ export function Settings() {
   const [language, setLanguage] = useState("vi");
   const [rolesData, setRolesData] = useState<any[]>([]);
   const [warehousesData, setWarehousesData] = useState<any[]>([]);
+  const [shippingFee, setShippingFee] = useState<number>(25000);
+  const [freeShipThreshold, setFreeShipThreshold] = useState<number>(250000);
+  const [savingShipping, setSavingShipping] = useState(false);
   const [carriersData, setCarriersData] = useState(() => {
     try {
       const saved = localStorage.getItem("neptre_carriers");
@@ -52,6 +59,10 @@ export function Settings() {
   useEffect(() => {
     getRoles().then(setRolesData);
     getWarehouses().then(setWarehousesData);
+    getShippingConfig().then(cfg => {
+      setShippingFee(cfg.default_shipping_fee);
+      setFreeShipThreshold(cfg.free_ship_threshold);
+    });
   }, []);
 
   // Add Role modal
@@ -94,6 +105,22 @@ export function Settings() {
     setWarehousesData(prev => [...prev, w]);
     setNewWarehouse({ name: "", address: "", capacity: 100 });
     setShowAddWarehouse(false);
+  }
+
+  async function handleSaveShippingConfig() {
+    setSavingShipping(true);
+    const updated = await updateShippingConfig({
+      default_shipping_fee: Math.max(0, Number(shippingFee) || 0),
+      free_ship_threshold: Math.max(0, Number(freeShipThreshold) || 0),
+    });
+    setSavingShipping(false);
+    if (updated) {
+      setShippingFee(updated.default_shipping_fee);
+      setFreeShipThreshold(updated.free_ship_threshold);
+      toast.success("Đã lưu cấu hình phí vận chuyển!");
+    } else {
+      toast.error("Không thể lưu cấu hình phí vận chuyển.");
+    }
   }
 
   function handleCarrierConnect(carrierId: string) {
@@ -295,7 +322,55 @@ export function Settings() {
 
       {/* Shipping Tab */}
       {activeTab === "shipping" && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Dynamic Shipping Fee Config */}
+          <div className={`p-5 rounded-2xl border ${cardBg}`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 className={`font-semibold ${textPrimary}`}>Cấu hình phí vận chuyển toàn hệ thống</h2>
+                <p className={`text-xs ${textSec}`}>Áp dụng trực tiếp cho Web bán hàng (Giỏ hàng &amp; Thanh toán) và Đơn tạo từ Admin</p>
+              </div>
+              <button
+                onClick={handleSaveShippingConfig}
+                disabled={savingShipping}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 cursor-pointer self-start sm:self-auto"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{savingShipping ? "Đang lưu..." : "Lưu phí vận chuyển"}</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>
+                  Phí vận chuyển mặc định (VNĐ)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1000}
+                  value={shippingFee}
+                  onChange={e => setShippingFee(Number(e.target.value))}
+                  className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`}
+                />
+                <p className={`text-[11px] mt-1 ${textSec}`}>Nhập 0 nếu muốn miễn phí vận chuyển cho mọi đơn.</p>
+              </div>
+              <div>
+                <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>
+                  Ngưỡng miễn phí vận chuyển (VNĐ)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={10000}
+                  value={freeShipThreshold}
+                  onChange={e => setFreeShipThreshold(Number(e.target.value))}
+                  className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`}
+                />
+                <p className={`text-[11px] mt-1 ${textSec}`}>Đơn từ mức này trở lên sẽ miễn phí ship (nhập 0 để tắt).</p>
+              </div>
+            </div>
+          </div>
+
           <h2 className={`font-semibold ${textPrimary}`}>Kết nối đơn vị vận chuyển</h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {carriersData.map(carrier => (

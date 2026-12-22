@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { X, Search, Package, MapPin, Truck, CheckCircle } from "lucide-react";
 import { createOrder } from "../../../lib/services/orderService";
 import { getInventory, InventoryItem } from "../../../lib/services/inventoryService";
+import { getShippingConfig } from "../../../lib/services/settingsService";
 
 interface CreateOrderModalProps {
   onClose: () => void;
@@ -24,11 +25,13 @@ export function CreateOrderModal({ onClose, onCreated, initialCustomer }: Create
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<InventoryItem | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [shippingFee, setShippingFee] = useState(25000);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
     getInventory().then(setInventory);
+    getShippingConfig().then(cfg => setShippingFee(cfg.default_shipping_fee));
   }, []);
 
   const total = selectedProduct ? (selectedProduct.unit_price || 0) * quantity : 0;
@@ -47,7 +50,7 @@ export function CreateOrderModal({ onClose, onCreated, initialCustomer }: Create
       shipping_addr: customerInfo.address,
       product_summary: `${selectedProduct.name} x${quantity}`,
       items: [{ sku: selectedProduct.sku, quantity }],
-      shipping_fee: 30000,
+      shipping_fee: Math.max(0, Number(shippingFee) || 0),
       note: `[${customerInfo.name} - ${customerInfo.phone || "N/A"}] ${customerInfo.address || "Tại cửa hàng"}`,
       is_priority: false,
     });
@@ -199,13 +202,20 @@ export function CreateOrderModal({ onClose, onCreated, initialCustomer }: Create
               <span>Tạm tính ({quantity} sản phẩm)</span>
               <span>{total.toLocaleString()} đ</span>
             </div>
-            <div className="flex justify-between text-sm text-gray-600">
-              <span className="flex items-center gap-1"><Truck className="w-3.5 h-3.5" /> Phí giao hàng</span>
-              <span>30,000 đ</span>
+            <div className="flex justify-between items-center text-sm text-gray-600">
+              <span className="flex items-center gap-1"><Truck className="w-3.5 h-3.5" /> Phí giao hàng (đ)</span>
+              <input
+                type="number"
+                min={0}
+                step={1000}
+                value={shippingFee}
+                onChange={e => setShippingFee(Math.max(0, Number(e.target.value) || 0))}
+                className="w-28 px-2.5 py-1 border rounded-lg text-sm text-right font-medium text-gray-900 outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
             </div>
             <div className="flex justify-between text-base font-bold text-gray-900 pt-2 border-t border-gray-100">
               <span>Khách phải trả</span>
-              <span className="text-blue-600">{(total + 30000).toLocaleString()} đ</span>
+              <span className="text-blue-600">{(total + shippingFee).toLocaleString()} đ</span>
             </div>
           </div>
 

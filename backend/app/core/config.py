@@ -8,9 +8,11 @@ class Settings:
     PROJECT_NAME: str = "Nếp Tre API"
     VERSION: str = "1.0.0"
     
-    # URL kết nối Database Supabase PostgreSQL
+    # URL kết nối Database Supabase PostgreSQL & Storage
     DATABASE_URL: str = os.getenv("POSTGREE_DATABASE_URL")
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
     SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "")
+    SUPABASE_STORAGE_BUCKET: str = os.getenv("SUPABASE_STORAGE_BUCKET", "product-media")
     
     # Secret Key cho JWT Token
     SECRET_KEY: str = os.getenv("SECRET_KEY", "super-secret-key-change-this-in-production-123456789")
@@ -18,8 +20,8 @@ class Settings:
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 ngày cho dev
 
     # Cấu hình Thanh Toán Thật (VietQR / SePay / VNPay)
-    VIETQR_BANK_ID: str = os.getenv("VIETQR_BANK_ID", "VCB")
-    VIETQR_ACCOUNT_NO: str = os.getenv("VIETQR_ACCOUNT_NO", "1045947985")
+    VIETQR_BANK_ID: str = os.getenv("VIETQR_BANK_ID", "ICB")
+    VIETQR_ACCOUNT_NO: str = os.getenv("VIETQR_ACCOUNT_NO", "109889138262")
     VIETQR_ACCOUNT_NAME: str = os.getenv("VIETQR_ACCOUNT_NAME", "KIEN VAN TRUC")
     SEPAY_API_KEY: str = os.getenv("SEPAY_API_KEY", "")
     SEPAY_API_TOKEN: str = os.getenv("SEPAY_API_TOKEN", "")

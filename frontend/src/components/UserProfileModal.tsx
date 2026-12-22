@@ -142,12 +142,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-[#FAF8F5] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-[#E6DFD3]">
+      <div className="bg-[#F6F1E7] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-[#DFD3C3]">
         
         {/* Header Bar */}
-        <div className="bg-[#2D5A27] text-white p-5 flex items-center justify-between">
+        <div className="bg-[#1F4A20] text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[#C89D54] flex items-center justify-center font-bold text-lg text-[#2B2B2B] shadow-inner">
+            <div className="w-10 h-10 rounded-full bg-[#DFD3C3] flex items-center justify-center font-bold text-lg text-[#2A1D13] shadow-inner">
               {(fullName[0] || 'U').toUpperCase()}
             </div>
             <div>
@@ -179,17 +179,17 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           )}
 
           {/* Quick Action Navigation Bar */}
-          <div className="flex items-center justify-between bg-white p-3.5 rounded-2xl border border-[#E6DFD3]">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#5C5852]">
-              <Shield className="w-4 h-4 text-[#2D5A27]" />
-              <span>Hạng tài khoản: <span className="text-[#2D5A27] font-bold">{currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên Nếp Tre'}</span></span>
+          <div className="flex items-center justify-between bg-white p-3.5 rounded-2xl border border-[#DFD3C3]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#5A4A3E]">
+              <Shield className="w-4 h-4 text-[#1F4A20]" />
+              <span>Hạng tài khoản: <span className="text-[#1F4A20] font-bold">{currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên Nếp Tre'}</span></span>
             </div>
             <button
               onClick={() => {
                 onClose();
                 onOpenMyOrders();
               }}
-              className="flex items-center gap-1.5 bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 bg-[#1F4A20] hover:bg-[#163617] text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors cursor-pointer"
             >
               <Package className="w-4 h-4" />
               <span>Xem Đơn Hàng Đã Mua</span>
@@ -200,22 +200,22 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             
             {/* Section 1: Personal Account Info */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-2">
-                <h3 className="text-xs font-bold uppercase text-[#2B2B2B] flex items-center gap-2">
-                  <UserIcon className="w-4 h-4 text-[#2D5A27]" />
+              <div className="flex items-center justify-between border-b border-[#DFD3C3] pb-2">
+                <h3 className="text-xs font-bold uppercase text-[#2A1D13] flex items-center gap-2">
+                  <UserIcon className="w-4 h-4 text-[#1F4A20]" />
                   Thông Tin Tài Khoản
                 </h3>
                 {!isEditing ? (
                   <button
                     type="button"
                     onClick={() => setIsEditing(true)}
-                    className="text-xs font-semibold text-[#2D5A27] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-[#1F4A20] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     Chỉnh sửa
                   </button>
                 ) : (
-                  <span className="text-[11px] font-semibold text-[#8C6239]">Đang chế độ chỉnh sửa</span>
+                  <span className="text-[11px] font-semibold text-[#2A1D13]">Đang chế độ chỉnh sửa</span>
                 )}
               </div>
 
@@ -270,9 +270,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
             {/* Section 2: Sổ Địa Chỉ Giao Hàng (nhiều địa chỉ) */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-2">
-                <h3 className="text-xs font-bold uppercase text-[#2B2B2B] flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#2D5A27]" />
+              <div className="flex items-center justify-between border-b border-[#DFD3C3] pb-2">
+                <h3 className="text-xs font-bold uppercase text-[#2A1D13] flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#1F4A20]" />
                   Sổ Địa Chỉ Giao Hàng ({savedAddresses.length})
                 </h3>
                 <button
@@ -284,7 +284,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     setReceiverPhone(phone);
                     setDetailAddress('');
                   }}
-                  className="text-xs font-semibold text-[#2D5A27] hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-[#1F4A20] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Thêm địa chỉ mới
@@ -297,21 +297,21 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     <div
                       key={addr.id}
                       className={`p-3 rounded-xl border text-xs flex items-start justify-between gap-3 ${
-                        addr.is_default ? 'bg-[#2D5A27]/5 border-[#2D5A27]/40' : 'bg-white border-[#E6DFD3]'
+                        addr.is_default ? 'bg-[#1F4A20]/5 border-[#1F4A20]/40' : 'bg-white border-[#DFD3C3]'
                       }`}
                     >
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#2B2B2B]">
+                          <span className="font-bold text-[#2A1D13]">
                             {addr.receiver_name} · {addr.phone}
                           </span>
                           {addr.is_default && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#2D5A27] text-white font-semibold">
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#1F4A20] text-white font-semibold">
                               Mặc định
                             </span>
                           )}
                         </div>
-                        <p className="text-[#5C5852]">
+                        <p className="text-[#5A4A3E]">
                           {[addr.detail, addr.ward, addr.district, addr.province].filter(Boolean).join(', ')}
                         </p>
                       </div>
@@ -324,7 +324,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                               const list = await api.getAddresses();
                               setSavedAddresses(list);
                             }}
-                            className="text-[11px] font-semibold text-[#2D5A27] hover:underline cursor-pointer"
+                            className="text-[11px] font-semibold text-[#1F4A20] hover:underline cursor-pointer"
                           >
                             Đặt mặc định
                           </button>
@@ -348,7 +348,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               )}
 
               {(addingNewAddress || savedAddresses.length === 0) && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-4 rounded-2xl border border-[#E6DFD3]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-4 rounded-2xl border border-[#DFD3C3]">
                 <div>
                   <label className="block text-[11px] font-extrabold text-gray-700 uppercase mb-1">
                     Tên Người Nhận
@@ -376,7 +376,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5C5852] uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#5A4A3E] uppercase mb-1">
                     Tỉnh / Thành Phố (34 tỉnh/TP)
                   </label>
                   <select
@@ -388,7 +388,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       const foundProv = provincesList.find((p) => p.name === nextProv);
                       setWard(foundProv?.wards[0] || '');
                     }}
-                    className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2B2B2B] focus:border-[#2D5A27] focus:bg-white disabled:opacity-70 transition-all"
+                    className="w-full bg-[#F6F1E7] border border-[#DFD3C3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2A1D13] focus:border-[#1F4A20] focus:bg-white disabled:opacity-70 transition-all"
                   >
                     {provincesList.map((p) => (
                       <option key={p.name} value={p.name}>
@@ -399,14 +399,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5C5852] uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#5A4A3E] uppercase mb-1">
                     Phường / Xã / Đặc Khu ({wardsList.length})
                   </label>
                   <select
                     disabled={!isEditing && !addingNewAddress}
                     value={ward}
                     onChange={(e) => setWard(e.target.value)}
-                    className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2B2B2B] focus:border-[#2D5A27] focus:bg-white disabled:opacity-70 transition-all"
+                    className="w-full bg-[#F6F1E7] border border-[#DFD3C3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2A1D13] focus:border-[#1F4A20] focus:bg-white disabled:opacity-70 transition-all"
                   >
                     {wardsList.length === 0 && <option value="">Chọn Phường / Xã</option>}
                     {wardsList.map((w) => (
@@ -418,7 +418,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
 
                 <div className="sm:col-span-2 space-y-1">
-                  <label className="block text-[11px] font-bold text-[#5C5852] uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#5A4A3E] uppercase mb-1">
                     Số nhà, tên đường (không cần nhập lại Phường/Xã, Tỉnh/TP)
                   </label>
                   <input
@@ -428,10 +428,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     onChange={(e) => setDetailAddress(e.target.value)}
                     onBlur={() => setDetailAddress((prev) => cleanDetailAddress(prev, ward, province))}
                     placeholder="Ví dụ: 123 Nguyễn Huệ"
-                    className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2B2B2B] focus:border-[#2D5A27] focus:bg-white disabled:opacity-70 transition-all"
+                    className="w-full bg-[#F6F1E7] border border-[#DFD3C3] rounded-xl px-3.5 py-2 text-xs font-semibold text-[#2A1D13] focus:border-[#1F4A20] focus:bg-white disabled:opacity-70 transition-all"
                   />
                   {detailAddress.trim() && (
-                    <p className="text-[11px] text-[#2D5A27]">
+                    <p className="text-[11px] text-[#1F4A20]">
                       Địa chỉ lưu: <strong>{formatFullAddress(detailAddress, ward, province)}</strong>
                     </p>
                   )}
@@ -452,7 +452,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-1.5 bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold px-5 py-2.5 rounded-full shadow-sm transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 bg-[#1F4A20] hover:bg-[#163617] text-white text-xs font-semibold px-5 py-2.5 rounded-full shadow-sm transition-all cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Lưu Thay Đổi</span>
@@ -463,10 +463,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </form>
 
           {/* Section 3: Đổi mật khẩu bằng OTP */}
-          <div className="border-t border-[#E6DFD3] pt-5 space-y-3">
+          <div className="border-t border-[#DFD3C3] pt-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase text-[#2B2B2B] flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#2D5A27]" />
+              <h3 className="text-xs font-bold uppercase text-[#2A1D13] flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#1F4A20]" />
                 Bảo mật &amp; Đổi mật khẩu (OTP)
               </h3>
               <button
@@ -481,17 +481,17 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   setConfirmNewPass('');
                   setErrorMessage('');
                 }}
-                className="text-xs font-semibold text-[#2D5A27] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#1F4A20] hover:underline cursor-pointer"
               >
                 {showChangePass ? 'Đóng' : 'Đổi mật khẩu'}
               </button>
             </div>
 
             {showChangePass && (
-              <div className="bg-white rounded-2xl border border-[#E6DFD3] p-4 space-y-3">
+              <div className="bg-white rounded-2xl border border-[#DFD3C3] p-4 space-y-3">
                 {passStep === 'send' && (
                   <>
-                    <p className="text-[11px] text-[#5C5852]">
+                    <p className="text-[11px] text-[#5A4A3E]">
                       Bước 1/3: Chọn kênh nhận mã OTP (hiệu lực 3 phút) để đổi mật khẩu:
                     </p>
                     <div className="flex gap-2">
@@ -500,8 +500,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         onClick={() => setPassChannel('email')}
                         className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
                           passChannel === 'email'
-                            ? 'bg-[#2D5A27] text-white border-[#2D5A27]'
-                            : 'bg-[#FAF8F5] text-[#5C5852] border-[#E6DFD3]'
+                            ? 'bg-[#1F4A20] text-white border-[#1F4A20]'
+                            : 'bg-[#F6F1E7] text-[#5A4A3E] border-[#DFD3C3]'
                         }`}
                       >
                         Gmail ({email || 'chưa có'})
@@ -511,8 +511,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         onClick={() => setPassChannel('phone')}
                         className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
                           passChannel === 'phone'
-                            ? 'bg-[#2D5A27] text-white border-[#2D5A27]'
-                            : 'bg-[#FAF8F5] text-[#5C5852] border-[#E6DFD3]'
+                            ? 'bg-[#1F4A20] text-white border-[#1F4A20]'
+                            : 'bg-[#F6F1E7] text-[#5A4A3E] border-[#DFD3C3]'
                         }`}
                       >
                         SĐT ({phone || 'chưa có'})
@@ -539,7 +539,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                           setPassLoading(false);
                         }
                       }}
-                      className="w-full py-2.5 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      className="w-full py-2.5 rounded-full bg-[#1F4A20] hover:bg-[#163617] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
                       {passLoading ? 'Đang gửi mã...' : 'Gửi mã OTP xác nhận'}
                     </button>
@@ -549,7 +549,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 {passStep === 'verify' && (
                   <div className="space-y-3">
                     {passOtpInfo && (
-                      <div className="p-2.5 rounded-xl bg-[#F3EFE8] border border-[#E6DFD3] text-[11px] text-[#5C5852]">
+                      <div className="p-2.5 rounded-xl bg-[#EDE5D8] border border-[#DFD3C3] text-[11px] text-[#5A4A3E]">
                         {passOtpInfo}
                       </div>
                     )}
@@ -558,13 +558,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       placeholder="Bước 2/3: Nhập mã OTP 6 số (hiệu lực 3 phút)"
                       value={passOtp}
                       onChange={(e) => setPassOtp(e.target.value)}
-                      className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs"
+                      className="w-full bg-[#F6F1E7] border border-[#DFD3C3] rounded-xl px-3.5 py-2 text-xs"
                     />
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => { setPassStep('send'); setErrorMessage(''); }}
-                        className="px-4 py-2.5 rounded-full border border-[#E6DFD3] text-xs font-semibold text-[#5C5852] cursor-pointer"
+                        className="px-4 py-2.5 rounded-full border border-[#DFD3C3] text-xs font-semibold text-[#5A4A3E] cursor-pointer"
                       >
                         Gửi lại mã
                       </button>
@@ -590,7 +590,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             setPassLoading(false);
                           }
                         }}
-                        className="flex-1 py-2.5 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        className="flex-1 py-2.5 rounded-full bg-[#1F4A20] hover:bg-[#163617] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
                         {passLoading ? 'Đang kiểm tra...' : 'Xác nhận OTP'}
                       </button>
@@ -608,14 +608,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
                       value={newPass}
                       onChange={(e) => setNewPass(e.target.value)}
-                      className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs"
+                      className="w-full bg-[#F6F1E7] border border-[#DFD3C3] rounded-xl px-3.5 py-2 text-xs"
                     />
                     <input
                       type="password"
                       placeholder="Xác nhận lại mật khẩu mới"
                       value={confirmNewPass}
                       onChange={(e) => setConfirmNewPass(e.target.value)}
-                      className="w-full bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-3.5 py-2 text-xs"
+                      className="w-full bg-[#F6F1E7] border border-[#DFD3C3] rounded-xl px-3.5 py-2 text-xs"
                     />
                     <button
                       type="button"
@@ -648,7 +648,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                           setPassLoading(false);
                         }
                       }}
-                      className="w-full py-2.5 rounded-full bg-[#2D5A27] hover:bg-[#23471E] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      className="w-full py-2.5 rounded-full bg-[#1F4A20] hover:bg-[#163617] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
                       {passLoading ? 'Đang lưu...' : 'Xác nhận đổi mật khẩu'}
                     </button>

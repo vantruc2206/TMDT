@@ -6,12 +6,14 @@ interface MyOrdersModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectOrderForPayment?: (order: Order) => void;
+  onSelectProduct?: (productId: number) => void;
 }
 
 export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
   isOpen,
   onClose,
   onSelectOrderForPayment,
+  onSelectProduct,
 }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,12 +126,12 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#FAF8F5] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-[#E6DFD3] animate-scale-up flex flex-col max-h-[85vh]">
+      <div className="bg-[#F6F1E7] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-[#DFD3C3] animate-scale-up flex flex-col max-h-[85vh]">
 
         {/* Header */}
-        <div className="p-5 bg-[#2D5A27] text-white flex items-center justify-between">
+        <div className="p-5 bg-[#1F4A20] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Package className="w-5 h-5 text-[#C89D54]" />
+            <Package className="w-5 h-5 text-[#DFD3C3]" />
             <h3 className="font-serif-heading font-semibold text-lg tracking-tight">Đơn Hàng Của Tôi</h3>
           </div>
           <div className="flex items-center gap-2">
@@ -173,9 +175,9 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
               return (
                 <div
                   key={order.id}
-                  className="bg-white rounded-2xl p-5 border border-[#E6DFD3] hover:border-[#2D5A27]/50 transition-all space-y-3"
+                  className="bg-white rounded-2xl p-5 border border-[#DFD3C3] hover:border-[#1F4A20]/50 transition-all space-y-3"
                 >
-                  <div className="flex items-start justify-between border-b border-[#E6DFD3] pb-3 gap-3">
+                  <div className="flex items-start justify-between border-b border-[#DFD3C3] pb-3 gap-3">
                     <div>
                       <span className="text-xs font-black text-[#111111]">Đơn Hàng #{order.id}</span>
                       <span className="text-[11px] text-[#707072] block">
@@ -190,26 +192,51 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                     {getStatusBadge(order.status, paymentMethod)}
                   </div>
 
-                  {/* Items preview */}
+                  {/* Items preview (chỉ hiện SP đầu tiên; xem hết trong Chi tiết) */}
                   <div className="space-y-2 text-xs text-[#111111]">
-                    {order.items?.map((item: any, idx: number) => {
-                      const productName = item.product_name || item.name || null;
-                      const displayName = productName ? productName : `SKU: ${item.sku}`;
-                      const itemPrice = (item.price_at_order || item.price || 0) * item.quantity;
+                    {order.items && order.items.length > 0 && (() => {
+                      const firstItem: any = order.items[0];
+                      const productName = firstItem.product_name || firstItem.name || null;
+                      const displayName = productName ? productName : `SKU: ${firstItem.sku}`;
+                      const itemPrice = (firstItem.price_at_order || firstItem.price || 0) * firstItem.quantity;
+                      const canOpen = Boolean(firstItem.product_id && onSelectProduct);
                       return (
-                        <div key={idx} className="flex justify-between items-start gap-2">
-                          <div className="flex flex-col flex-1">
-                            <span className="font-semibold text-[#111111]">{displayName}</span>
-                            {productName ? (
-                              <span className="text-[10px] text-[#707072]">SKU: {item.sku} • Số lượng: {item.quantity}</span>
-                            ) : (
-                              <span className="text-[10px] text-[#707072]">Số lượng: {item.quantity}</span>
-                            )}
+                        <>
+                          <div
+                            onClick={() => canOpen && onSelectProduct?.(firstItem.product_id)}
+                            className={`flex items-center gap-3 p-2 rounded-xl bg-[#F6F1E7]/70 border border-[#DFD3C3]/70 ${
+                              canOpen ? 'cursor-pointer hover:border-[#1F4A20] hover:bg-[#F6F1E7] transition-colors group' : ''
+                            }`}
+                          >
+                            <img
+                              src={firstItem.image_url || '/images/neptre/logo.jpg'}
+                              alt={displayName}
+                              className="w-12 h-12 rounded-lg object-cover border border-[#DFD3C3] shrink-0 bg-white"
+                            />
+                            <div className="flex flex-col flex-1 min-w-0">
+                              <span className={`font-semibold text-[#2A1D13] truncate ${canOpen ? 'group-hover:text-[#1F4A20] group-hover:underline' : ''}`}>
+                                {displayName}
+                              </span>
+                              <span className="text-[11px] text-[#5A4A3E]">
+                                {productName ? `SKU: ${firstItem.sku} • ` : ''}SL: {firstItem.quantity}
+                              </span>
+                            </div>
+                            <span className="font-bold text-[#2A1D13] whitespace-nowrap">
+                              {itemPrice.toLocaleString('vi-VN')}đ
+                            </span>
                           </div>
-                          <span className="font-bold whitespace-nowrap">{itemPrice.toLocaleString('vi-VN')}đ</span>
-                        </div>
+                          {order.items.length > 1 && expandedOrderId !== order.id && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedOrderId(order.id)}
+                              className="text-[11px] font-semibold text-[#1F4A20] hover:underline cursor-pointer px-1"
+                            >
+                              + {order.items.length - 1} sản phẩm khác (bấm để xem tất cả)
+                            </button>
+                          )}
+                        </>
                       );
-                    })}
+                    })()}
                   </div>
 
                   <div className="pt-2 border-t border-[#e5e5e5] flex items-center justify-between">
@@ -224,7 +251,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setExpandedOrderId(expandedOrderId === order.id ? null : order.id)}
-                        className="px-3 py-2 bg-[#F3EFE8] text-[#2B2B2B] border border-[#E6DFD3] rounded-full text-xs font-semibold hover:bg-[#E6DFD3]/70 transition-all cursor-pointer flex items-center gap-1"
+                        className="px-3 py-2 bg-[#EDE5D8] text-[#2A1D13] border border-[#DFD3C3] rounded-full text-xs font-semibold hover:bg-[#DFD3C3]/70 transition-all cursor-pointer flex items-center gap-1"
                       >
                         <span>{expandedOrderId === order.id ? 'Thu gọn' : 'Chi tiết'}</span>
                         {expandedOrderId === order.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -244,7 +271,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                             onClose();
                             onSelectOrderForPayment(order);
                           }}
-                          className="px-4 py-2 bg-[#2D5A27] text-white rounded-full text-xs font-semibold hover:bg-[#23471E] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                          className="px-4 py-2 bg-[#1F4A20] text-white rounded-full text-xs font-semibold hover:bg-[#163617] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
                         >
                           Thanh Toán Ngay
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -255,24 +282,62 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
 
                   {/* Expanded Order Detail */}
                   {expandedOrderId === order.id && (
-                    <div className="mt-3 pt-3 border-t border-[#E6DFD3] bg-[#FAF8F5] rounded-xl p-3.5 space-y-2.5 text-xs">
-                      <div className="flex items-start gap-2 text-[#5C5852]">
-                        <MapPin className="w-3.5 h-3.5 text-[#8C6239] shrink-0 mt-0.5" />
+                    <div className="mt-3 pt-3 border-t border-[#DFD3C3] bg-[#F6F1E7] rounded-xl p-3.5 space-y-3 text-xs">
+                      {order.items && order.items.length > 1 && (
+                        <div className="space-y-2">
+                          <span className="font-semibold text-[#2A1D13] block">
+                            Tất cả sản phẩm ({order.items.length}):
+                          </span>
+                          {order.items.map((item: any, idx: number) => {
+                            const productName = item.product_name || item.name || `SKU: ${item.sku}`;
+                            const itemPrice = (item.price_at_order || item.price || 0) * item.quantity;
+                            const canOpen = Boolean(item.product_id && onSelectProduct);
+                            return (
+                              <div
+                                key={idx}
+                                onClick={() => canOpen && onSelectProduct?.(item.product_id)}
+                                className={`flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#DFD3C3] ${
+                                  canOpen ? 'cursor-pointer hover:border-[#1F4A20] transition-colors group' : ''
+                                }`}
+                              >
+                                <img
+                                  src={item.image_url || '/images/neptre/logo.jpg'}
+                                  alt={productName}
+                                  className="w-10 h-10 rounded-lg object-cover border border-[#DFD3C3] shrink-0"
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <span className={`font-semibold text-[#2A1D13] block truncate ${canOpen ? 'group-hover:text-[#1F4A20] group-hover:underline' : ''}`}>
+                                    {productName}
+                                  </span>
+                                  <span className="text-[11px] text-[#5A4A3E]">
+                                    SKU: {item.sku} • SL: {item.quantity}
+                                  </span>
+                                </div>
+                                <span className="font-bold text-[#2A1D13] whitespace-nowrap">
+                                  {itemPrice.toLocaleString('vi-VN')}đ
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <div className="flex items-start gap-2 text-[#5A4A3E]">
+                        <MapPin className="w-3.5 h-3.5 text-[#2A1D13] shrink-0 mt-0.5" />
                         <div>
-                          <span className="font-semibold text-[#2B2B2B] block">Thông tin giao nhận &amp; Ghi chú:</span>
+                          <span className="font-semibold text-[#2A1D13] block">Thông tin giao nhận &amp; Ghi chú:</span>
                           <span>{(order as any).note || (order as any).shipping_address || 'Không có ghi chú'}</span>
                         </div>
                       </div>
-                      <div className="flex justify-between text-[#5C5852]">
+                      <div className="flex justify-between text-[#5A4A3E]">
                         <span>Phí vận chuyển:</span>
-                        <span className="font-semibold text-[#2D5A27]">
+                        <span className="font-semibold text-[#1F4A20]">
                           {((order as any).shipping_fee || 0) === 0
                             ? 'Miễn phí'
                             : `${Number((order as any).shipping_fee).toLocaleString('vi-VN')}đ`}
                         </span>
                       </div>
                       {Number((order as any).discount_amount || 0) > 0 && (
-                        <div className="flex justify-between text-[#2D5A27]">
+                        <div className="flex justify-between text-[#1F4A20]">
                           <span>Giảm giá:</span>
                           <span className="font-semibold">
                             -{Number((order as any).discount_amount).toLocaleString('vi-VN')}đ
@@ -280,10 +345,10 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                         </div>
                       )}
                       {(order as any).status_history && (order as any).status_history.length > 0 && (
-                        <div className="pt-2 border-t border-[#E6DFD3] space-y-1">
-                          <span className="font-semibold text-[#2B2B2B] block">Lịch sử trạng thái:</span>
+                        <div className="pt-2 border-t border-[#DFD3C3] space-y-1">
+                          <span className="font-semibold text-[#2A1D13] block">Lịch sử trạng thái:</span>
                           {(order as any).status_history.map((h: any, hIdx: number) => (
-                            <div key={hIdx} className="flex justify-between text-[11px] text-[#5C5852]">
+                            <div key={hIdx} className="flex justify-between text-[11px] text-[#5A4A3E]">
                               <span>• {h.new_status?.toUpperCase()}{h.note ? ` (${h.note})` : ''}</span>
                               <span>{new Date(h.changed_at).toLocaleString('vi-VN')}</span>
                             </div>
@@ -312,15 +377,15 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-xs font-bold text-[#2B2B2B]">Lý do hủy đơn *</p>
+                <p className="text-xs font-bold text-[#2A1D13]">Lý do hủy đơn *</p>
                 <div className="space-y-1.5">
                   {CANCEL_REASONS.map((r) => (
                     <label
                       key={r}
                       className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                         cancelReason === r
-                          ? 'border-[#2D5A27] bg-[#2D5A27]/5 text-[#2D5A27] font-semibold'
-                          : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#5C5852] hover:border-[#2D5A27]/40'
+                          ? 'border-[#1F4A20] bg-[#1F4A20]/5 text-[#1F4A20] font-semibold'
+                          : 'border-[#DFD3C3] bg-[#F6F1E7] text-[#5A4A3E] hover:border-[#1F4A20]/40'
                       }`}
                     >
                       <input
@@ -331,7 +396,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                           setCancelReason(r);
                           setCancelError(null);
                         }}
-                        className="accent-[#2D5A27]"
+                        className="accent-[#1F4A20]"
                       />
                       <span>{r}</span>
                     </label>
@@ -347,7 +412,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                     }}
                     placeholder="Nhập lý do hủy đơn của bạn..."
                     maxLength={250}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6DFD3] bg-white text-xs text-[#2B2B2B] placeholder:text-[#6B655E] focus:border-[#2D5A27] outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#DFD3C3] bg-white text-xs text-[#2A1D13] placeholder:text-[#6B655E] focus:border-[#1F4A20] outline-none"
                   />
                 )}
               </div>
