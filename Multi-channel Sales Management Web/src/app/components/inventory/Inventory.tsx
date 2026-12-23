@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { toast } from "sonner";
 import {
   Warehouse, AlertTriangle, TrendingDown, ArrowUpDown, Plus, Search,
@@ -30,13 +30,13 @@ export function Inventory() {
   const [stocktakeValues, setStocktakeValues] = useState<Record<string, number>>({});
 
   const [isUpdating, setIsUpdating] = useState(false);
-  const [expandedSkus, setExpandedSkus] = useState<Set<string>>(new Set());
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
-  const toggleExpand = (sku: string) => {
-    const next = new Set(expandedSkus);
-    if (next.has(sku)) next.delete(sku);
-    else next.add(sku);
-    setExpandedSkus(next);
+  const toggleGroup = (groupKey: string) => {
+    const next = new Set(collapsedGroups);
+    if (next.has(groupKey)) next.delete(groupKey);
+    else next.add(groupKey);
+    setCollapsedGroups(next);
   };
 
   async function loadInventory() {
@@ -125,8 +125,58 @@ export function Inventory() {
   const divider = dark ? "border-gray-800" : "border-gray-100";
 
   const filtered = inventoryItemsData.filter(item =>
-    !search || item.name.toLowerCase().includes(search.toLowerCase()) || item.sku.toLowerCase().includes(search.toLowerCase())
+    !search ||
+    item.name.toLowerCase().includes(search.toLowerCase()) ||
+    item.sku.toLowerCase().includes(search.toLowerCase()) ||
+    (item.variantLabel && item.variantLabel.toLowerCase().includes(search.toLowerCase()))
   );
+
+  // Group filtered inventory items by product so variants appear together with product totals
+  const groupedProducts = (() => {
+    const groups = new Map<string, {
+      groupKey: string;
+      name: string;
+      img?: string;
+      location: string;
+      available: number;
+      pending: number;
+      total: number;
+      value: number;
+      variants: any[];
+    }>();
+
+    for (const item of filtered) {
+      const groupKey = String(item.product_id || item.name);
+      const existing = groups.get(groupKey);
+      if (!existing) {
+        groups.set(groupKey, {
+          groupKey,
+          name: item.name,
+          img: item.img,
+          location: item.location || "—",
+          available: Number(item.available) || 0,
+          pending: Number(item.pending) || 0,
+          total: Number(item.total) || 0,
+          value: Number(item.value) || 0,
+          variants: [item],
+        });
+      } else {
+        existing.available += Number(item.available) || 0;
+        existing.pending += Number(item.pending) || 0;
+        existing.total += Number(item.total) || 0;
+        existing.value += Number(item.value) || 0;
+        if (!existing.img && item.img) existing.img = item.img;
+        existing.variants.push(item);
+      }
+    }
+
+    return Array.from(groups.values()).map(g => {
+      const hasCritical = g.variants.some(v => v.status === "critical");
+      const hasWarning = g.variants.some(v => v.status === "warning");
+      const status = g.available <= 0 ? "critical" : (hasCritical || hasWarning ? "warning" : "ok");
+      return { ...g, status };
+    });
+  })();
 
   const totalValue = inventoryItemsData.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
   const criticalCount = inventoryItemsData.filter(i => i.status === "critical").length;
@@ -262,115 +312,182 @@ export function Inventory() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map(item => (
-                    <>
-                    <tr key={item.sku} className={`border-b last:border-0 ${dark ? "border-gray-800" : "border-gray-50"} ${rowHover} transition-colors ${item.status === "critical" ? dark ? "bg-red-950/20" : "bg-red-50/50" : ""}`}>
-                      <td className="p-3">
-                        <button
-                          onClick={() => toggleExpand(item.sku)}
-                          className={`p-1 rounded-lg transition-transform ${expandedSkus.has(item.sku) ? "rotate-90" : ""} ${dark ? "hover:bg-gray-700" : "hover:bg-gray-100"}`}
-                        >
-                          <ChevronRight className="w-4 h-4 text-gray-400" />
-                        </button>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={(item as any).img || ""}
-                            alt={item.name}
-                            className="w-10 h-10 rounded-xl object-cover flex-shrink-0"
-                            style={{ border: dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #e5e7ef" }}
-                            onError={e => { const t = e.currentTarget; t.style.display='none'; (t.nextElementSibling as HTMLElement).style.display='flex'; }}
-                          />
-                          <div className={`w-10 h-10 rounded-xl items-center justify-center flex-shrink-0 ${dark ? "bg-gray-800" : "bg-gray-100"}`} style={{display:'none'}}>
-                            <Image className="w-5 h-5 text-gray-400" />
-                          </div>
-                          <div>
-                            <div className={`text-sm font-medium ${textPrimary}`}>{item.name}</div>
-                            <div className={`text-xs font-mono ${textSec}`}>{item.sku}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className={`p-3 text-sm font-mono ${dark ? "text-blue-400" : "text-blue-600"}`}>{item.location}</td>
-                       <td className="p-3">
-                        <span className={`text-sm font-bold ${
-                          item.status === "critical" ? "text-red-500" :
-                          item.status === "warning" ? "text-yellow-500" : "text-green-500"
-                        }`}>
-                          {item.available}
-                        </span>
-                      </td>
-                      <td className={`p-3 text-sm ${textSec}`}>{item.pending}</td>
-                      <td className={`p-3 text-sm font-medium ${textPrimary}`}>{item.total}</td>
-                      <td className={`p-3 text-sm ${textPrimary}`}>{formatVND(Number(item.value) || 0)}</td>
-                      <td className="p-3">{statusBadge(item.status)}</td>
-                      <td className="p-3">
-                        <div className="flex gap-1">
-                          <button
-                            onClick={() => { setStockModal({ item, type: "in" }); setStockQty(0); setStockReason(""); }}
-                            className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 text-xs" title="Nhập kho">
-                            <ChevronUp className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => { setStockModal({ item, type: "out" }); setStockQty(0); setStockReason(""); }}
-                            className="p-1.5 rounded-lg text-orange-500 hover:bg-orange-50 text-xs" title="Xuất kho">
-                            <ChevronDown className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    {expandedSkus.has(item.sku) && item.batches && item.batches.length > 0 && (
-                      <tr className={`${dark ? "bg-gray-800/30" : "bg-gray-50/50"}`}>
-                        <td colSpan={9} className="p-4 pt-0">
-                          <div className={`rounded-xl border ${dark ? "border-gray-700 bg-gray-900/50" : "border-gray-200 bg-white"} overflow-hidden shadow-inner`}>
-                            <table className="w-full text-xs">
-                              <thead>
-                                <tr className={`border-b ${dark ? "border-gray-800 bg-gray-800/50" : "border-gray-100 bg-gray-50"}`}>
-                                  <th className={`p-2 px-4 text-left font-semibold ${textSec}`}>Số Lô (Batch)</th>
-                                  <th className={`p-2 px-4 text-left font-semibold ${textSec}`}>Ngày sản xuất</th>
-                                  <th className={`p-2 px-4 text-left font-semibold ${textSec}`}>Hạn sử dụng</th>
-                                  <th className={`p-2 px-4 text-right font-semibold ${textSec}`}>Số lượng</th>
-                                  <th className={`p-2 px-4 text-center font-semibold ${textSec}`}>Tình trạng</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {(item.batches as any[]).map((b, idx) => {
-                                  // Simple logic to detect "near expiry" (less than 6 months for demo)
-                                  const expParts = b.exp_date.split('/');
-                                  const expDate = new Date(Number(expParts[2]), Number(expParts[1]) - 1, Number(expParts[0]));
-                                  const today = new Date();
-                                  const diffMonths = (expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24 * 30);
-                                  const isExpiring = diffMonths < 6;
+                  {groupedProducts.map(group => {
+                    const isMulti = group.variants.length > 1;
+                    const isExpanded = !collapsedGroups.has(group.groupKey);
+                    const singleItem = group.variants[0];
 
-                                  return (
-                                    <tr key={idx} className={`border-b last:border-0 ${dark ? "border-gray-800" : "border-gray-100"}`}>
-                                      <td className={`p-2 px-4 font-mono font-medium ${textPrimary}`}>{b.batch_number}</td>
-                                      <td className={`p-2 px-4 ${textSec}`}>{b.mfg_date}</td>
-                                      <td className={`p-2 px-4 ${isExpiring ? "text-red-500 font-medium" : textSec}`}>
-                                        <div className="flex items-center gap-1.5">
-                                          <Calendar className="w-3 h-3" />
-                                          {b.exp_date}
-                                        </div>
-                                      </td>
-                                      <td className={`p-2 px-4 text-right font-bold ${textPrimary}`}>{b.quantity}</td>
-                                      <td className="p-2 px-4 text-center">
-                                        {isExpiring ? (
-                                          <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-600 font-medium text-[10px]">Cận hạn</span>
-                                        ) : (
-                                          <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-600 font-medium text-[10px]">Ổn định</span>
-                                        )}
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                    </>
-                  ))}
+                    if (!isMulti && singleItem) {
+                      const item = singleItem;
+                      return (
+                        <tr key={item.sku} className={`border-b last:border-0 ${dark ? "border-gray-800" : "border-gray-50"} ${rowHover} transition-colors ${item.status === "critical" ? dark ? "bg-red-950/20" : "bg-red-50/50" : ""}`}>
+                          <td className="p-3" />
+                          <td className="p-3">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={(item as any).img || ""}
+                                alt={item.name}
+                                className="w-10 h-10 rounded-xl object-cover flex-shrink-0"
+                                style={{ border: dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #e5e7ef" }}
+                                onError={e => { const t = e.currentTarget; t.style.display='none'; (t.nextElementSibling as HTMLElement).style.display='flex'; }}
+                              />
+                              <div className={`w-10 h-10 rounded-xl items-center justify-center flex-shrink-0 ${dark ? "bg-gray-800" : "bg-gray-100"}`} style={{display:'none'}}>
+                                <Image className="w-5 h-5 text-gray-400" />
+                              </div>
+                              <div>
+                                <div className={`text-sm font-medium ${textPrimary}`}>{item.name}</div>
+                                <div className={`text-xs font-mono ${textSec}`}>
+                                  {item.sku}
+                                  {item.variantLabel && (
+                                    <span className="ml-1.5 font-sans text-[11px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                                      {item.variantLabel}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className={`p-3 text-sm font-mono ${dark ? "text-blue-400" : "text-blue-600"}`}>{item.location}</td>
+                          <td className="p-3">
+                            <span className={`text-sm font-bold ${
+                              item.status === "critical" ? "text-red-500" :
+                              item.status === "warning" ? "text-yellow-500" : "text-green-500"
+                            }`}>
+                              {item.available}
+                            </span>
+                          </td>
+                          <td className={`p-3 text-sm ${textSec}`}>{item.pending}</td>
+                          <td className={`p-3 text-sm font-medium ${textPrimary}`}>{item.total}</td>
+                          <td className={`p-3 text-sm ${textPrimary}`}>{formatVND(Number(item.value) || 0)}</td>
+                          <td className="p-3">{statusBadge(item.status)}</td>
+                          <td className="p-3">
+                            <div className="flex gap-1">
+                              <button
+                                onClick={() => { setStockModal({ item, type: "in" }); setStockQty(0); setStockReason(""); }}
+                                className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 text-xs" title="Nhập kho">
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => { setStockModal({ item, type: "out" }); setStockQty(0); setStockReason(""); }}
+                                className="p-1.5 rounded-lg text-orange-500 hover:bg-orange-50 text-xs" title="Xuất kho">
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    return (
+                      <Fragment key={group.groupKey}>
+                        {/* Parent Product Summary Row */}
+                        <tr
+                          onClick={() => toggleGroup(group.groupKey)}
+                          className={`cursor-pointer border-b ${dark ? "border-gray-800 bg-gray-800/20" : "border-gray-100 bg-gray-50/40"} ${rowHover} transition-colors`}
+                        >
+                          <td className="p-3">
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); toggleGroup(group.groupKey); }}
+                              className={`p-1 rounded-lg transition-transform ${isExpanded ? "rotate-90" : ""} ${dark ? "hover:bg-gray-700" : "hover:bg-gray-100"}`}
+                            >
+                              <ChevronRight className="w-4 h-4 text-gray-400" />
+                            </button>
+                          </td>
+                          <td className="p-3">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={group.img || ""}
+                                alt={group.name}
+                                className="w-10 h-10 rounded-xl object-cover flex-shrink-0"
+                                style={{ border: dark ? "1px solid rgba(255,255,255,0.08)" : "1px solid #e5e7ef" }}
+                                onError={e => { const t = e.currentTarget; t.style.display='none'; (t.nextElementSibling as HTMLElement).style.display='flex'; }}
+                              />
+                              <div className={`w-10 h-10 rounded-xl items-center justify-center flex-shrink-0 ${dark ? "bg-gray-800" : "bg-gray-100"}`} style={{display:'none'}}>
+                                <Image className="w-5 h-5 text-gray-400" />
+                              </div>
+                              <div>
+                                <div className={`text-sm font-semibold ${textPrimary}`}>{group.name}</div>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${dark ? "bg-indigo-950/60 text-indigo-300" : "bg-indigo-50 text-indigo-700"}`}>
+                                    {group.variants.length} biến thể · Tổng cộng
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className={`p-3 text-sm font-mono ${dark ? "text-blue-400" : "text-blue-600"}`}>{group.location}</td>
+                          <td className="p-3">
+                            <span className={`text-sm font-bold ${
+                              group.status === "critical" ? "text-red-500" :
+                              group.status === "warning" ? "text-yellow-500" : "text-green-500"
+                            }`}>
+                              {group.available}
+                            </span>
+                          </td>
+                          <td className={`p-3 text-sm font-medium ${textSec}`}>{group.pending}</td>
+                          <td className={`p-3 text-sm font-bold ${textPrimary}`}>{group.total}</td>
+                          <td className={`p-3 text-sm font-semibold ${textPrimary}`}>{formatVND(group.value)}</td>
+                          <td className="p-3">{statusBadge(group.status)}</td>
+                          <td className={`p-3 text-xs ${textSec}`}>
+                            {isExpanded ? "Thu gọn" : "Xem chi tiết"}
+                          </td>
+                        </tr>
+
+                        {/* Variant Detail Rows */}
+                        {isExpanded && group.variants.map((item) => (
+                          <tr
+                            key={item.sku}
+                            className={`border-b ${dark ? "border-gray-800/70 bg-gray-900/40" : "border-gray-100 bg-white"} ${rowHover} transition-colors ${item.status === "critical" ? dark ? "bg-red-950/15" : "bg-red-50/40" : ""}`}
+                          >
+                            <td className="p-2.5" />
+                            <td className="p-2.5 pl-8">
+                              <div className="flex items-center gap-2.5">
+                                <span className={`text-xs ${textSec}`}>↳</span>
+                                <div>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className={`text-xs font-medium ${textPrimary}`}>
+                                      {item.variantLabel || "Mặc định"}
+                                    </span>
+                                    <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${dark ? "bg-gray-800 text-gray-300" : "bg-gray-100 text-gray-600"}`}>
+                                      {item.sku}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className={`p-2.5 text-xs font-mono ${textSec}`}>{item.location}</td>
+                            <td className="p-2.5">
+                              <span className={`text-xs font-bold ${
+                                item.status === "critical" ? "text-red-500" :
+                                item.status === "warning" ? "text-yellow-500" : "text-green-500"
+                              }`}>
+                                {item.available}
+                              </span>
+                            </td>
+                            <td className={`p-2.5 text-xs ${textSec}`}>{item.pending}</td>
+                            <td className={`p-2.5 text-xs font-medium ${textPrimary}`}>{item.total}</td>
+                            <td className={`p-2.5 text-xs ${textPrimary}`}>{formatVND(Number(item.value) || 0)}</td>
+                            <td className="p-2.5">{statusBadge(item.status)}</td>
+                            <td className="p-2.5">
+                              <div className="flex gap-1">
+                                <button
+                                  onClick={() => { setStockModal({ item, type: "in" }); setStockQty(0); setStockReason(""); }}
+                                  className="p-1.5 rounded-lg text-blue-500 hover:bg-blue-50 text-xs" title="Nhập kho">
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => { setStockModal({ item, type: "out" }); setStockQty(0); setStockReason(""); }}
+                                  className="p-1.5 rounded-lg text-orange-500 hover:bg-orange-50 text-xs" title="Xuất kho">
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

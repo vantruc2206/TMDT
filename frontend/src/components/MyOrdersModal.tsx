@@ -126,12 +126,12 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#F6F1E7] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-[#DFD3C3] animate-scale-up flex flex-col max-h-[85vh]">
+      <div className="bg-[#FAF8F4] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-up flex flex-col max-h-[85vh]">
 
         {/* Header */}
-        <div className="p-5 bg-[#1F4A20] text-white flex items-center justify-between">
+        <div className="p-5 bg-[#2C5E2E] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Package className="w-5 h-5 text-[#DFD3C3]" />
+            <Package className="w-5 h-5 text-[#E2D7C5]" />
             <h3 className="font-serif-heading font-semibold text-lg tracking-tight">Đơn Hàng Của Tôi</h3>
           </div>
           <div className="flex items-center gap-2">
@@ -175,9 +175,9 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
               return (
                 <div
                   key={order.id}
-                  className="bg-white rounded-2xl p-5 border border-[#DFD3C3] hover:border-[#1F4A20]/50 transition-all space-y-3"
+                  className="bg-white rounded-2xl p-5 border border-[#E2D7C5] hover:border-[#2C5E2E]/50 transition-all space-y-3"
                 >
-                  <div className="flex items-start justify-between border-b border-[#DFD3C3] pb-3 gap-3">
+                  <div className="flex items-start justify-between border-b border-[#E2D7C5] pb-3 gap-3">
                     <div>
                       <span className="text-xs font-black text-[#111111]">Đơn Hàng #{order.id}</span>
                       <span className="text-[11px] text-[#707072] block">
@@ -204,17 +204,17 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                         <>
                           <div
                             onClick={() => canOpen && onSelectProduct?.(firstItem.product_id)}
-                            className={`flex items-center gap-3 p-2 rounded-xl bg-[#F6F1E7]/70 border border-[#DFD3C3]/70 ${
-                              canOpen ? 'cursor-pointer hover:border-[#1F4A20] hover:bg-[#F6F1E7] transition-colors group' : ''
+                            className={`flex items-center gap-3 p-2 rounded-xl bg-[#FAF8F4]/70 border border-[#E2D7C5]/70 ${
+                              canOpen ? 'cursor-pointer hover:border-[#2C5E2E] hover:bg-[#FAF8F4] transition-colors group' : ''
                             }`}
                           >
                             <img
                               src={firstItem.image_url || '/images/neptre/logo.jpg'}
                               alt={displayName}
-                              className="w-12 h-12 rounded-lg object-cover border border-[#DFD3C3] shrink-0 bg-white"
+                              className="w-12 h-12 rounded-lg object-cover border border-[#E2D7C5] shrink-0 bg-white"
                             />
                             <div className="flex flex-col flex-1 min-w-0">
-                              <span className={`font-semibold text-[#2A1D13] truncate ${canOpen ? 'group-hover:text-[#1F4A20] group-hover:underline' : ''}`}>
+                              <span className={`font-semibold text-[#2A1D13] truncate ${canOpen ? 'group-hover:text-[#2C5E2E] group-hover:underline' : ''}`}>
                                 {displayName}
                               </span>
                               <span className="text-[11px] text-[#5A4A3E]">
@@ -229,7 +229,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setExpandedOrderId(order.id)}
-                              className="text-[11px] font-semibold text-[#1F4A20] hover:underline cursor-pointer px-1"
+                              className="text-[11px] font-semibold text-[#2C5E2E] hover:underline cursor-pointer px-1"
                             >
                               + {order.items.length - 1} sản phẩm khác (bấm để xem tất cả)
                             </button>
@@ -251,7 +251,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setExpandedOrderId(expandedOrderId === order.id ? null : order.id)}
-                        className="px-3 py-2 bg-[#EDE5D8] text-[#2A1D13] border border-[#DFD3C3] rounded-full text-xs font-semibold hover:bg-[#DFD3C3]/70 transition-all cursor-pointer flex items-center gap-1"
+                        className="px-3 py-2 bg-[#F2ECE1] text-[#2A1D13] border border-[#E2D7C5] rounded-full text-xs font-semibold hover:bg-[#E2D7C5]/70 transition-all cursor-pointer flex items-center gap-1"
                       >
                         <span>{expandedOrderId === order.id ? 'Thu gọn' : 'Chi tiết'}</span>
                         {expandedOrderId === order.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -271,7 +271,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                             onClose();
                             onSelectOrderForPayment(order);
                           }}
-                          className="px-4 py-2 bg-[#1F4A20] text-white rounded-full text-xs font-semibold hover:bg-[#163617] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                          className="px-4 py-2 bg-[#2C5E2E] text-white rounded-full text-xs font-semibold hover:bg-[#224924] transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
                         >
                           Thanh Toán Ngay
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -282,7 +282,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
 
                   {/* Expanded Order Detail */}
                   {expandedOrderId === order.id && (
-                    <div className="mt-3 pt-3 border-t border-[#DFD3C3] bg-[#F6F1E7] rounded-xl p-3.5 space-y-3 text-xs">
+                    <div className="mt-3 pt-3 border-t border-[#E2D7C5] bg-[#FAF8F4] rounded-xl p-3.5 space-y-3 text-xs">
                       {order.items && order.items.length > 1 && (
                         <div className="space-y-2">
                           <span className="font-semibold text-[#2A1D13] block">
@@ -296,17 +296,17 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                               <div
                                 key={idx}
                                 onClick={() => canOpen && onSelectProduct?.(item.product_id)}
-                                className={`flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#DFD3C3] ${
-                                  canOpen ? 'cursor-pointer hover:border-[#1F4A20] transition-colors group' : ''
+                                className={`flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#E2D7C5] ${
+                                  canOpen ? 'cursor-pointer hover:border-[#2C5E2E] transition-colors group' : ''
                                 }`}
                               >
                                 <img
                                   src={item.image_url || '/images/neptre/logo.jpg'}
                                   alt={productName}
-                                  className="w-10 h-10 rounded-lg object-cover border border-[#DFD3C3] shrink-0"
+                                  className="w-10 h-10 rounded-lg object-cover border border-[#E2D7C5] shrink-0"
                                 />
                                 <div className="flex-1 min-w-0">
-                                  <span className={`font-semibold text-[#2A1D13] block truncate ${canOpen ? 'group-hover:text-[#1F4A20] group-hover:underline' : ''}`}>
+                                  <span className={`font-semibold text-[#2A1D13] block truncate ${canOpen ? 'group-hover:text-[#2C5E2E] group-hover:underline' : ''}`}>
                                     {productName}
                                   </span>
                                   <span className="text-[11px] text-[#5A4A3E]">
@@ -330,14 +330,14 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                       </div>
                       <div className="flex justify-between text-[#5A4A3E]">
                         <span>Phí vận chuyển:</span>
-                        <span className="font-semibold text-[#1F4A20]">
+                        <span className="font-semibold text-[#2C5E2E]">
                           {((order as any).shipping_fee || 0) === 0
                             ? 'Miễn phí'
                             : `${Number((order as any).shipping_fee).toLocaleString('vi-VN')}đ`}
                         </span>
                       </div>
                       {Number((order as any).discount_amount || 0) > 0 && (
-                        <div className="flex justify-between text-[#1F4A20]">
+                        <div className="flex justify-between text-[#2C5E2E]">
                           <span>Giảm giá:</span>
                           <span className="font-semibold">
                             -{Number((order as any).discount_amount).toLocaleString('vi-VN')}đ
@@ -345,7 +345,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                         </div>
                       )}
                       {(order as any).status_history && (order as any).status_history.length > 0 && (
-                        <div className="pt-2 border-t border-[#DFD3C3] space-y-1">
+                        <div className="pt-2 border-t border-[#E2D7C5] space-y-1">
                           <span className="font-semibold text-[#2A1D13] block">Lịch sử trạng thái:</span>
                           {(order as any).status_history.map((h: any, hIdx: number) => (
                             <div key={hIdx} className="flex justify-between text-[11px] text-[#5A4A3E]">
@@ -384,8 +384,8 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                       key={r}
                       className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                         cancelReason === r
-                          ? 'border-[#1F4A20] bg-[#1F4A20]/5 text-[#1F4A20] font-semibold'
-                          : 'border-[#DFD3C3] bg-[#F6F1E7] text-[#5A4A3E] hover:border-[#1F4A20]/40'
+                          ? 'border-[#2C5E2E] bg-[#2C5E2E]/5 text-[#2C5E2E] font-semibold'
+                          : 'border-[#E2D7C5] bg-[#FAF8F4] text-[#5A4A3E] hover:border-[#2C5E2E]/40'
                       }`}
                     >
                       <input
@@ -396,7 +396,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                           setCancelReason(r);
                           setCancelError(null);
                         }}
-                        className="accent-[#1F4A20]"
+                        className="accent-[#2C5E2E]"
                       />
                       <span>{r}</span>
                     </label>
@@ -412,7 +412,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                     }}
                     placeholder="Nhập lý do hủy đơn của bạn..."
                     maxLength={250}
-                    className="w-full px-3 py-2 rounded-xl border border-[#DFD3C3] bg-white text-xs text-[#2A1D13] placeholder:text-[#6B655E] focus:border-[#1F4A20] outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E2D7C5] bg-white text-xs text-[#2A1D13] placeholder:text-[#6B655E] focus:border-[#2C5E2E] outline-none"
                   />
                 )}
               </div>

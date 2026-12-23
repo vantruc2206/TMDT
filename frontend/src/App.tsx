@@ -36,6 +36,7 @@ export function App() {
   // Data States
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -59,31 +60,43 @@ export function App() {
     setTimeout(() => setToast((prev) => (prev?.message === message ? null : prev)), 3500);
   };
 
-  // Load initial data from backend API & handle URL Routing
+  // Load initial data from backend API & handle URL Routing (with 1 auto-retry if backend was restarting)
   useEffect(() => {
-    // 1. Categories
-    api.getCategories().then(setCategories).catch(console.error);
-
-    // 2. Products & Routing /product/:id
-    api.getProducts().then((prods) => {
-      setProducts(prods);
-      const path = window.location.pathname;
-      const match = path.match(/\/product\/(\d+)/);
-      if (match) {
-        const prodId = parseInt(match[1]);
-        const found = prods.find((p) => p.id === prodId);
-        if (found) {
-          setSelectedProduct(found);
-          setCurrentView('product_detail');
+    let cancelled = false;
+    async function loadCatalog(attempt = 0) {
+      try {
+        const [cats, prods] = await Promise.all([api.getCategories(), api.getProducts()]);
+        if (cancelled) return;
+        setCategories(cats);
+        setProducts(prods);
+        setLoadingCatalog(false);
+        const path = window.location.pathname;
+        const match = path.match(/\/product\/(\d+)/);
+        if (match) {
+          const prodId = parseInt(match[1]);
+          const found = prods.find((p) => p.id === prodId);
+          if (found) {
+            setSelectedProduct(found);
+            setCurrentView('product_detail');
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        if (!cancelled && attempt < 2) {
+          setTimeout(() => loadCatalog(attempt + 1), 1500);
+        } else if (!cancelled) {
+          setLoadingCatalog(false);
         }
       }
-    }).catch(console.error);
+    }
+    loadCatalog();
 
     // 3. User & Cart
     if (api.getToken()) {
       api.getCurrentUser().then(setCurrentUser).catch(() => api.clearToken());
     }
     api.getCart().then((c) => setCartItems(c.items || [])).catch(console.error);
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -306,6 +319,7 @@ export function App() {
           <HomePage
             products={products}
             categories={categories}
+            isLoading={loadingCatalog}
             onSelectProduct={handleSelectProduct}
             onQuickAddToCart={handleQuickAddToCart}
             onNavigateCatalog={() => {
@@ -476,14 +490,14 @@ export function App() {
       />
 
       {/* Mobile Bottom Navigation Bar (Mobile-First) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F6F1E7]/95 backdrop-blur-md border-t border-[#DFD3C3] px-2 py-1.5 flex items-center justify-around shadow-lg">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md border-t border-[#E2D7C5] px-2 py-1.5 flex items-center justify-around shadow-lg">
         <button
           onClick={() => {
             setCurrentView('home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
-            currentView === 'home' ? 'text-[#1F4A20]' : 'text-[#5A4A3E]'
+            currentView === 'home' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'
           }`}
         >
           <Home className="w-5 h-5" />
@@ -497,7 +511,7 @@ export function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
-            currentView === 'catalog' ? 'text-[#1F4A20]' : 'text-[#5A4A3E]'
+            currentView === 'catalog' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'
           }`}
         >
           <Grid className="w-5 h-5" />
@@ -511,7 +525,7 @@ export function App() {
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
             {cartItems.length > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-[#1F4A20] text-white text-[9px] font-bold px-1.5 rounded-full min-w-[16px] text-center">
+              <span className="absolute -top-1.5 -right-2 bg-[#2C5E2E] text-white text-[9px] font-bold px-1.5 rounded-full min-w-[16px] text-center">
                 {cartItems.reduce((acc, item) => acc + item.quantity, 0)}
               </span>
             )}

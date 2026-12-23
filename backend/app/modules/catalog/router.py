@@ -312,7 +312,8 @@ def create_product(product_in: ProductCreate, db: Session = Depends(get_db)):
         slug=product_in.slug,
         description=product_in.description,
         base_price=product_in.base_price,
-        status=product_in.status
+        status=product_in.status,
+        attribute_options=product_in.attribute_options or {}
     )
     db.add(new_product)
     db.flush()
@@ -373,27 +374,62 @@ def update_product(product_id: int, product_in: ProductUpdate, db: Session = Dep
         product.base_price = product_in.base_price
     if product_in.status is not None:
         product.status = product_in.status
+    if product_in.attribute_options is not None:
+        product.attribute_options = product_in.attribute_options
 
     if product_in.variants and len(product_in.variants) > 0:
         existing_variants = db.query(ProductVariant).filter(ProductVariant.product_id == product.id).all()
-        first_var = product_in.variants[0]
-        if existing_variants:
-            primary_var = next((v for v in existing_variants if v.sku == first_var.sku), existing_variants[0])
-            primary_var.attributes = first_var.attributes
-            primary_var.price = first_var.price
-            if first_var.image_url:
-                primary_var.image_url = first_var.image_url
-            primary_var.is_active = True
-        else:
-            new_var = ProductVariant(
-                product_id=product.id,
-                sku=first_var.sku,
-                attributes=first_var.attributes,
-                price=first_var.price,
-                image_url=first_var.image_url,
-                is_active=True
-            )
-            db.add(new_var)
+        existing_by_sku = {v.sku: v for v in existing_variants}
+        default_wh = db.query(Warehouse).filter(Warehouse.is_active == True).first()
+        submitted_skus = set()
+
+        for idx, var_in in enumerate(product_in.variants):
+            sku_clean = (var_in.sku or "").strip()
+            if not sku_clean:
+                continue
+            submitted_skus.add(sku_clean)
+            if sku_clean in existing_by_sku:
+                target_var = existing_by_sku[sku_clean]
+                target_var.attributes = var_in.attributes
+                target_var.price = var_in.price
+                if var_in.image_url:
+                    target_var.image_url = var_in.image_url
+                target_var.is_active = var_in.is_active if var_in.is_active is not None else True
+            elif len(product_in.variants) == 1 and len(existing_variants) == 1 and idx == 0:
+                # Single-variant rename/update compatibility
+                target_var = existing_variants[0]
+                target_var.attributes = var_in.attributes
+                target_var.price = var_in.price
+                if var_in.image_url:
+                    target_var.image_url = var_in.image_url
+                target_var.is_active = True
+            else:
+                conflict = db.query(ProductVariant).filter(ProductVariant.sku == sku_clean).first()
+                if conflict:
+                    db.rollback()
+                    raise HTTPException(status_code=400, detail=f"Mã SKU '{sku_clean}' đã tồn tại trong hệ thống")
+                new_var = ProductVariant(
+                    product_id=product.id,
+                    sku=sku_clean,
+                    attributes=var_in.attributes,
+                    price=var_in.price,
+                    image_url=var_in.image_url,
+                    is_active=var_in.is_active if var_in.is_active is not None else True,
+                )
+                db.add(new_var)
+                if default_wh and not db.query(Inventory).filter(Inventory.sku == sku_clean).first():
+                    db.add(Inventory(
+                        warehouse_id=default_wh.id,
+                        sku=sku_clean,
+                        quantity=0,
+                        reserved_quantity=0,
+                    ))
+
+        # Deactivate variants removed in multi-variant editor (soft-preserve order history)
+        if len(existing_variants) > 1 or len(product_in.variants) > 1:
+            for v in existing_variants:
+                if v.sku not in submitted_skus and not (len(product_in.variants) == 1 and len(existing_variants) == 1):
+                    v.is_active = False
 
     db.commit()
     db.refresh(product)
@@ -481,6 +517,38 @@ def toggle_variant_lock(variant_id: int, db: Session = Depends(get_db)):
     return var
 
 # --- PRODUCT MEDIA & FILE UPLOADS ENDPOINTS ---
+
+@router.post("/media/upload")
+def upload_standalone_media(file: UploadFile = File(...)):
+    """Upload trực tiếp ảnh/video sản phẩm lên Supabase Storage (dùng khi tạo sản phẩm mới)"""
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Định dạng tệp '{ext}' không được hỗ trợ. Vui lòng chọn ảnh (jpg, png, webp) hoặc video (mp4, webm).",
+        )
+    filename = f"prod_new_{uuid.uuid4().hex[:10]}{ext}"
+    raw_bytes = file.file.read()
+    if is_supabase_storage_enabled():
+        content_type = file.content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        media_url = upload_to_supabase_storage(
+            content=raw_bytes,
+            object_path=f"products/{filename}",
+            content_type=content_type,
+        )
+    else:
+        uploads_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            "static",
+            "uploads",
+            "products",
+        )
+        os.makedirs(uploads_dir, exist_ok=True)
+        with open(os.path.join(uploads_dir, filename), "wb") as f:
+            f.write(raw_bytes)
+        media_url = f"/static/uploads/products/{filename}"
+    return {"image_url": media_url}
+
 
 @router.post("/products/{product_id}/images/upload", response_model=ProductImageResponse, status_code=status.HTTP_201_CREATED)
 def upload_product_media(

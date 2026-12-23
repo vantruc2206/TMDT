@@ -124,9 +124,9 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
   if (paymentStatusResult === 'success') {
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="w-full max-w-[380px] rounded-3xl overflow-hidden border border-[#DFD3C3] bg-white shadow-2xl animate-scale-up">
+        <div className="w-full max-w-[380px] rounded-3xl overflow-hidden border border-[#E2D7C5] bg-white shadow-2xl animate-scale-up">
           {/* Header */}
-          <div className="bg-[#1F4A20] px-6 py-7 text-center relative">
+          <div className="bg-[#2C5E2E] px-6 py-7 text-center relative">
             <button
               onClick={onClose}
               aria-label="Đóng"
@@ -135,23 +135,23 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
               <X className="w-4 h-4" />
             </button>
             <div className="w-14 h-14 mx-auto rounded-full bg-white flex items-center justify-center shadow-sm">
-              <Check className="w-8 h-8 text-[#1F4A20]" strokeWidth={3} />
+              <Check className="w-8 h-8 text-[#2C5E2E]" strokeWidth={3} />
             </div>
             <h2 className="mt-3 text-lg font-bold text-white">Thanh toán thành công</h2>
-            <p className="mt-1 text-xs text-[#DFD3C3]">
+            <p className="mt-1 text-xs text-[#E2D7C5]">
               Đơn hàng #{order.id} · {formattedAmount}
             </p>
           </div>
 
           <div className="p-5 space-y-4">
             {/* Fund contribution */}
-            <div className="rounded-2xl bg-[#F6F1E7] border border-[#DFD3C3] p-4 text-center">
+            <div className="rounded-2xl bg-[#FAF8F4] border border-[#E2D7C5] p-4 text-center">
               <p className="text-xs font-semibold text-[#5A4A3E]">Bạn đã góp vào Quỹ Đồng Hành</p>
-              <p className="mt-1 text-3xl font-bold text-[#1F4A20]">{formatVND(orderFundContribution)}</p>
+              <p className="mt-1 text-3xl font-bold text-[#2C5E2E]">{formatVND(orderFundContribution)}</p>
               <p className="mt-1 text-xs text-[#5A4A3E]">
                 2% × {formatVND(productSubtotal)} giá trị sản phẩm
               </p>
-              <div className="mt-3 pt-3 border-t border-[#DFD3C3] flex justify-between text-xs">
+              <div className="mt-3 pt-3 border-t border-[#E2D7C5] flex justify-between text-xs">
                 <span className="text-[#5A4A3E]">Tổng bạn đã góp</span>
                 <span className="font-bold text-[#2A1D13]">
                   {formatVND(displayTotalFund)} · {displayOrdersCount} đơn
@@ -167,7 +167,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
               </div>
               <div className="flex justify-between">
                 <span className="text-[#5A4A3E]">Phí vận chuyển</span>
-                <span className="text-[#1F4A20] font-semibold">
+                <span className="text-[#2C5E2E] font-semibold">
                   {shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}
                 </span>
               </div>
@@ -175,7 +175,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                 <span className="text-[#5A4A3E]">Phương thức</span>
                 <span className="text-[#2A1D13]">{providerName}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-[#DFD3C3] text-sm">
+              <div className="flex justify-between pt-2 border-t border-[#E2D7C5] text-sm">
                 <span className="font-semibold text-[#2A1D13]">Tổng thanh toán</span>
                 <span className="font-bold text-[#2A1D13]">{formattedAmount}</span>
               </div>
@@ -190,14 +190,14 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
               <button
                 type="button"
                 onClick={onPaymentComplete}
-                className="w-full py-3 rounded-full bg-[#1F4A20] hover:bg-[#163617] text-white text-sm font-semibold cursor-pointer transition-colors"
+                className="w-full py-3 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-sm font-semibold cursor-pointer transition-colors"
               >
                 Xem đơn hàng của tôi
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full py-3 rounded-full border border-[#DFD3C3] text-sm font-semibold text-[#2A1D13] hover:bg-[#F6F1E7] cursor-pointer transition-colors"
+                className="w-full py-3 rounded-full border border-[#E2D7C5] text-sm font-semibold text-[#2A1D13] hover:bg-[#FAF8F4] cursor-pointer transition-colors"
               >
                 Tiếp tục mua sắm
               </button>
@@ -211,14 +211,14 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
   // ── SCREEN: WAITING / EXPIRED / FAILED / COD ──────────────────────────────
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#F6F1E7] w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-[#DFD3C3] animate-scale-up">
+      <div className="bg-[#FAF8F4] w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-up">
         {/* Header */}
-        <div className="p-5 bg-[#1F4A20] text-white flex items-center justify-between gap-2">
+        <div className="p-5 bg-[#2C5E2E] text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {payment.provider === 'cod' ? (
-              <Banknote className="w-5 h-5 text-[#DFD3C3] shrink-0" />
+              <Banknote className="w-5 h-5 text-[#E2D7C5] shrink-0" />
             ) : (
-              <QrCode className="w-5 h-5 text-[#DFD3C3] shrink-0" />
+              <QrCode className="w-5 h-5 text-[#E2D7C5] shrink-0" />
             )}
             <h3 className="font-serif-heading font-semibold text-base tracking-tight truncate">
               {providerName}
@@ -226,7 +226,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {payment.provider !== 'cod' && !paymentStatusResult && (
-              <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#163617] text-[#F3D58D] border border-[#2F6A31]">
+              <span className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#224924] text-[#F3D58D] border border-[#2F6A31]">
                 <Clock className="w-3 h-3" />
                 {mins}:{secs}
               </span>
@@ -252,7 +252,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full py-3 rounded-full bg-[#1F4A20] hover:bg-[#163617] text-white text-xs font-semibold cursor-pointer mt-2"
+                className="w-full py-3 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-xs font-semibold cursor-pointer mt-2"
               >
                 Đóng
               </button>
@@ -267,7 +267,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full py-3 rounded-full bg-[#1F4A20] text-white text-xs font-semibold cursor-pointer"
+                className="w-full py-3 rounded-full bg-[#2C5E2E] text-white text-xs font-semibold cursor-pointer"
               >
                 Đóng
               </button>
@@ -275,11 +275,11 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
           ) : (
             <>
               {/* Total Amount Header */}
-              <div className="bg-white p-4 rounded-2xl border border-[#DFD3C3]">
+              <div className="bg-white p-4 rounded-2xl border border-[#E2D7C5]">
                 <span className="text-[11px] text-[#5A4A3E] font-semibold block uppercase tracking-wider">
                   Tổng Số Tiền Cần Thanh Toán
                 </span>
-                <span className="text-2xl font-bold text-[#1F4A20] tracking-tight">{formattedAmount}</span>
+                <span className="text-2xl font-bold text-[#2C5E2E] tracking-tight">{formattedAmount}</span>
                 <span className="text-[11px] text-[#2A1D13] block mt-0.5 font-medium">
                   Mã đơn hàng: #{order.id} · Hộ kinh doanh Thủ công mỹ nghệ Nếp Tre
                 </span>
@@ -288,21 +288,21 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
               {/* QR Code Display */}
               {payment.provider !== 'cod' ? (
                 <div className="space-y-4">
-                  <div className="p-4 bg-white border border-[#DFD3C3] rounded-2xl shadow-sm inline-block relative">
+                  <div className="p-4 bg-white border border-[#E2D7C5] rounded-2xl shadow-sm inline-block relative">
                     <img
                       src={payment.qr_code_url || `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=DH${order.id}`}
                       alt="VietQR Payment Code"
                       className="w-56 h-56 mx-auto rounded-xl object-contain"
                     />
-                    <span className="inline-flex items-center gap-1.5 mt-3 text-[11px] text-[#1F4A20] font-semibold bg-[#1F4A20]/10 px-3 py-1 rounded-full border border-[#1F4A20]/20">
-                      <span className="w-2 h-2 rounded-full bg-[#1F4A20] animate-ping" />
+                    <span className="inline-flex items-center gap-1.5 mt-3 text-[11px] text-[#2C5E2E] font-semibold bg-[#2C5E2E]/10 px-3 py-1 rounded-full border border-[#2C5E2E]/20">
+                      <span className="w-2 h-2 rounded-full bg-[#2C5E2E] animate-ping" />
                       Đang chờ xác nhận chuyển khoản...
                     </span>
                   </div>
 
                   {/* Bank Transfer Info + Copy */}
                   {payment.provider === 'vietqr' && (payment.account_no || payment.memo) && (
-                    <div className="bg-white rounded-2xl border border-[#DFD3C3] p-3.5 text-left space-y-2 text-xs">
+                    <div className="bg-white rounded-2xl border border-[#E2D7C5] p-3.5 text-left space-y-2 text-xs">
                       {payment.bank_id && (
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[#5A4A3E]">Ngân hàng</span>
@@ -321,7 +321,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleCopy('stk', payment.account_no!)}
-                            className="inline-flex items-center gap-1.5 font-mono font-bold text-[#1F4A20] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1.5 font-mono font-bold text-[#2C5E2E] hover:underline cursor-pointer"
                           >
                             <span>{payment.account_no}</span>
                             {copiedField === 'stk' ? (
@@ -332,12 +332,12 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                           </button>
                         </div>
                       )}
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#DFD3C3]/60">
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E2D7C5]/60">
                         <span className="text-[#5A4A3E]">Nội dung CK</span>
                         <button
                           type="button"
                           onClick={() => handleCopy('memo', payment.memo || `DH${order.id}`)}
-                          className="inline-flex items-center gap-1.5 font-mono font-bold text-[#1F4A20] bg-[#1F4A20]/10 px-2 py-0.5 rounded-md cursor-pointer"
+                          className="inline-flex items-center gap-1.5 font-mono font-bold text-[#2C5E2E] bg-[#2C5E2E]/10 px-2 py-0.5 rounded-md cursor-pointer"
                         >
                           <span>{payment.memo || `DH${order.id}`}</span>
                           {copiedField === 'memo' ? (
@@ -356,18 +356,18 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                   <h4 className="font-bold text-sm text-[#2A1D13]">Thanh Toán Khi Nhận Hàng (COD)</h4>
                   <p className="text-xs text-[#5A4A3E] leading-relaxed">
                     Đơn hàng của bạn đã được ghi nhận ở trạng thái <strong>Chờ Xác Nhận</strong>. Bạn sẽ thanh toán số tiền{' '}
-                    <strong className="text-[#1F4A20]">{formattedAmount}</strong> cho nhân viên giao hàng khi nhận sản phẩm.
+                    <strong className="text-[#2C5E2E]">{formattedAmount}</strong> cho nhân viên giao hàng khi nhận sản phẩm.
                   </p>
                 </div>
               )}
 
               {/* Footer Actions */}
-              <div className="space-y-2 pt-2 border-t border-[#DFD3C3]">
+              <div className="space-y-2 pt-2 border-t border-[#E2D7C5]">
                 {payment.provider === 'cod' ? (
                   <button
                     type="button"
                     onClick={onPaymentComplete}
-                    className="w-full p-3.5 bg-[#1F4A20] hover:bg-[#163617] text-white rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+                    className="w-full p-3.5 bg-[#2C5E2E] hover:bg-[#224924] text-white rounded-full text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
                   >
                     <Check className="w-4 h-4" />
                     Xem Đơn Hàng Của Tôi
@@ -377,7 +377,7 @@ export const PaymentSimModal: React.FC<PaymentSimModalProps> = ({
                     <button
                       type="button"
                       onClick={handleCancelPaymentOnly}
-                      className="w-full py-3 rounded-full border border-[#DFD3C3] bg-white hover:bg-red-50 hover:border-red-200 text-xs font-semibold text-[#5A4A3E] hover:text-red-600 transition-colors cursor-pointer"
+                      className="w-full py-3 rounded-full border border-[#E2D7C5] bg-white hover:bg-red-50 hover:border-red-200 text-xs font-semibold text-[#5A4A3E] hover:text-red-600 transition-colors cursor-pointer"
                     >
                       Hủy thanh toán
                     </button>

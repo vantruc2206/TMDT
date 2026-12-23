@@ -218,6 +218,7 @@ CREATE TABLE IF NOT EXISTS catalog.products (
     category_id bigint,
     base_price numeric(14,2) NOT NULL,
     status catalog.product_status DEFAULT 'draft'::catalog.product_status NOT NULL,
+    attribute_options jsonb DEFAULT '{}'::jsonb NOT NULL,
     avg_rating numeric(3,2) DEFAULT 0 NOT NULL,
     review_count integer DEFAULT 0 NOT NULL,
     search_vector tsvector,

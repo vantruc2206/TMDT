@@ -9,7 +9,7 @@ import { formatVND } from "../../data/mockData";
 import { useTheme } from "../Layout";
 import {
   getProducts, createProduct, updateProduct, deleteProduct, uploadProductImage,
-  type Product
+  type Product, type ProductVariantItem
 } from "../../../lib/services/productService";
 import { getCategories, Category as DynamicCategory } from "../../../lib/services/categoryService";
 
@@ -26,6 +26,7 @@ type ProductForm = {
   brand_name: string; skin_type: string;
   dynamicAttributes: Record<string, string>;
   channelConfig: Record<string, { status: string; reason?: string }>;
+  variantItems: ProductVariantItem[];
   img_url?: string;
 };
 
@@ -52,6 +53,8 @@ export function Products() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showBulkPriceModal, setShowBulkPriceModal] = useState(false);
   const [bulkPrice, setBulkPrice] = useState(0);
+  const [customVariantCols, setCustomVariantCols] = useState<{ code: string; name: string }[]>([]);
+  const [newVariantAttrName, setNewVariantAttrName] = useState("");
 
   const defaultChannelConfig = {
     shopee: { status: "active" },
@@ -66,7 +69,8 @@ export function Products() {
     sell_price: 0, cost_price: 0,
     brand_name: "", skin_type: "",
     dynamicAttributes: {},
-    channelConfig: defaultChannelConfig
+    channelConfig: defaultChannelConfig,
+    variantItems: [{ sku: "", price: 0, attributes: {} }]
   });
 
   const [dbCategories, setDbCategories] = useState<DynamicCategory[]>([]);
@@ -155,8 +159,26 @@ export function Products() {
     if (form.brand_name) cleanedDynamicAttrs["brand_name"] = form.brand_name;
     if (form.skin_type) cleanedDynamicAttrs["skin_type"] = form.skin_type;
 
+    const validVariants = (form.variantItems || [])
+      .filter(v => v.sku.trim() || Number(v.price) > 0 || Object.values(v.attributes || {}).some(val => String(val).trim()))
+      .map((v, idx) => {
+        const cleanedVarAttrs: Record<string, string> = {};
+        Object.entries(v.attributes || {}).forEach(([k, val]) => {
+          if (String(val).trim()) cleanedVarAttrs[k] = String(val).trim();
+        });
+        return {
+          ...v,
+          sku: v.sku.trim() || `${form.sku || `SKU-${Date.now()}`}-${idx + 1}`,
+          price: Number(v.price) > 0 ? Number(v.price) : Number(form.sell_price) || 0,
+          attributes: cleanedVarAttrs,
+        };
+      });
+
     const payload = {
       ...form,
+      sku: validVariants[0]?.sku || form.sku,
+      sell_price: validVariants.length > 0 ? Math.min(...validVariants.map(v => v.price)) : form.sell_price,
+      variantItems: validVariants,
       category_id: finalCategoryId,
       img_url: finalImgUrl,
       channels: channelsMap,
@@ -164,12 +186,18 @@ export function Products() {
     };
     if (editProduct) {
       const ok = await updateProduct(editProduct.id, { ...payload, sell_price: payload.sell_price, cost_price: payload.cost_price } as any);
-      if (ok) toast.success("Đã cập nhật sản phẩm!");
-      else toast.error("Cập nhật sản phẩm thất bại!");
+      if (ok) {
+        toast.success("Đã cập nhật sản phẩm!");
+      } else {
+        toast.error("Cập nhật sản phẩm thất bại!");
+      }
     } else {
       const created = await createProduct(payload as any);
-      if (created) toast.success("Đã thêm sản phẩm mới!");
-      else toast.error("Tạo sản phẩm thất bại (kiểm tra lại mã SKU hoặc tên sản phẩm)!");
+      if (created) {
+        toast.success("Đã thêm sản phẩm mới!");
+      } else {
+        toast.error("Tạo sản phẩm thất bại (kiểm tra lại mã SKU hoặc tên sản phẩm)!");
+      }
     }
     await loadProducts();
     setSaving(false);
@@ -245,23 +273,45 @@ export function Products() {
       sell_price: 0, cost_price: 0,
       brand_name: "", skin_type: "",
       dynamicAttributes: {},
-      channelConfig: defaultChannelConfig
+      channelConfig: defaultChannelConfig,
+      variantItems: [{ sku: "", price: 0, attributes: {} }]
     });
+    setCustomVariantCols([]);
+    setNewVariantAttrName("");
     setPendingImgUrl(null);
     setShowAddModal(true);
   }
 
   function openEdit(p: Product) {
     const catObj = p.category_id ? dbCategories.find(c => c.id === p.category_id) : dbCategories.find(c => c.name === p.category);
+    const existingVars: ProductVariantItem[] = p.variantItems && p.variantItems.length > 0
+      ? p.variantItems.map(v => ({ ...v, attributes: { ...(v.attributes || {}) } }))
+      : [{ sku: p.sku, price: p.sell_price, stock: p.stock, attributes: { ...(p.dynamicAttributes || {}) } }];
+    // Merge DB attribute_options with unique values across all variants
+    const mergedDynamicAttrs: Record<string, string> = { ...(p.dynamicAttributes || {}) };
+    existingVars.forEach(v => {
+      Object.entries(v.attributes || {}).forEach(([k, val]) => {
+        const strVal = String(val || "").trim();
+        if (!strVal) return;
+        const cur = mergedDynamicAttrs[k] ? mergedDynamicAttrs[k].split(/[,;]+/).map(s => s.trim()).filter(Boolean) : [];
+        if (!cur.includes(strVal)) {
+          mergedDynamicAttrs[k] = [...cur, strVal].join(", ");
+        }
+      });
+    });
+
+    setCustomVariantCols([]);
+    setNewVariantAttrName("");
     setForm({
       sku: p.sku, name: p.name,
       category: p.category ?? catObj?.name ?? "Đồ bàn ăn & bếp",
       category_id: p.category_id ?? catObj?.id,
       sell_price: p.sell_price, cost_price: p.cost_price,
-      brand_name: p.brand_name || p.dynamicAttributes?.brand_name || "",
-      skin_type: p.skin_type || p.dynamicAttributes?.skin_type || "",
-      dynamicAttributes: p.dynamicAttributes || {},
+      brand_name: p.brand_name || mergedDynamicAttrs.brand_name || "",
+      skin_type: p.skin_type || mergedDynamicAttrs.skin_type || "",
+      dynamicAttributes: mergedDynamicAttrs,
       channelConfig: p.channelConfig || defaultChannelConfig,
+      variantItems: existingVars,
     });
     setPendingImgUrl(null);
     setEditProduct(p);
@@ -548,7 +598,14 @@ export function Products() {
                         </div>
                         <div>
                           <div className={`text-sm font-medium ${textPrimary}`}>{p.name}</div>
-                          <div className={`text-xs ${textSec}`}>{p.category} • {(p as any).brand_name || "Lana Beauty"} • {(p as any).skin_type || "Mọi loại da"}</div>
+                          <div className={`text-xs ${textSec}`}>
+                            {p.category} • {p.dynamicAttributes?.brand_name || "Nếp Tre"}
+                            {p.variantItems && p.variantItems.length > 1 && (
+                              <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-semibold">
+                                {p.variantItems.length} biến thể
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -558,7 +615,16 @@ export function Products() {
                       </span>
                     </td>
                     <td className="p-3">
-                      <div className={`text-sm font-semibold ${textPrimary}`}>{formatVND(p.sell_price)}</div>
+                      {(() => {
+                        const prices = (p.variantItems || []).map(v => v.price).filter(pr => pr > 0);
+                        const minP = prices.length > 0 ? Math.min(...prices) : p.sell_price;
+                        const maxP = prices.length > 0 ? Math.max(...prices) : p.sell_price;
+                        return (
+                          <div className={`text-sm font-semibold ${textPrimary}`}>
+                            {minP !== maxP ? `${formatVND(minP)} – ${formatVND(maxP)}` : formatVND(p.sell_price)}
+                          </div>
+                        );
+                      })()}
                       <div className={`text-xs ${textSec}`}>Vốn: {formatVND(p.cost_price)}</div>
                     </td>
                     <td className={`p-3 hidden md:table-cell`}>
@@ -892,6 +958,308 @@ export function Products() {
                         Danh mục này chưa gắn thêm thuộc tính động trong <span className="font-semibold text-pink-600">Danh mục & Thuộc tính</span>
                       </div>
                     )}
+                  </div>
+                );
+              })()}
+
+              {/* Multi-attribute Variants with per-variant pricing */}
+              {(() => {
+                const normKey = (s: string) =>
+                  s
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[đĐ]/g, "d")
+                    .replace(/[^a-z0-9]/g, "");
+
+                const selectedCatObj = dbCategories.find(c => c.id === form.category_id || c.name === form.category);
+                const catAttrCols = (selectedCatObj?.category_attributes || [])
+                  .map(ca => ca.attribute)
+                  .filter((a): a is NonNullable<typeof a> => Boolean(a) && a.code !== "brand_name" && a.code !== "skin_type")
+                  .map(a => ({ code: a.code, name: a.name }));
+
+                const colMap = new Map<string, string>();
+                const normToCanonical = new Map<string, string>();
+
+                const registerCol = (code: string, name: string) => {
+                  const nk = normKey(code);
+                  const nn = normKey(name);
+                  if (normToCanonical.has(nk) || normToCanonical.has(nn)) return;
+                  colMap.set(code, name);
+                  if (nk) normToCanonical.set(nk, code);
+                  if (nn) normToCanonical.set(nn, code);
+                };
+
+                catAttrCols.forEach(c => registerCol(c.code, c.name));
+                customVariantCols.forEach(c => registerCol(c.code, c.name));
+                form.variantItems.forEach(v => {
+                  Object.keys(v.attributes || {}).forEach(k => {
+                    if (k !== "brand_name" && k !== "skin_type") {
+                      registerCol(k, k);
+                    }
+                  });
+                });
+
+                if (colMap.size === 0) {
+                  registerCol("phan_loai", "Phân loại / Thuộc tính");
+                }
+                const variantCols = Array.from(colMap.entries()).map(([code, name]) => ({ code, name }));
+
+                const getVarAttrVal = (attrs: Record<string, any> | undefined, colCode: string): string => {
+                  if (!attrs) return "";
+                  if (attrs[colCode] !== undefined && attrs[colCode] !== "") return String(attrs[colCode]);
+                  const targetNorm = normKey(colCode);
+                  for (const [k, val] of Object.entries(attrs)) {
+                    if (normKey(k) === targetNorm && val !== undefined && val !== "") {
+                      return String(val);
+                    }
+                  }
+                  return "";
+                };
+
+                const setVarAttrVal = (attrs: Record<string, any> | undefined, colCode: string, val: string): Record<string, string> => {
+                  const next: Record<string, string> = {};
+                  const targetNorm = normKey(colCode);
+                  Object.entries(attrs || {}).forEach(([k, v]) => {
+                    if (normKey(k) !== targetNorm) {
+                      next[k] = String(v);
+                    }
+                  });
+                  next[colCode] = val;
+                  return next;
+                };
+
+                const handleAddCustomAttrCol = () => {
+                  const label = newVariantAttrName.trim();
+                  if (!label) return;
+                  const code = label
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[đĐ]/g, "d")
+                    .replace(/[^a-z0-9]+/g, "_")
+                    .replace(/^_+|_+$/g, "") || `attr_${Date.now()}`;
+                  if (!colMap.has(code)) {
+                    setCustomVariantCols(prev => [...prev, { code, name: label }]);
+                  }
+                  setNewVariantAttrName("");
+                };
+
+                // Parse options for each attribute from form.dynamicAttributes (comma-separated)
+                const attrOptionsMap: Record<string, string[]> = {};
+                variantCols.forEach(col => {
+                  const raw = String(form.dynamicAttributes?.[col.code] || "");
+                  const parsed = raw.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+                  attrOptionsMap[col.code] = Array.from(new Set(parsed));
+                });
+
+                const handleAutoGenerateVariants = () => {
+                  const multiCols = variantCols.filter(c => attrOptionsMap[c.code].length > 0);
+                  if (multiCols.length === 0) {
+                    toast.info("Hãy nhập giá trị cho các thuộc tính ở trên trước (cách nhau bởi dấu phẩy).");
+                    return;
+                  }
+                  let combos: Record<string, string>[] = [{}];
+                  for (const col of multiCols) {
+                    const opts = attrOptionsMap[col.code];
+                    const next: Record<string, string>[] = [];
+                    for (const c of combos) {
+                      for (const opt of opts) {
+                        next.push({ ...c, [col.code]: opt });
+                        if (next.length >= 30) break;
+                      }
+                      if (next.length >= 30) break;
+                    }
+                    combos = next;
+                  }
+                  const baseSku = (form.sku || "SP").trim();
+                  const existingMap = new Map<string, ProductVariantItem>();
+                  form.variantItems.forEach(vi => {
+                    const sig = variantCols.map(c => String(vi.attributes?.[c.code] || "").trim().toLowerCase()).join("|");
+                    existingMap.set(sig, vi);
+                  });
+                  const generated: ProductVariantItem[] = combos.map((attrs, idx) => {
+                    const sig = variantCols.map(c => String(attrs[c.code] || "").trim().toLowerCase()).join("|");
+                    const prev = existingMap.get(sig);
+                    if (prev) return prev;
+                    return {
+                      sku: `${baseSku}-${idx + 1}`,
+                      price: form.sell_price || 0,
+                      attributes: attrs,
+                    };
+                  });
+                  setForm(f => ({ ...f, variantItems: generated }));
+                  toast.success(`Đã tạo ${generated.length} tổ hợp biến thể từ thuộc tính!`);
+                };
+
+                return (
+                  <div className={`mt-4 pt-4 border-t ${dark ? "border-gray-800" : "border-gray-100"}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div>
+                        <label className={`block text-xs font-semibold ${textPrimary}`}>
+                          Biến thể thuộc tính &amp; Giá bán riêng ({form.variantItems.length})
+                        </label>
+                        <p className="text-[11px] text-gray-400">
+                          Chọn giá trị từ các thuộc tính đã nhập ở trên (hoặc bấm Tạo nhanh tổ hợp) để đặt SKU &amp; giá riêng.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleAutoGenerateVariants}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors"
+                        >
+                          ⚡ Tạo nhanh tổ hợp
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const defaultAttrs: Record<string, string> = {};
+                            variantCols.forEach(c => {
+                              if (attrOptionsMap[c.code]?.length > 0) {
+                                defaultAttrs[c.code] = attrOptionsMap[c.code][0];
+                              }
+                            });
+                            setForm(f => ({
+                              ...f,
+                              variantItems: [
+                                ...f.variantItems,
+                                {
+                                  sku: f.sku ? `${f.sku}-V${f.variantItems.length + 1}` : "",
+                                  price: f.sell_price || 0,
+                                  attributes: defaultAttrs,
+                                },
+                              ],
+                            }));
+                          }}
+                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-semibold transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          Thêm biến thể
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Add custom attribute column bar */}
+                    <div className="flex gap-2 mb-3">
+                      <input
+                        type="text"
+                        value={newVariantAttrName}
+                        onChange={e => setNewVariantAttrName(e.target.value)}
+                        placeholder="Thêm cột thuộc tính riêng (VD: Màu sắc, Kích thước, Kiểu đan...)"
+                        className={`flex-1 px-3 py-1.5 rounded-lg border text-xs outline-none ${inputBg}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCustomAttrCol}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-100"}`}
+                      >
+                        + Cột thuộc tính
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {form.variantItems.map((v, idx) => (
+                        <div key={idx} className={`p-3 rounded-xl border space-y-2 ${dark ? "border-gray-800 bg-gray-800/40" : "border-gray-200 bg-gray-50/70"}`}>
+                          <div className="flex flex-wrap gap-2 items-end">
+                            {variantCols.map(col => {
+                              const opts = attrOptionsMap[col.code] || [];
+                              const currentVal = getVarAttrVal(v.attributes, col.code);
+                              const selectOptions = currentVal && !opts.includes(currentVal) ? [currentVal, ...opts] : opts;
+                              return (
+                                <div key={col.code} className="flex-1 min-w-[130px]">
+                                  <label className={`block text-[10px] font-medium mb-1 ${textSec}`}>{col.name}</label>
+                                  {selectOptions.length > 0 ? (
+                                    <select
+                                      value={currentVal}
+                                      onChange={e => {
+                                        const val = e.target.value;
+                                        setForm(f => ({
+                                          ...f,
+                                          variantItems: f.variantItems.map((item, i) =>
+                                            i === idx ? { ...item, attributes: setVarAttrVal(item.attributes, col.code, val) } : item
+                                          ),
+                                        }));
+                                      }}
+                                      className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${inputBg}`}
+                                    >
+                                      <option value="">-- Chọn {col.name.toLowerCase()} --</option>
+                                      {selectOptions.map(opt => (
+                                        <option key={opt} value={opt}>{opt}</option>
+                                      ))}
+                                    </select>
+                                  ) : (
+                                    <input
+                                      type="text"
+                                      value={currentVal}
+                                      onChange={e => {
+                                        const val = e.target.value;
+                                        setForm(f => ({
+                                          ...f,
+                                          variantItems: f.variantItems.map((item, i) =>
+                                            i === idx ? { ...item, attributes: setVarAttrVal(item.attributes, col.code, val) } : item
+                                          ),
+                                        }));
+                                      }}
+                                      placeholder={`Nhập ${col.name.toLowerCase()}...`}
+                                      className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${inputBg}`}
+                                    />
+                                  )}
+                                </div>
+                              );
+                            })}
+                            <div className="w-32">
+                              <label className={`block text-[10px] font-medium mb-1 ${textSec}`}>Mã SKU</label>
+                              <input
+                                type="text"
+                                value={v.sku}
+                                onChange={e => {
+                                  const val = e.target.value;
+                                  setForm(f => ({
+                                    ...f,
+                                    variantItems: f.variantItems.map((item, i) => i === idx ? { ...item, sku: val } : item),
+                                  }));
+                                }}
+                                placeholder="VD: SP-01"
+                                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono outline-none ${inputBg}`}
+                              />
+                            </div>
+                            <div className="w-28">
+                              <label className={`block text-[10px] font-medium mb-1 ${textSec}`}>Giá bán (đ)</label>
+                              <input
+                                type="number"
+                                min={0}
+                                step={1000}
+                                value={v.price}
+                                onChange={e => {
+                                  const val = Number(e.target.value) || 0;
+                                  setForm(f => ({
+                                    ...f,
+                                    variantItems: f.variantItems.map((item, i) => i === idx ? { ...item, price: val } : item),
+                                  }));
+                                }}
+                                className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-semibold outline-none ${inputBg}`}
+                              />
+                            </div>
+                            {form.variantItems.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setForm(f => ({
+                                    ...f,
+                                    variantItems: f.variantItems.filter((_, i) => i !== idx),
+                                  }))
+                                }
+                                className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors mb-0.5"
+                                title="Xóa biến thể"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 );
               })()}

@@ -1,5 +1,14 @@
 import { fetchApi, API_BASE } from "./apiClient";
 
+export interface ProductVariantItem {
+  id?: number;
+  sku: string;
+  price: number;
+  stock?: number;
+  is_active?: boolean;
+  attributes: Record<string, string>;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -19,6 +28,7 @@ export interface Product {
   channels?: Record<string, boolean>;
   channelConfig?: Record<string, { status: string; reason?: string }>;
   variants?: string[];
+  variantItems?: ProductVariantItem[];
   brand_name?: string;
   skin_type?: string;
   dynamicAttributes?: Record<string, string>;
@@ -51,11 +61,19 @@ export async function getProducts(): Promise<Product[]> {
 
     if (apiProducts && Array.isArray(apiProducts)) {
       return apiProducts.map(p => {
-        const primarySku = p.variants && p.variants.length > 0 ? p.variants[0].sku : (p.slug ? p.slug.toUpperCase() : `SKU-${p.id}`);
-        const totalStock = p.variants
-          ? p.variants.reduce((sum: number, v: any) => sum + (v.stock_quantity ?? v.stock ?? 0), 0)
-          : 0;
+        const activeVars = (p.variants || []).filter((v: any) => v.is_active !== false);
+        const varsToMap = activeVars.length > 0 ? activeVars : (p.variants || []);
+        const primarySku = varsToMap.length > 0 ? varsToMap[0].sku : (p.slug ? p.slug.toUpperCase() : `SKU-${p.id}`);
+        const totalStock = varsToMap.reduce((sum: number, v: any) => sum + (v.stock_quantity ?? v.stock ?? 0), 0);
         const totalSold = (p.variants || []).reduce((sum: number, v: any) => sum + (soldBySku.get(v.sku) || 0), 0);
+        const variantItems: ProductVariantItem[] = varsToMap.map((v: any) => ({
+          id: v.id,
+          sku: v.sku,
+          price: Number(v.price ?? p.base_price ?? 0),
+          stock: v.stock_quantity ?? v.stock ?? 0,
+          is_active: v.is_active !== false,
+          attributes: v.attributes || {},
+        }));
         return {
           id: String(p.id),
           sku: primarySku,
@@ -80,7 +98,11 @@ export async function getProducts(): Promise<Product[]> {
           sync_status: "synced",
           sold_this_month: totalSold,
           barcode: `8938516${p.id}4567`,
-          dynamicAttributes: p.variants && p.variants.length > 0 && p.variants[0].attributes ? p.variants[0].attributes : {},
+          variantItems,
+          dynamicAttributes:
+            p.attribute_options && Object.keys(p.attribute_options).length > 0
+              ? p.attribute_options
+              : (varsToMap.length > 0 && varsToMap[0].attributes ? varsToMap[0].attributes : {}),
         };
       });
     }
@@ -96,24 +118,40 @@ export async function createProduct(
 ): Promise<Product | null> {
   try {
     const slug = (data.sku || data.name || `prod-${Date.now()}`).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const baseAttrs = data.dynamicAttributes || {
+      ...(data.brand_name ? { brand_name: data.brand_name } : {}),
+      ...(data.skin_type ? { skin_type: data.skin_type } : {})
+    };
+    const variantsPayload = data.variantItems && data.variantItems.length > 0
+      ? data.variantItems.map((v, idx) => ({
+          sku: v.sku.trim() || `${data.sku || `SKU-${Date.now()}`}-${idx + 1}`,
+          price: Number(v.price) || data.sell_price || 100000,
+          is_active: true,
+          attributes: {
+            ...baseAttrs,
+            ...(v.attributes || {}),
+          },
+        }))
+      : [
+          {
+            sku: data.sku || `SKU-${Date.now()}`,
+            price: data.sell_price || 100000,
+            is_active: true,
+            attributes: baseAttrs,
+          }
+        ];
+    const minVarPrice = variantsPayload.length > 0
+      ? Math.min(...variantsPayload.map(v => Number(v.price) || 0))
+      : (data.sell_price || 100000);
     const payload = {
       name: data.name || "Sản phẩm mới",
       slug,
       description: data.description || "Mô tả sản phẩm",
-      base_price: data.sell_price || 100000,
+      base_price: minVarPrice > 0 ? minVarPrice : (data.sell_price || 100000),
       status: data.status || "active",
       category_id: data.category_id || 1,
-      variants: [
-        {
-          sku: data.sku || `SKU-${Date.now()}`,
-          price: data.sell_price || 100000,
-          is_active: true,
-          attributes: data.dynamicAttributes || {
-            ...(data.brand_name ? { brand_name: data.brand_name } : {}),
-            ...(data.skin_type ? { skin_type: data.skin_type } : {})
-          }
-        }
-      ],
+      attribute_options: baseAttrs,
+      variants: variantsPayload,
       images: [
         {
           image_url: data.img_url || "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80",
@@ -163,8 +201,22 @@ export async function updateProduct(id: string, data: Partial<Product>): Promise
     if (data.sell_price !== undefined) payload.base_price = data.sell_price;
     if (data.description !== undefined) payload.description = data.description;
     if (data.status !== undefined) payload.status = data.status;
+    if (data.dynamicAttributes !== undefined) payload.attribute_options = data.dynamicAttributes;
 
-    if (data.dynamicAttributes || data.sell_price !== undefined || data.sku !== undefined) {
+    if (data.variantItems && data.variantItems.length > 0) {
+      const baseAttrs = data.dynamicAttributes || {};
+      payload.variants = data.variantItems.map((v, idx) => ({
+        sku: v.sku.trim() || `${data.sku || `SKU-${id}`}-${idx + 1}`,
+        price: Number(v.price) || data.sell_price || 0,
+        is_active: true,
+        attributes: {
+          ...baseAttrs,
+          ...(v.attributes || {}),
+        },
+      }));
+      const minPrice = Math.min(...payload.variants.map((v: any) => Number(v.price) || 0));
+      if (minPrice > 0) payload.base_price = minPrice;
+    } else if (data.dynamicAttributes || data.sell_price !== undefined || data.sku !== undefined) {
       payload.variants = [
         {
           sku: data.sku || `SKU-${id}`,
@@ -202,30 +254,27 @@ export async function deleteProduct(id: string): Promise<boolean> {
 // ─── UPLOAD IMAGE ────────────────────────────────────────────
 export async function uploadProductImage(file: File, productId: string): Promise<string | null> {
   const numId = Number(productId);
-  if (numId > 0) {
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-      const res = await fetch(`${API_BASE}/catalog/products/${numId}/images/upload?is_primary=true`, {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        return data.image_url || null;
-      }
-    } catch (err) {
-      console.warn("Backend image upload error", err);
+  const endpoint =
+    numId > 0
+      ? `${API_BASE}/catalog/products/${numId}/images/upload?is_primary=true`
+      : `${API_BASE}/catalog/media/upload`;
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return data.image_url || null;
     }
+  } catch (err) {
+    console.warn("Backend image upload error", err);
   }
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
-  });
+  return null;
 }
 
 // ─── GET TOP PRODUCTS ─────────────────────────────────────────

@@ -69,12 +69,12 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
   }, [initialSection]);
 
   return (
-    <div className="min-h-screen bg-[#F6F1E7] text-[#2A1D13] py-8 pb-24 md:pb-14">
+    <div className="min-h-screen bg-[#FAF8F4] text-[#2A1D13] py-8 pb-24 md:pb-14">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-center justify-between gap-4">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-[#5A4A3E] hover:text-[#1F4A20] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#5A4A3E] hover:text-[#2C5E2E] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{backLabel}</span>
@@ -82,7 +82,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
 
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1D13] hover:text-[#1F4A20] transition-colors cursor-pointer print:hidden"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1D13] hover:text-[#2C5E2E] transition-colors cursor-pointer print:hidden"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>In / Lưu PDF</span>
@@ -90,8 +90,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
         </div>
 
         {/* Page Header */}
-        <div className="bg-white rounded-3xl border border-[#DFD3C3] p-6 sm:p-8 space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1F4A20]/10 text-[#1F4A20] text-xs font-semibold">
+        <div className="bg-white rounded-3xl border border-[#E2D7C5] p-6 sm:p-8 space-y-2.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2C5E2E]/10 text-[#2C5E2E] text-xs font-semibold">
             <Scale className="w-3.5 h-3.5" />
             <span>
               Luật TMĐT 122/2025/QH15 · Luật Bảo vệ NTD 19/2023/QH15 · Luật BVDLCN 91/2025/QH15 · NĐ 356/2025 &amp; NĐ 248/2026/NĐ-CP
@@ -115,8 +115,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
                 className={`flex items-center gap-2 p-3.5 rounded-2xl border text-left text-xs font-semibold transition-all cursor-pointer ${active
-                  ? 'bg-[#1F4A20] text-white border-[#1F4A20] shadow-sm'
-                  : 'bg-white text-[#2A1D13] border-[#DFD3C3] hover:border-[#1F4A20]/50'
+                  ? 'bg-[#2C5E2E] text-white border-[#2C5E2E] shadow-sm'
+                  : 'bg-white text-[#2A1D13] border-[#E2D7C5] hover:border-[#2C5E2E]/50'
                   }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -127,11 +127,11 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
         </div>
 
         {/* Content Card */}
-        <div className="bg-white rounded-3xl border border-[#DFD3C3] p-6 sm:p-10 text-xs sm:text-sm text-[#2A1D13] leading-relaxed space-y-6">
+        <div className="bg-white rounded-3xl border border-[#E2D7C5] p-6 sm:p-10 text-xs sm:text-sm text-[#2A1D13] leading-relaxed space-y-6">
           {activeTab === 'terms' && (
             <div className="space-y-6 text-[#5A4A3E]">
               <section className="space-y-2">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   1. Thông tin chủ quản website
                 </h2>
                 <p>
@@ -149,8 +149,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 </p>
               </section>
 
-              <section className="space-y-3 border-t border-[#DFD3C3] pt-5">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+              <section className="space-y-3 border-t border-[#E2D7C5] pt-5">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   2. Điều kiện giao dịch chung
                 </h2>
 
@@ -236,8 +236,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 </div>
               </section>
 
-              <section className="space-y-2 border-t border-[#DFD3C3] pt-5">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+              <section className="space-y-2 border-t border-[#E2D7C5] pt-5">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   8. Quỹ Đồng Hành Nếp Tre
                 </h2>
                 <p>
@@ -246,7 +246,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                     href="http://nguoikhuyettathcm.org/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-[#1F4A20] underline"
+                    className="font-semibold text-[#2C5E2E] underline"
                   >
                     Hội Bảo trợ Người khuyết tật và Trẻ mồ côi TP. Hồ Chí Minh
                   </a>
@@ -254,8 +254,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 </p>
               </section>
 
-              <section className="space-y-1.5 border-t border-[#DFD3C3] pt-5">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+              <section className="space-y-1.5 border-t border-[#E2D7C5] pt-5">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   9. Điều khoản chung
                 </h2>
                 <ul className="list-disc pl-5 space-y-1">
@@ -270,7 +270,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
           {activeTab === 'shipping' && (
             <div className="space-y-6 text-[#5A4A3E]">
               <section className="space-y-3">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   3. Chính sách vận chuyển và giao nhận
                 </h2>
 
@@ -287,21 +287,21 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-bold text-[#2A1D13]">3.3. Thời gian xử lý và giao hàng dự kiến</h3>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border border-[#DFD3C3] rounded-xl overflow-hidden text-xs">
-                      <thead className="bg-[#F6F1E7] text-[#2A1D13]">
+                    <table className="w-full text-left border border-[#E2D7C5] rounded-xl overflow-hidden text-xs">
+                      <thead className="bg-[#FAF8F4] text-[#2A1D13]">
                         <tr>
-                          <th className="p-3 border-b border-[#DFD3C3]">Khu vực</th>
-                          <th className="p-3 border-b border-[#DFD3C3]">Xử lý đơn</th>
-                          <th className="p-3 border-b border-[#DFD3C3]">Giao hàng dự kiến</th>
+                          <th className="p-3 border-b border-[#E2D7C5]">Khu vực</th>
+                          <th className="p-3 border-b border-[#E2D7C5]">Xử lý đơn</th>
+                          <th className="p-3 border-b border-[#E2D7C5]">Giao hàng dự kiến</th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr className="border-b border-[#DFD3C3]">
+                        <tr className="border-b border-[#E2D7C5]">
                           <td className="p-3 font-medium text-[#2A1D13]">TP. Hồ Chí Minh</td>
                           <td className="p-3">1 ngày làm việc</td>
                           <td className="p-3">1–2 ngày làm việc</td>
                         </tr>
-                        <tr className="border-b border-[#DFD3C3]">
+                        <tr className="border-b border-[#E2D7C5]">
                           <td className="p-3 font-medium text-[#2A1D13]">Các tỉnh/thành khác</td>
                           <td className="p-3">1 ngày làm việc</td>
                           <td className="p-3">3–5 ngày làm việc</td>
@@ -336,8 +336,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 </div>
               </section>
 
-              <section className="space-y-2 border-t border-[#DFD3C3] pt-5">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+              <section className="space-y-2 border-t border-[#E2D7C5] pt-5">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   4. Quy chuẩn đóng gói 3 lớp
                 </h2>
                 <p>Sản phẩm tre nứa dễ bị móp, nứt, ẩm mốc, nên Nếp Tre đóng gói theo <strong>quy chuẩn 3 lớp</strong>:</p>
@@ -356,7 +356,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
           {activeTab === 'returns' && (
             <div className="space-y-6 text-[#5A4A3E]">
               <section className="space-y-3">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   5. Chính sách đổi trả và hoàn tiền
                 </h2>
 
@@ -401,8 +401,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 </div>
               </section>
 
-              <section className="space-y-3 border-t border-[#DFD3C3] pt-5">
-                <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+              <section className="space-y-3 border-t border-[#E2D7C5] pt-5">
+                <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                   6. Tiếp nhận và giải quyết khiếu nại
                 </h2>
 
@@ -414,26 +414,26 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-bold text-[#2A1D13]">6.2. Quy trình và thời hạn</h3>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border border-[#DFD3C3] rounded-xl overflow-hidden text-xs">
-                      <thead className="bg-[#F6F1E7] text-[#2A1D13]">
+                    <table className="w-full text-left border border-[#E2D7C5] rounded-xl overflow-hidden text-xs">
+                      <thead className="bg-[#FAF8F4] text-[#2A1D13]">
                         <tr>
-                          <th className="p-3 border-b border-[#DFD3C3]">Bước</th>
-                          <th className="p-3 border-b border-[#DFD3C3]">Nội dung</th>
-                          <th className="p-3 border-b border-[#DFD3C3]">Thời hạn</th>
+                          <th className="p-3 border-b border-[#E2D7C5]">Bước</th>
+                          <th className="p-3 border-b border-[#E2D7C5]">Nội dung</th>
+                          <th className="p-3 border-b border-[#E2D7C5]">Thời hạn</th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr className="border-b border-[#DFD3C3]">
+                        <tr className="border-b border-[#E2D7C5]">
                           <td className="p-3 font-bold">1</td>
                           <td className="p-3">Tiếp nhận, gửi xác nhận đã nhận phản ánh</td>
                           <td className="p-3">Trong 24 giờ làm việc</td>
                         </tr>
-                        <tr className="border-b border-[#DFD3C3]">
+                        <tr className="border-b border-[#E2D7C5]">
                           <td className="p-3 font-bold">2</td>
                           <td className="p-3">Xác minh thông tin, trao đổi với bạn và đơn vị vận chuyển/nhà cung cấp</td>
                           <td className="p-3">03 ngày làm việc</td>
                         </tr>
-                        <tr className="border-b border-[#DFD3C3]">
+                        <tr className="border-b border-[#E2D7C5]">
                           <td className="p-3 font-bold">3</td>
                           <td className="p-3">Phản hồi phương án giải quyết (đổi, hoàn tiền, bồi hoàn...)</td>
                           <td className="p-3">Không quá 07 ngày làm việc kể từ khi nhận yêu cầu</td>
@@ -464,7 +464,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
 
           {activeTab === 'privacy' && (
             <div className="space-y-5 text-[#5A4A3E]">
-              <h2 className="font-serif-heading text-xl font-semibold text-[#1F4A20]">
+              <h2 className="font-serif-heading text-xl font-semibold text-[#2C5E2E]">
                 7. Chính sách bảo vệ dữ liệu cá nhân
               </h2>
               <p>
@@ -472,7 +472,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveLegalDoc('law91')}
-                  className="inline-flex items-center gap-1.5 font-bold text-[#1F4A20] underline decoration-[#1F4A20]/50 underline-offset-4 hover:text-[#1e3d1a] hover:decoration-[#1e3d1a] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-bold text-[#2C5E2E] underline decoration-[#2C5E2E]/50 underline-offset-4 hover:text-[#1e3d1a] hover:decoration-[#1e3d1a] transition-colors cursor-pointer"
                   title="Nhấn để xem bản PDF Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15"
                 >
                   <BookOpen className="w-4 h-4 shrink-0" />
@@ -482,7 +482,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveLegalDoc('decree356')}
-                  className="inline-flex items-center gap-1.5 font-bold text-[#1F4A20] underline decoration-[#1F4A20]/50 underline-offset-4 hover:text-[#1e3d1a] hover:decoration-[#1e3d1a] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-bold text-[#2C5E2E] underline decoration-[#2C5E2E]/50 underline-offset-4 hover:text-[#1e3d1a] hover:decoration-[#1e3d1a] transition-colors cursor-pointer"
                   title="Nhấn để xem bản PDF Nghị định số 356/2025/NĐ-CP"
                 >
                   <BookOpen className="w-4 h-4 shrink-0" />
@@ -542,7 +542,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
 
               <div>
                 <h3 className="font-bold text-[#2A1D13]">7.10. Mẫu đồng ý tại trang thanh toán (ô tích không được tích sẵn)</h3>
-                <div className="mt-2 rounded-2xl bg-[#F6F1E7] border border-[#DFD3C3] p-4 space-y-2 text-xs text-[#2A1D13]">
+                <div className="mt-2 rounded-2xl bg-[#FAF8F4] border border-[#E2D7C5] p-4 space-y-2 text-xs text-[#2A1D13]">
                   <p>☐ Tôi đồng ý để Nếp Tre thu thập và xử lý họ tên, số điện thoại, địa chỉ, email của tôi nhằm xử lý đơn hàng, giao hàng, đổi trả và hỗ trợ sau bán, theo Chính sách bảo vệ dữ liệu cá nhân. <em>(bắt buộc để đặt hàng)</em></p>
                   <p>☐ Tôi đồng ý nhận thông tin ưu đãi, bản tin của Nếp Tre qua email/tin nhắn. Tôi có thể rút lại đồng ý bất cứ lúc nào. <em>(không bắt buộc)</em></p>
                   <p>☐ Tôi đã đọc và đồng ý với Điều kiện giao dịch chung, Chính sách vận chuyển, Chính sách đổi trả. <em>(bắt buộc để đặt hàng)</em></p>
@@ -552,7 +552,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
           )}
 
           {/* Contact Box */}
-          <div className="border-t border-[#DFD3C3] pt-5 flex flex-wrap items-center gap-4 text-xs text-[#5A4A3E]">
+          <div className="border-t border-[#E2D7C5] pt-5 flex flex-wrap items-center gap-4 text-xs text-[#5A4A3E]">
             <span className="flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-[#2A1D13]" /> TP.Hồ Chí Minh
             </span>
@@ -576,13 +576,13 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
           aria-labelledby="legal-doc-modal-title"
         >
           <div
-            className="w-full max-w-5xl h-[90vh] bg-[#F6F1E7] border border-[#DFD3C3] rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-5xl h-[90vh] bg-[#FAF8F4] border border-[#E2D7C5] rounded-3xl shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="px-5 sm:px-7 py-4 bg-white border-b border-[#DFD3C3] flex items-start justify-between gap-4">
+            <div className="px-5 sm:px-7 py-4 bg-white border-b border-[#E2D7C5] flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1F4A20]/10 text-[#1F4A20] text-xs font-semibold">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#2C5E2E]/10 text-[#2C5E2E] text-xs font-semibold">
                   <Scale className="w-3.5 h-3.5" />
                   <span>{currentDoc.badge}</span>
                 </div>
@@ -597,7 +597,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveLegalDoc(null)}
-                className="p-2 rounded-full border border-[#DFD3C3] bg-[#F6F1E7] text-[#5A4A3E] hover:text-[#2A1D13] hover:border-[#1F4A20] transition-colors shrink-0 cursor-pointer"
+                className="p-2 rounded-full border border-[#E2D7C5] bg-[#FAF8F4] text-[#5A4A3E] hover:text-[#2A1D13] hover:border-[#2C5E2E] transition-colors shrink-0 cursor-pointer"
                 aria-label="Đóng văn bản"
               >
                 <X className="w-4 h-4" />
@@ -614,12 +614,12 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-5 sm:px-7 py-3 bg-white border-t border-[#DFD3C3] flex flex-wrap items-center justify-between gap-3">
+            <div className="px-5 sm:px-7 py-3 bg-white border-t border-[#E2D7C5] flex flex-wrap items-center justify-between gap-3">
               <a
                 href={currentDoc.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F4A20] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2C5E2E] hover:underline"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>Mở PDF trong tab mới / Tải về</span>
@@ -627,7 +627,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveLegalDoc(null)}
-                className="px-5 py-2 rounded-full bg-[#1F4A20] text-white text-xs font-semibold hover:bg-[#23471e] transition-colors cursor-pointer"
+                className="px-5 py-2 rounded-full bg-[#2C5E2E] text-white text-xs font-semibold hover:bg-[#23471e] transition-colors cursor-pointer"
               >
                 Đóng văn bản
               </button>

@@ -113,6 +113,7 @@ class ProductCreate(BaseModel):
     description: Optional[str] = None
     base_price: float = Field(..., ge=0)
     status: ProductStatus = ProductStatus.active
+    attribute_options: Dict[str, Any] = {}
     variants: List[ProductVariantCreate] = []
     images: List[ProductImageCreate] = []
 
@@ -123,6 +124,7 @@ class ProductUpdate(BaseModel):
     description: Optional[str] = None
     base_price: Optional[float] = None
     status: Optional[ProductStatus] = None
+    attribute_options: Optional[Dict[str, Any]] = None
     variants: Optional[List[ProductVariantCreate]] = None
     images: Optional[List[ProductImageCreate]] = None
 
@@ -134,6 +136,7 @@ class ProductResponse(BaseModel):
     description: Optional[str] = None
     base_price: float
     status: ProductStatus
+    attribute_options: Optional[Dict[str, Any]] = {}
     avg_rating: float
     review_count: int
     variants: List[ProductVariantResponse] = []

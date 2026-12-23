@@ -10,19 +10,19 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
   return (
-    <footer className="bg-[#3B2416] border-t border-[#5A3A26] pt-12 pb-24 md:pb-10 text-[#F6F1E7]">
+    <footer className="bg-[#3B2416] border-t border-[#5A3A26] pt-12 pb-24 md:pb-10 text-[#FAF8F4]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#5A3A26]">
           {/* Cột 1 – Thông tin chủ quản (Nghị định 248/2026/NĐ-CP) */}
           <div className="md:col-span-5 space-y-3">
             <div className="flex items-center gap-2.5">
               <img
-                src="/images/neptre/logo.jpg"
+                src="/images/neptre/logo.png"
                 alt="Logo Nếp Tre"
-                className="w-10 h-10 rounded-xl object-cover border border-[#5A3A26]"
+                className="w-14 h-14 object-contain"
               />
               <div>
-                <div className="font-serif-heading font-bold text-lg text-[#F6F1E7] leading-none">
+                <div className="font-serif-heading font-bold text-lg text-[#FAF8F4] leading-none">
                   Nếp Tre
                 </div>
                 <div className="text-[10px] tracking-[0.12em] uppercase text-[#F3D58D] font-semibold mt-0.5">
@@ -31,8 +31,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
               </div>
             </div>
 
-            <div className="text-xs text-[#DFD3C3] space-y-1.5 leading-relaxed pt-2">
-              <p className="font-bold text-[#F6F1E7]">HỘ KINH DOANH THỦ CÔNG MỸ NGHỆ NẾP TRE</p>
+            <div className="text-xs text-[#E2D7C5] space-y-1.5 leading-relaxed pt-2">
+              <p className="font-bold text-[#FAF8F4]">HỘ KINH DOANH THỦ CÔNG MỸ NGHỆ NẾP TRE</p>
               <p>Mã số thuế: 031xxxxxxx · Nơi cấp: TP. Hồ Chí Minh</p>
               <p className="flex items-start gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-[#F3D58D] shrink-0 mt-0.5" />
@@ -51,10 +51,10 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
 
           {/* Cột 2 – Chính sách & Quy định */}
           <div className="md:col-span-4 space-y-3">
-            <h4 className="font-serif-heading text-sm font-semibold text-[#F6F1E7]">
+            <h4 className="font-serif-heading text-sm font-semibold text-[#FAF8F4]">
               Chính sách &amp; Quy định
             </h4>
-            <ul className="space-y-2 text-xs text-[#DFD3C3]">
+            <ul className="space-y-2 text-xs text-[#E2D7C5]">
               <li>
                 <button
                   onClick={() => onOpenPolicy?.('terms')}
@@ -92,14 +92,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
 
           {/* Cột 3 – Chứng nhận Bộ Công Thương */}
           <div className="md:col-span-3 space-y-3">
-            <h4 className="font-serif-heading text-sm font-semibold text-[#F6F1E7]">
+            <h4 className="font-serif-heading text-sm font-semibold text-[#FAF8F4]">
               Chứng nhận pháp lý
             </h4>
             <a
               href="http://online.gov.vn"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 bg-[#1F4A20] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xs hover:bg-[#163617] border border-[#2F6A31] transition-colors"
+              className="inline-flex items-center gap-2.5 bg-[#2C5E2E] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xs hover:bg-[#224924] border border-[#2F6A31] transition-colors"
             >
               <ShieldCheck className="w-5 h-5 text-[#F3D58D]" />
               <div className="text-[11px] leading-tight">
@@ -108,7 +108,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenPolicy }) => {
               </div>
               <ExternalLink className="w-3.5 h-3.5 opacity-80" />
             </a>
-            <p className="text-xs text-[#DFD3C3] leading-relaxed [text-wrap:pretty]">
+            <p className="text-xs text-[#E2D7C5] leading-relaxed [text-wrap:pretty]">
               Website tuân thủ quy định công khai thông tin thương mại điện tử theo Nghị định 248/2026/NĐ-CP.
             </p>
           </div>

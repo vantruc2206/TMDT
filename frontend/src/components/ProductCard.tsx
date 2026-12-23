@@ -43,7 +43,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     prodName.includes('lồng bàn');
 
   return (
-    <div className="bg-white rounded-2xl border border-[#DFD3C3] overflow-hidden hover-lift group flex flex-col justify-between relative transition-all duration-300">
+    <div className="bg-white rounded-2xl border border-[#E2D7C5] overflow-hidden hover-lift group flex flex-col justify-between relative transition-all duration-300">
       {/* Top Badges */}
       <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
         {isOutOfStock && (
@@ -52,7 +52,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
         )}
         {isFoodContact && (
-          <div className="inline-flex items-center gap-1 bg-[#F6F1E7]/95 text-[#1F4A20] border border-[#1F4A20]/25 text-xs font-semibold px-2.5 py-1 rounded-full shadow-xs">
+          <div className="inline-flex items-center gap-1 bg-[#FAF8F4]/95 text-[#2C5E2E] border border-[#2C5E2E]/25 text-xs font-semibold px-2.5 py-1 rounded-full shadow-xs">
             <ShieldCheck className="w-3 h-3" />
             <span>Đạt chuẩn tiếp xúc thực phẩm</span>
           </div>
@@ -62,7 +62,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Product Image */}
       <div
         onClick={() => onSelect(product)}
-        className="relative aspect-square w-full bg-[#EDE5D8] overflow-hidden cursor-pointer"
+        className="relative aspect-square w-full bg-[#F2ECE1] overflow-hidden cursor-pointer"
       >
         <img
           src={primaryImage}
@@ -76,7 +76,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               e.stopPropagation();
               onSelect(product);
             }}
-            className="p-2.5 bg-[#F6F1E7] text-[#2A1D13] rounded-full shadow-lg hover:bg-[#1F4A20] hover:text-white transition-all cursor-pointer"
+            className="p-2.5 bg-[#FAF8F4] text-[#2A1D13] rounded-full shadow-lg hover:bg-[#2C5E2E] hover:text-white transition-all cursor-pointer"
             title="Xem chi tiết"
           >
             <Eye className="w-4 h-4" />
@@ -90,7 +90,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className={`p-2.5 rounded-full shadow-lg transition-all ${
               isOutOfStock
                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-[#1F4A20] text-white hover:bg-[#163617] cursor-pointer'
+                : 'bg-[#2C5E2E] text-white hover:bg-[#224924] cursor-pointer'
             }`}
             title={isOutOfStock ? 'Sản phẩm đã hết hàng' : 'Thêm nhanh vào giỏ'}
           >
@@ -109,7 +109,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
             {(product.review_count || 0) > 0 && (
               <div className="flex items-center gap-1 text-[#2A1D13] font-semibold shrink-0">
-                <Star className="w-3 h-3 fill-[#DFD3C3] text-[#DFD3C3]" />
+                <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" />
                 <span>{Number(product.avg_rating || 0).toFixed(1)}</span>
               </div>
             )}
@@ -117,14 +117,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           <h3
             onClick={() => onSelect(product)}
-            className="font-serif-heading text-sm font-semibold text-[#2A1D13] hover:text-[#1F4A20] transition-colors cursor-pointer line-clamp-2 leading-snug [text-wrap:balance]"
+            className="font-serif-heading text-sm font-semibold text-[#2A1D13] hover:text-[#2C5E2E] transition-colors cursor-pointer line-clamp-2 leading-snug [text-wrap:balance]"
           >
             {product.name}
           </h3>
         </div>
 
-        <div className="pt-2 border-t border-[#DFD3C3]/70 flex items-center justify-between gap-2">
-          <span className="text-base font-bold text-[#1F4A20]">
+        <div className="pt-2 border-t border-[#E2D7C5]/70 flex items-center justify-between gap-2">
+          <span className="text-base font-bold text-[#2C5E2E]">
             {Number(product.base_price).toLocaleString('vi-VN')}đ
           </span>
 
@@ -137,7 +137,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
               isOutOfStock
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                : 'bg-[#EDE5D8] hover:bg-[#1F4A20] text-[#1F4A20] hover:text-white cursor-pointer'
+                : 'bg-[#F2ECE1] hover:bg-[#2C5E2E] text-[#2C5E2E] hover:text-white cursor-pointer'
             }`}
           >
             {isOutOfStock ? 'Hết hàng' : '+ Giỏ hàng'}

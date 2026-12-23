@@ -107,9 +107,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#1F4A20] text-[#F6F1E7] border-b border-[#2F6A31] shadow-sm">
+    <header className="sticky top-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md text-[#2A211B] border-b border-[#E2D7C5] shadow-2xs">
       {/* Top Eco-Bar */}
-      <div className="bg-[#163617] text-[#DFD3C3] text-xs font-medium px-4 py-1.5 flex items-center justify-between border-b border-[#2F6A31]/60">
+      <div className="bg-[#2C5E2E] text-[#FAF8F4] text-xs font-medium px-4 py-1.5 flex items-center justify-between">
         <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 truncate">
             <Sprout className="w-3.5 h-3.5 text-[#F3D58D] shrink-0" />
@@ -120,14 +120,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="hidden sm:flex items-center gap-4 shrink-0 text-xs">
             <button
               onClick={() => scrollToSection('companion-fund')}
-              className="hover:text-[#DFD3C3] transition-colors cursor-pointer"
+              className="hover:text-[#E2D7C5] transition-colors cursor-pointer"
             >
               Quỹ Đồng Hành
             </button>
             <span className="opacity-40">|</span>
             <button
               onClick={() => scrollToSection('village-story')}
-              className="hover:text-[#DFD3C3] transition-colors cursor-pointer"
+              className="hover:text-[#E2D7C5] transition-colors cursor-pointer"
             >
               Làng nghề Thái Mỹ
             </button>
@@ -144,15 +144,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2.5 cursor-pointer group shrink-0"
           >
             <img
-              src="/images/neptre/logo.jpg"
+              src="/images/neptre/logo.png"
               alt="Logo Nếp Tre"
-              className="w-10 h-10 rounded-xl object-cover border border-[#2F6A31] shadow-xs group-hover:scale-105 transition-transform"
+              className="w-12 h-12 sm:w-14 sm:h-14 object-contain group-hover:scale-105 transition-transform"
             />
             <div className="text-left">
-              <div className="font-serif-heading font-bold text-xl tracking-tight text-[#F6F1E7] leading-none">
+              <div className="font-serif-heading font-bold text-xl tracking-tight text-[#2C5E2E] leading-none">
                 Nếp Tre
               </div>
-              <div className="text-[11px] tracking-[0.1em] uppercase text-[#F3D58D] font-semibold mt-0.5">
+              <div className="text-[11px] tracking-[0.1em] uppercase text-[#8C5A2B] font-semibold mt-0.5">
                 Thủ công làng nghề
               </div>
             </div>
@@ -165,12 +165,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               placeholder="Tìm khay tre, giỏ đan, đèn mây tre, quà tặng xanh..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#F6F1E7] text-xs text-[#2A1D13] placeholder-[#6B655E] pl-4 pr-10 py-2.5 rounded-full border border-[#2F6A31] focus:border-[#F3D58D] focus:outline-hidden transition-all"
+              className="w-full bg-white text-xs text-[#2A211B] placeholder-[#7A6F66] pl-4 pr-10 py-2.5 rounded-full border border-[#E2D7C5] focus:border-[#2C5E2E] focus:outline-hidden transition-all"
             />
             <button
               type="submit"
               aria-label="Tìm kiếm"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A4A3E] hover:text-[#1F4A20] p-1 cursor-pointer transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5A4A3E] hover:text-[#2C5E2E] p-1 cursor-pointer transition-colors"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -183,9 +183,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="relative group">
                 <button
                   onClick={onOpenProfile}
-                  className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full border border-[#DFD3C3] bg-white hover:border-[#1F4A20] transition-colors cursor-pointer"
+                  className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full border border-[#E2D7C5] bg-white hover:border-[#2C5E2E] transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 bg-[#1F4A20] text-white rounded-full flex items-center justify-center font-bold text-xs uppercase">
+                  <div className="w-7 h-7 bg-[#2C5E2E] text-white rounded-full flex items-center justify-center font-bold text-xs uppercase">
                     {currentUser.full_name?.charAt(0) || currentUser.email?.charAt(0) || 'U'}
                   </div>
                   <span className="hidden lg:block text-xs font-semibold text-[#2A1D13] max-w-[100px] truncate">
@@ -194,33 +194,33 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <ChevronDown className="w-3.5 h-3.5 text-[#5A4A3E]" />
                 </button>
 
-                <div className="absolute right-0 mt-1 w-52 bg-white border border-[#DFD3C3] rounded-2xl shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-                  <div className="px-4 py-2 border-b border-[#DFD3C3] text-[11px] text-[#5A4A3E]">
+                <div className="absolute right-0 mt-1 w-52 bg-white border border-[#E2D7C5] rounded-2xl shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                  <div className="px-4 py-2 border-b border-[#E2D7C5] text-[11px] text-[#5A4A3E]">
                     <p className="font-bold text-[#2A1D13] truncate">{currentUser.full_name || 'Khách hàng'}</p>
                     <p className="truncate">{currentUser.email}</p>
                   </div>
                   {onOpenProfile && (
                     <button
                       onClick={onOpenProfile}
-                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2A1D13] hover:bg-[#F6F1E7] flex items-center gap-2 cursor-pointer"
+                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2A1D13] hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
                     >
-                      <UserIcon className="w-3.5 h-3.5 text-[#1F4A20]" />
+                      <UserIcon className="w-3.5 h-3.5 text-[#2C5E2E]" />
                       Thông tin tài khoản
                     </button>
                   )}
                   {onOpenMyOrders && (
                     <button
                       onClick={onOpenMyOrders}
-                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2A1D13] hover:bg-[#F6F1E7] flex items-center gap-2 cursor-pointer"
+                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2A1D13] hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
                     >
-                      <Package className="w-3.5 h-3.5 text-[#1F4A20]" />
+                      <Package className="w-3.5 h-3.5 text-[#2C5E2E]" />
                       Đơn hàng của tôi
                     </button>
                   )}
                   {onLogout && (
                     <button
                       onClick={onLogout}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer border-t border-[#DFD3C3] mt-1"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer border-t border-[#E2D7C5] mt-1"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Đăng xuất
@@ -231,9 +231,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <button
                 onClick={onOpenAuth}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#DFD3C3] bg-white hover:border-[#1F4A20] text-xs font-semibold text-[#2A1D13] cursor-pointer transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#E2D7C5] bg-white hover:border-[#2C5E2E] text-xs font-semibold text-[#2A1D13] cursor-pointer transition-colors"
               >
-                <UserIcon className="w-3.5 h-3.5 text-[#1F4A20]" />
+                <UserIcon className="w-3.5 h-3.5 text-[#2C5E2E]" />
                 <span className="hidden sm:inline">Đăng nhập</span>
               </button>
             )}
@@ -247,13 +247,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? `Đơn hàng của tôi (${unpaidOrdersCount} đơn chưa thanh toán)`
                   : 'Đơn hàng của tôi'
               }
-              className="relative p-2.5 rounded-full bg-[#163617] text-[#F6F1E7] hover:bg-[#2F6A31] border border-[#2F6A31] transition-colors cursor-pointer"
+              className="relative p-2.5 rounded-full bg-white text-[#2A211B] hover:border-[#2C5E2E] hover:text-[#2C5E2E] border border-[#E2D7C5] transition-colors cursor-pointer"
             >
               <Package className="w-4 h-4" />
               {unpaidOrdersCount > 0 && (
                 <span className="absolute -top-1 -right-1 flex items-center justify-center">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                  <span className="relative bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none shadow-xs ring-2 ring-[#1F4A20]">
+                  <span className="relative bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none shadow-xs ring-2 ring-[#FAF8F4]">
                     {unpaidOrdersCount}
                   </span>
                 </span>
@@ -264,7 +264,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenCart}
               aria-label="Giỏ hàng"
-              className="relative p-2.5 rounded-full bg-[#1F4A20] text-white hover:bg-[#163617] transition-colors cursor-pointer"
+              className="relative p-2.5 rounded-full bg-[#2C5E2E] text-white hover:bg-[#224924] transition-colors cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
@@ -277,7 +277,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Sub-Navigation Menu */}
-        <nav className="flex items-center gap-6 py-2.5 border-t border-[#2F6A31] text-xs font-medium text-[#E6EFE6] overflow-x-auto no-scrollbar">
+        <nav className="flex items-center gap-6 py-2.5 border-t border-[#E2D7C5]/80 text-xs font-medium text-[#5A4A3E] overflow-x-auto no-scrollbar">
           <button
             onClick={() => {
               onNavigateHome();
@@ -285,11 +285,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${
               activeView === 'home' && activeHomeSection === 'top'
-                ? 'font-semibold text-[#F3D58D]'
-                : 'text-[#DFD3C3] hover:text-[#F6F1E7]'
+                ? 'font-semibold text-[#2C5E2E]'
+                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
             }`}
           >
-            <Home className={`w-3.5 h-3.5 ${activeView === 'home' && activeHomeSection === 'top' ? 'text-[#F3D58D]' : 'text-[#DFD3C3]'}`} />
+            <Home className={`w-3.5 h-3.5 ${activeView === 'home' && activeHomeSection === 'top' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'}`} />
             <span>Trang chủ</span>
           </button>
 
@@ -297,8 +297,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onNavigateCatalog}
             className={`shrink-0 transition-colors cursor-pointer ${
               activeView === 'catalog'
-                ? 'font-semibold text-[#F3D58D]'
-                : 'text-[#DFD3C3] hover:text-[#F6F1E7]'
+                ? 'font-semibold text-[#2C5E2E]'
+                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
             }`}
           >
             Sản phẩm
@@ -308,8 +308,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => scrollToSection('village-story')}
             className={`shrink-0 transition-colors cursor-pointer ${
               isStoryActive
-                ? 'font-semibold text-[#F3D58D]'
-                : 'text-[#DFD3C3] hover:text-[#F6F1E7]'
+                ? 'font-semibold text-[#2C5E2E]'
+                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
             }`}
           >
             Câu chuyện làng nghề
@@ -319,11 +319,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => scrollToSection('companion-fund')}
             className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${
               isFundActive
-                ? 'font-semibold text-[#F3D58D]'
-                : 'text-[#DFD3C3] hover:text-[#F6F1E7]'
+                ? 'font-semibold text-[#2C5E2E]'
+                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
             }`}
           >
-            <Sprout className={`w-3.5 h-3.5 ${isFundActive ? 'text-[#F3D58D]' : 'text-[#DFD3C3]'}`} />
+            <Sprout className={`w-3.5 h-3.5 ${isFundActive ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'}`} />
             <span>Quỹ Đồng Hành</span>
           </button>
 
@@ -332,11 +332,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onOpenPolicy}
               className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${
                 activeView === 'policy'
-                  ? 'font-semibold text-[#F3D58D]'
-                  : 'text-[#DFD3C3] hover:text-[#F6F1E7]'
+                  ? 'font-semibold text-[#2C5E2E]'
+                  : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
               }`}
             >
-              <FileText className={`w-3.5 h-3.5 ${activeView === 'policy' ? 'text-[#F3D58D]' : 'text-[#DFD3C3]'}`} />
+              <FileText className={`w-3.5 h-3.5 ${activeView === 'policy' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'}`} />
               <span>Điều khoản hỗ trợ</span>
             </button>
           )}
