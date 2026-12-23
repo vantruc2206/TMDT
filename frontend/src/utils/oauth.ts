@@ -42,6 +42,7 @@ export const loginWithGoogleOAuth = (): Promise<OAuthUser> => {
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
       `&response_type=token` +
       `&scope=${encodeURIComponent(scope)}` +
+      `&state=google_oauth` +
       `&prompt=select_account`;
 
     const width = 500;
@@ -55,8 +56,9 @@ export const loginWithGoogleOAuth = (): Promise<OAuthUser> => {
       `width=${width},height=${height},left=${left},top=${top},scrollbars=yes`
     );
 
-    if (!popup) {
-      reject(new Error('Không thể mở cửa sổ Popup đăng nhập. Vui lòng cho phép Pop-up trong trình duyệt.'));
+    if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+      // Browser blocked popup (mobile / Safari / strict Chrome) -> fallback to full-page redirect
+      window.location.href = googleAuthUrl;
       return;
     }
 
@@ -121,6 +123,43 @@ export const loginWithGoogleOAuth = (): Promise<OAuthUser> => {
       }
     }, 500);
   });
+};
+
+/**
+ * Handles Google OAuth 2.0 full-page redirect callback when popup was blocked.
+ */
+export const consumeGoogleOAuthRedirect = async (): Promise<OAuthUser | null> => {
+  if (!window.location.hash || !window.location.hash.includes('access_token=')) {
+    return null;
+  }
+  const hashParams = new URLSearchParams(window.location.hash.substring(1));
+  const accessToken = hashParams.get('access_token');
+  const state = hashParams.get('state');
+  if (!accessToken || (state && state !== 'google_oauth')) {
+    return null;
+  }
+
+  // Clean token from URL hash immediately
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return null;
+    const profile = await res.json();
+    if (!profile?.email) return null;
+    return {
+      id: profile.sub || Date.now(),
+      email: profile.email,
+      full_name: profile.name || profile.email.split('@')[0],
+      avatar_url: profile.picture,
+      provider: 'google',
+      role: 'customer',
+    };
+  } catch {
+    return null;
+  }
 };
 
 /**

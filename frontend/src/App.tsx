@@ -13,6 +13,7 @@ import { MyOrdersModal } from './components/MyOrdersModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { Footer } from './components/Footer';
 import { ChatWidget } from './components/ChatWidget';
+import { consumeGoogleOAuthRedirect } from './utils/oauth';
 import { Product, Category, CartItem, Order, Payment, api } from './services/api';
 
 export function App() {
@@ -91,10 +92,23 @@ export function App() {
     }
     loadCatalog();
 
-    // 3. User & Cart
-    if (api.getToken()) {
-      api.getCurrentUser().then(setCurrentUser).catch(() => api.clearToken());
-    }
+    // 3. User, Google OAuth redirect callback & Cart
+    consumeGoogleOAuthRedirect().then(async (oauthUser) => {
+      if (oauthUser) {
+        try {
+          await api.socialLogin(oauthUser.email, oauthUser.full_name, 'google');
+          const me = await api.getCurrentUser();
+          setCurrentUser(me);
+          showToast(`Chào mừng ${me?.full_name || oauthUser.full_name} đăng nhập bằng Google!`);
+          return;
+        } catch (err) {
+          console.error('Google redirect login failed:', err);
+        }
+      }
+      if (api.getToken()) {
+        api.getCurrentUser().then(setCurrentUser).catch(() => api.clearToken());
+      }
+    });
     api.getCart().then((c) => setCartItems(c.items || [])).catch(console.error);
     return () => { cancelled = true; };
   }, []);
