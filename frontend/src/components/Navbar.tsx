@@ -57,6 +57,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [savingVoucherId, setSavingVoucherId] = useState<number | null>(null);
+  const [notifError, setNotifError] = useState('');
 
   const loadNotifications = async () => {
     if (!currentUser) {
@@ -76,18 +77,19 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleSaveVoucherFromNotif = async (notif: any) => {
     if (!notif.voucher_id) return;
     setSavingVoucherId(notif.voucher_id);
+    setNotifError('');
     try {
       await api.saveVoucher(notif.voucher_id);
-      if (!notif.is_read) {
-        await api.markNotificationRead(notif.id);
-      }
       setNotifications((prev) =>
         prev.map((n) =>
           n.voucher_id === notif.voucher_id ? { ...n, is_saved: true, is_read: true } : n
         )
       );
-    } catch {
-      // ignore
+      if (!notif.is_read) {
+        api.markNotificationRead(notif.id).catch(() => {});
+      }
+    } catch (err: any) {
+      setNotifError(err?.message || 'Không thể lưu mã giảm giá này.');
     } finally {
       setSavingVoucherId(null);
     }
@@ -263,6 +265,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                         </button>
                       )}
                     </div>
+                    {notifError && (
+                      <div className="px-4 py-2 bg-red-50 border-b border-red-200 text-[11px] text-red-700 font-medium">
+                        {notifError}
+                      </div>
+                    )}
                     <div className="max-h-80 overflow-y-auto divide-y divide-[#E2D7C5]/60">
                       {notifications.length === 0 ? (
                         <div className="p-6 text-center text-xs text-[#5A4A3E]">
