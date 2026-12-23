@@ -96,7 +96,7 @@ export function App() {
     consumeGoogleOAuthRedirect().then(async (oauthUser) => {
       if (oauthUser) {
         try {
-          await api.socialLogin(oauthUser.email, oauthUser.full_name, 'google');
+          await api.socialLogin(oauthUser.email, oauthUser.full_name, oauthUser.avatar_url, 'google');
           const me = await api.getCurrentUser();
           setCurrentUser(me);
           showToast(`Chào mừng ${me?.full_name || oauthUser.full_name} đăng nhập bằng Google!`);

@@ -205,7 +205,7 @@ class ApiService {
   }
 
   async socialLogin(email: string, full_name: string, avatar_url?: string, provider?: string) {
-    return this.request<{ access_token: string; refresh_token: string; token_type: string }>('/auth/social-login', {
+    const data = await this.request<{ access_token: string; refresh_token: string; token_type: string }>('/auth/social-login', {
       method: 'POST',
       body: JSON.stringify({
         email,
@@ -214,6 +214,10 @@ class ApiService {
         provider: provider || 'google',
       }),
     });
+    if (data?.access_token) {
+      this.setToken(data.access_token);
+    }
+    return data;
   }
 
   async login(username: string, password: string) {

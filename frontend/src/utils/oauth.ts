@@ -79,9 +79,10 @@ export const loginWithGoogleOAuth = (): Promise<OAuthUser> => {
         const currentUrl = popup.location.href;
         if (currentUrl && currentUrl.includes(redirectUri)) {
           clearInterval(checkInterval);
+          const rawHash = popup.location.hash || '';
           popup.close();
 
-          const hashParams = new URLSearchParams(popup.location.hash.substring(1));
+          const hashParams = new URLSearchParams(rawHash.substring(1));
           const accessToken = hashParams.get('access_token');
 
           if (accessToken) {
@@ -224,9 +225,10 @@ export const loginWithFacebookOAuth = (): Promise<OAuthUser> => {
         const currentUrl = popup.location.href;
         if (currentUrl && currentUrl.includes(redirectUri)) {
           clearInterval(checkInterval);
+          const rawHash = popup.location.hash || '';
           popup.close();
 
-          const hashParams = new URLSearchParams(popup.location.hash.substring(1));
+          const hashParams = new URLSearchParams(rawHash.substring(1));
           const accessToken = hashParams.get('access_token');
 
           if (accessToken) {
