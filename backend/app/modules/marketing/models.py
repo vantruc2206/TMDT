@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, BigInteger, String, Numeric, Boolean, DateTime, Enum, ForeignKey, Text, Integer, SmallInteger
+from sqlalchemy import Column, BigInteger, String, Numeric, Boolean, DateTime, Enum, ForeignKey, Text, Integer, SmallInteger, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -28,10 +28,42 @@ class Voucher(Base):
     used_count = Column(Integer, nullable=False, default=0)
     starts_at = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
+    visibility = Column(String(20), nullable=False, default="public")  # "public" | "private"
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     order_vouchers = relationship("OrderVoucher", back_populates="voucher")
+
+class UserVoucher(Base):
+    __tablename__ = "user_vouchers"
+    __table_args__ = (
+        UniqueConstraint("user_id", "voucher_id", name="uq_user_voucher"),
+        {"schema": "marketing"}
+    )
+
+    id = Column(BigInteger, primary_key=True, index=True)
+    user_id = Column(BigInteger, ForeignKey("iam.users.id", ondelete="CASCADE"), nullable=False, index=True)
+    voucher_id = Column(BigInteger, ForeignKey("marketing.vouchers.id", ondelete="CASCADE"), nullable=False, index=True)
+    is_used = Column(Boolean, nullable=False, default=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
+    saved_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    voucher = relationship("Voucher")
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    __table_args__ = {"schema": "marketing"}
+
+    id = Column(BigInteger, primary_key=True, index=True)
+    user_id = Column(BigInteger, ForeignKey("iam.users.id", ondelete="CASCADE"), nullable=True, index=True)  # NULL = broadcast
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    notif_type = Column(String(50), nullable=False, default="voucher")
+    voucher_id = Column(BigInteger, ForeignKey("marketing.vouchers.id", ondelete="SET NULL"), nullable=True)
+    is_read = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    voucher = relationship("Voucher")
 
 class OrderVoucher(Base):
     __tablename__ = "order_vouchers"

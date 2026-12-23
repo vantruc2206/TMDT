@@ -112,6 +112,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [voucherCode, setVoucherCode] = useState('');
   const [appliedVoucherCode, setAppliedVoucherCode] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
+  const [publicVouchers, setPublicVouchers] = useState<any[]>([]);
+  const [savedVouchers, setSavedVouchers] = useState<any[]>([]);
+  const [showVoucherList, setShowVoucherList] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -124,6 +127,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       if (typeof cfg.default_shipping_fee === 'number') setDefaultShippingFee(cfg.default_shipping_fee);
       if (typeof cfg.free_ship_threshold === 'number') setFreeShipThreshold(cfg.free_ship_threshold);
     });
+    api.getPublicVouchers().then(setPublicVouchers);
+    api.getSavedVouchers().then(setSavedVouchers);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -137,14 +142,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const shippingFee = isFreeShip ? 0 : defaultShippingFee;
   const finalTotal = Math.max(0, rawSubtotal - discountAmount + shippingFee);
 
-  const handleApplyVoucher = async () => {
-    const code = voucherCode.trim();
+  const handleApplyVoucher = async (overrideCode?: string) => {
+    const code = (overrideCode ?? voucherCode).trim();
     if (!code) return;
+    if (overrideCode) setVoucherCode(overrideCode);
     try {
       const res = await api.applyVoucher(code, rawSubtotal);
       setDiscountAmount(res.discount_applied);
       setAppliedVoucherCode(res.code);
       setErrorMessage('');
+      setShowVoucherList(false);
     } catch (err: any) {
       setDiscountAmount(0);
       setAppliedVoucherCode('');
@@ -453,25 +460,110 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </div>
 
             {/* Voucher */}
-            <div className="flex gap-2 pt-1">
-              <div className="relative flex-1">
-                <Tag className="w-3.5 h-3.5 text-[#2A1D13] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Nhập mã giảm giá (nếu có)"
-                  value={voucherCode}
-                  onChange={(e) => setVoucherCode(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2D7C5] bg-white text-xs placeholder:text-[#6B655E] uppercase outline-none"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={handleApplyVoucher}
-                className="px-4 py-2 rounded-xl bg-[#F2ECE1] hover:bg-[#E2D7C5] text-[#2A1D13] text-xs font-semibold cursor-pointer"
-              >
-                Áp dụng
-              </button>
-            </div>
+            {(() => {
+              const publicIds = new Set(publicVouchers.map((v) => v.id));
+              const activeSavedVouchers = savedVouchers.filter(
+                (s) =>
+                  !s.is_used &&
+                  s.voucher?.schedule_status === 'active' &&
+                  !publicIds.has(s.voucher.id)
+              );
+              const totalSelectable = publicVouchers.length + activeSavedVouchers.length;
+
+              return (
+                <div className="space-y-2 pt-1">
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Tag className="w-3.5 h-3.5 text-[#2A1D13] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        placeholder="Nhập mã giảm giá (nếu có)"
+                        value={voucherCode}
+                        onChange={(e) => setVoucherCode(e.target.value)}
+                        className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E2D7C5] bg-white text-xs placeholder:text-[#6B655E] uppercase outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleApplyVoucher()}
+                      className="px-4 py-2 rounded-xl bg-[#F2ECE1] hover:bg-[#E2D7C5] text-[#2A1D13] text-xs font-semibold cursor-pointer"
+                    >
+                      Áp dụng
+                    </button>
+                    {totalSelectable > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowVoucherList((v) => !v)}
+                        className="px-3 py-2 rounded-xl border border-[#2C5E2E]/30 bg-[#2C5E2E]/5 hover:bg-[#2C5E2E]/10 text-[#2C5E2E] text-xs font-semibold cursor-pointer shrink-0"
+                      >
+                        {showVoucherList ? 'Ẩn mã' : `Chọn mã (${totalSelectable})`}
+                      </button>
+                    )}
+                  </div>
+
+                  {showVoucherList && totalSelectable > 0 && (
+                    <div className="rounded-xl border border-[#E2D7C5] bg-white p-3 space-y-3 max-h-52 overflow-y-auto">
+                      {activeSavedVouchers.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#8C6239]">
+                            Mã riêng đã lưu của bạn
+                          </div>
+                          {activeSavedVouchers.map((sv) => {
+                            const v = sv.voucher;
+                            return (
+                              <div key={sv.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#FAF8F4] border border-[#E2D7C5]/70 text-xs">
+                                <div className="min-w-0">
+                                  <div className="font-mono font-bold text-[#2C5E2E]">{v.code}</div>
+                                  <div className="text-[11px] text-[#5A4A3E] truncate">
+                                    {v.name ? `${v.name} · ` : ''}
+                                    Giảm {v.discount_type === 'percent' ? `${v.discount_value}%` : `${Number(v.discount_value).toLocaleString('vi-VN')}đ`}
+                                    {v.min_order_amount > 0 ? ` · Đơn từ ${Number(v.min_order_amount).toLocaleString('vi-VN')}đ` : ''}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleApplyVoucher(v.code)}
+                                  className="px-2.5 py-1 rounded-lg bg-[#2C5E2E] text-white text-[11px] font-semibold hover:bg-[#234B25] cursor-pointer shrink-0"
+                                >
+                                  Dùng ngay
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {publicVouchers.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#2C5E2E]">
+                            Mã ưu đãi công khai
+                          </div>
+                          {publicVouchers.map((v) => (
+                            <div key={v.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#FAF8F4] border border-[#E2D7C5]/70 text-xs">
+                              <div className="min-w-0">
+                                <div className="font-mono font-bold text-[#2C5E2E]">{v.code}</div>
+                                <div className="text-[11px] text-[#5A4A3E] truncate">
+                                  {v.name ? `${v.name} · ` : ''}
+                                  Giảm {v.discount_type === 'percent' ? `${v.discount_value}%` : `${Number(v.discount_value).toLocaleString('vi-VN')}đ`}
+                                  {v.min_order_amount > 0 ? ` · Đơn từ ${Number(v.min_order_amount).toLocaleString('vi-VN')}đ` : ''}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleApplyVoucher(v.code)}
+                                className="px-2.5 py-1 rounded-lg bg-[#2C5E2E] text-white text-[11px] font-semibold hover:bg-[#234B25] cursor-pointer shrink-0"
+                              >
+                                Dùng ngay
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Price Summary */}
             <div className="border-t border-[#E2D7C5] pt-3 space-y-1.5 text-xs">

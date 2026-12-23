@@ -555,8 +555,30 @@ CREATE TABLE IF NOT EXISTS marketing.vouchers (
     name character varying(255),
     starts_at timestamp with time zone,
     max_discount_amount numeric(14,2),
+    visibility character varying(20) DEFAULT 'public'::character varying NOT NULL,
     CONSTRAINT vouchers_pkey PRIMARY KEY (id),
     CONSTRAINT vouchers_code_key UNIQUE (code)
+);
+
+CREATE TABLE IF NOT EXISTS marketing.user_vouchers (
+    id bigserial PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
+    voucher_id bigint NOT NULL REFERENCES marketing.vouchers(id) ON DELETE CASCADE,
+    is_used boolean DEFAULT false NOT NULL,
+    used_at timestamp with time zone,
+    saved_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT uq_user_voucher UNIQUE (user_id, voucher_id)
+);
+
+CREATE TABLE IF NOT EXISTS marketing.notifications (
+    id bigserial PRIMARY KEY,
+    user_id bigint REFERENCES iam.users(id) ON DELETE CASCADE,
+    title character varying(255) NOT NULL,
+    message text NOT NULL,
+    notif_type character varying(50) DEFAULT 'voucher'::character varying NOT NULL,
+    voucher_id bigint REFERENCES marketing.vouchers(id) ON DELETE SET NULL,
+    is_read boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS omnichannel.channel_products (

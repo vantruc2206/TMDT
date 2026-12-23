@@ -9,8 +9,11 @@ import {
   Sprout,
   FileText,
   Home,
+  Bell,
+  Ticket,
+  Check,
 } from 'lucide-react';
-import { Category } from '../services/api';
+import { Category, api } from '../services/api';
 
 interface NavbarProps {
   cartCount: number;
@@ -51,6 +54,49 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeHomeSection, setActiveHomeSection] = useState<'top' | 'village-story' | 'companion-fund'>('top');
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [savingVoucherId, setSavingVoucherId] = useState<number | null>(null);
+
+  const loadNotifications = async () => {
+    if (!currentUser) {
+      setNotifications([]);
+      return;
+    }
+    const list = await api.getNotifications();
+    setNotifications(list);
+  };
+
+  useEffect(() => {
+    loadNotifications();
+  }, [currentUser]);
+
+  const unreadNotifCount = notifications.filter((n) => !n.is_read).length;
+
+  const handleSaveVoucherFromNotif = async (notif: any) => {
+    if (!notif.voucher_id) return;
+    setSavingVoucherId(notif.voucher_id);
+    try {
+      await api.saveVoucher(notif.voucher_id);
+      if (!notif.is_read) {
+        await api.markNotificationRead(notif.id);
+      }
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.voucher_id === notif.voucher_id ? { ...n, is_saved: true, is_read: true } : n
+        )
+      );
+    } catch {
+      // ignore
+    } finally {
+      setSavingVoucherId(null);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    await api.markAllNotificationsRead();
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+  };
 
   useEffect(() => {
     if (activeView !== 'home') {
@@ -178,65 +224,90 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Right Actions */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* User Account */}
-            {currentUser ? (
-              <div className="relative group">
-                <button
-                  onClick={onOpenProfile}
-                  className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full border border-[#E2D7C5] bg-white hover:border-[#2C5E2E] transition-colors cursor-pointer"
-                >
-                  <div className="w-7 h-7 bg-[#2C5E2E] text-white rounded-full flex items-center justify-center font-bold text-xs uppercase">
-                    {currentUser.full_name?.charAt(0) || currentUser.email?.charAt(0) || 'U'}
-                  </div>
-                  <span className="hidden lg:block text-xs font-semibold text-[#2A1D13] max-w-[100px] truncate">
-                    {currentUser.full_name || 'Thành viên'}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#5A4A3E]" />
-                </button>
-
-                <div className="absolute right-0 mt-1 w-52 bg-white border border-[#E2D7C5] rounded-2xl shadow-xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-                  <div className="px-4 py-2 border-b border-[#E2D7C5] text-[11px] text-[#5A4A3E]">
-                    <p className="font-bold text-[#2A1D13] truncate">{currentUser.full_name || 'Khách hàng'}</p>
-                    <p className="truncate">{currentUser.email}</p>
-                  </div>
-                  {onOpenProfile && (
-                    <button
-                      onClick={onOpenProfile}
-                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2A1D13] hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
-                    >
-                      <UserIcon className="w-3.5 h-3.5 text-[#2C5E2E]" />
-                      Thông tin tài khoản
-                    </button>
-                  )}
-                  {onOpenMyOrders && (
-                    <button
-                      onClick={onOpenMyOrders}
-                      className="w-full text-left px-4 py-2 text-xs font-medium text-[#2A1D13] hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer"
-                    >
-                      <Package className="w-3.5 h-3.5 text-[#2C5E2E]" />
-                      Đơn hàng của tôi
-                    </button>
-                  )}
-                  {onLogout && (
-                    <button
-                      onClick={onLogout}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer border-t border-[#E2D7C5] mt-1"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Đăng xuất
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
+            {/* Notification Bell */}
+            <div className="relative">
               <button
-                onClick={onOpenAuth}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#E2D7C5] bg-white hover:border-[#2C5E2E] text-xs font-semibold text-[#2A1D13] cursor-pointer transition-colors"
+                onClick={() => {
+                  if (!currentUser) {
+                    onOpenAuth();
+                    return;
+                  }
+                  const next = !notifOpen;
+                  setNotifOpen(next);
+                  if (next) loadNotifications();
+                }}
+                aria-label="Thông báo & Ưu đãi"
+                title="Thông báo & Mã giảm giá riêng"
+                className="relative p-2.5 rounded-full bg-white text-[#2A211B] hover:border-[#2C5E2E] hover:text-[#2C5E2E] border border-[#E2D7C5] transition-colors cursor-pointer"
               >
-                <UserIcon className="w-3.5 h-3.5 text-[#2C5E2E]" />
-                <span className="hidden sm:inline">Đăng nhập</span>
+                <Bell className="w-4 h-4" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-[#D97706] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none shadow-xs ring-2 ring-[#FAF8F4]">
+                    {unreadNotifCount}
+                  </span>
+                )}
               </button>
-            )}
+
+              {notifOpen && currentUser && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#E2D7C5] rounded-2xl shadow-xl z-50 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-[#E2D7C5] bg-[#FAF8F4] flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#2A1D13]">Thông báo &amp; Mã ưu đãi</span>
+                      {unreadNotifCount > 0 && (
+                        <button
+                          onClick={handleMarkAllRead}
+                          className="text-[11px] font-semibold text-[#2C5E2E] hover:underline cursor-pointer"
+                        >
+                          Đánh dấu đã đọc
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-[#E2D7C5]/60">
+                      {notifications.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-[#5A4A3E]">
+                          Chưa có thông báo nào.
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            className={`p-3.5 text-xs space-y-2 ${!n.is_read ? 'bg-[#FAF8F4]/70' : 'bg-white'}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="font-semibold text-[#2A1D13]">{n.title}</div>
+                              {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#D97706] shrink-0 mt-1" />}
+                            </div>
+                            <p className="text-[#5A4A3E] leading-relaxed">{n.message}</p>
+                            {n.voucher && (
+                              <div className="flex items-center justify-between gap-2 pt-1">
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2C5E2E]/10 text-[#2C5E2E] font-mono font-bold text-[11px]">
+                                  <Ticket className="w-3.5 h-3.5" />
+                                  <span>{n.voucher.code}</span>
+                                </div>
+                                {n.is_saved ? (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                                    <Check className="w-3 h-3" /> Đã lưu vào ví
+                                  </span>
+                                ) : (
+                                  <button
+                                    onClick={() => handleSaveVoucherFromNotif(n)}
+                                    disabled={savingVoucherId === n.voucher_id}
+                                    className="px-3 py-1 rounded-full bg-[#2C5E2E] text-white font-semibold text-[11px] hover:bg-[#234B25] disabled:opacity-50 cursor-pointer"
+                                  >
+                                    {savingVoucherId === n.voucher_id ? 'Đang lưu...' : 'Lưu mã'}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
 
             {/* Orders Button */}
             <button
@@ -273,6 +344,30 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               )}
             </button>
+
+            {/* User Account (far right, click to open profile) */}
+            {currentUser ? (
+              <button
+                onClick={onOpenProfile}
+                title="Thông tin tài khoản"
+                className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-full border border-[#E2D7C5] bg-white hover:border-[#2C5E2E] transition-colors cursor-pointer"
+              >
+                <div className="w-7 h-7 bg-[#2C5E2E] text-white rounded-full flex items-center justify-center font-bold text-xs uppercase">
+                  {currentUser.full_name?.charAt(0) || currentUser.email?.charAt(0) || 'U'}
+                </div>
+                <span className="hidden lg:block text-xs font-semibold text-[#2A1D13] max-w-[100px] truncate">
+                  {currentUser.full_name || 'Thành viên'}
+                </span>
+              </button>
+            ) : (
+              <button
+                onClick={onOpenAuth}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#E2D7C5] bg-white hover:border-[#2C5E2E] text-xs font-semibold text-[#2A1D13] cursor-pointer transition-colors"
+              >
+                <UserIcon className="w-3.5 h-3.5 text-[#2C5E2E]" />
+                <span className="hidden sm:inline">Đăng nhập</span>
+              </button>
+            )}
           </div>
         </div>
 

@@ -3,7 +3,7 @@ import { Outlet, NavLink, useNavigate } from "react-router";
 import {
   LayoutDashboard, Package, Warehouse, ShoppingCart, Users, BarChart3,
   Settings, ChevronLeft, ChevronRight, Bell, Moon, Sun,
-  Menu, X, ChevronDown, MessageSquare, LogOut, FolderTree
+  Menu, X, ChevronDown, MessageSquare, LogOut, FolderTree, Ticket
 } from "lucide-react";
 import { getLowStockItems } from "../../lib/services/inventoryService";
 import { getOrders } from "../../lib/services/orderService";
@@ -18,6 +18,7 @@ const allNavItems = [
   { path: "/", icon: LayoutDashboard, label: "Tổng quan", badge: null, roles: ["admin"] },
   { path: "/products", icon: Package, label: "Sản phẩm", badge: null, roles: ["admin", "sales", "warehouse"] },
   { path: "/categories", icon: FolderTree, label: "Danh mục", badge: null, roles: ["admin", "sales"] },
+  { path: "/vouchers", icon: Ticket, label: "Mã giảm giá", badge: null, roles: ["admin", "sales"] },
   { path: "/inventory", icon: Warehouse, label: "Kho hàng", badge: 3, roles: ["admin", "warehouse"] },
   { path: "/orders", icon: ShoppingCart, label: "Đơn hàng", badge: 15, roles: ["admin", "sales"] },
   { path: "/crm", icon: Users, label: "Khách hàng", badge: 8, roles: ["admin", "sales"] },

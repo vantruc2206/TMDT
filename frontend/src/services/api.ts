@@ -455,7 +455,52 @@ class ApiService {
     return this.getCart();
   }
 
-  // --- ORDERS & PAYMENTS ---
+  // --- ORDERS, VOUCHERS, NOTIFICATIONS & PAYMENTS ---
+  async getPublicVouchers(): Promise<any[]> {
+    try {
+      const data = await this.request<any[]>('/marketing/vouchers');
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async getSavedVouchers(): Promise<any[]> {
+    if (!this.getToken()) return [];
+    try {
+      const data = await this.request<any[]>('/marketing/vouchers/saved');
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async saveVoucher(voucherId: number): Promise<any> {
+    return this.request(`/marketing/vouchers/${voucherId}/save`, {
+      method: 'POST',
+    });
+  }
+
+  async getNotifications(): Promise<any[]> {
+    if (!this.getToken()) return [];
+    try {
+      const data = await this.request<any[]>('/marketing/notifications');
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async markNotificationRead(notifId: number): Promise<void> {
+    if (!this.getToken()) return;
+    await this.request(`/marketing/notifications/${notifId}/read`, { method: 'PATCH' });
+  }
+
+  async markAllNotificationsRead(): Promise<void> {
+    if (!this.getToken()) return;
+    await this.request('/marketing/notifications/read-all', { method: 'PATCH' });
+  }
+
   async applyVoucher(code: string, orderAmount: number): Promise<{ voucher_id: number; code: string; discount_applied: number; final_order_amount: number }> {
     return this.request('/marketing/vouchers/apply', {
       method: 'POST',

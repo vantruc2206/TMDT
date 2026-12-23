@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, User as UserIcon, Mail, Phone, MapPin, Shield, Edit3, Save, Package, CheckCircle2, Lock, Plus, Trash2 } from 'lucide-react';
+import { X, User as UserIcon, Mail, Phone, MapPin, Shield, Edit3, Save, Package, CheckCircle2, Lock, Plus, Trash2, LogOut } from 'lucide-react';
 import { api } from '../services/api';
 import {
   FALLBACK_PROVINCES,
@@ -15,6 +15,7 @@ interface UserProfileModalProps {
   currentUser: any;
   onUpdateUser: (updatedUser: any) => void;
   onOpenMyOrders: () => void;
+  onLogout?: () => void;
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
@@ -23,6 +24,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   currentUser,
   onUpdateUser,
   onOpenMyOrders,
+  onLogout,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -463,16 +465,21 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </form>
 
           {/* Section 3: Đổi mật khẩu bằng OTP */}
-          <div className="border-t border-[#E2D7C5] pt-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase text-[#2A1D13] flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#2C5E2E]" />
-                Bảo mật &amp; Đổi mật khẩu (OTP)
-              </h3>
+          <div className="border-t border-[#E2D7C5] pt-5">
+            <div className="flex items-center justify-between gap-4 bg-white rounded-2xl border border-[#E2D7C5] p-4">
+              <div className="space-y-0.5">
+                <h3 className="text-xs font-bold uppercase text-[#2A1D13] flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-[#2C5E2E]" />
+                  Bảo mật &amp; Đổi mật khẩu (OTP)
+                </h3>
+                <p className="text-[11px] text-[#5A4A3E]">
+                  Xác thực qua Gmail hoặc SĐT để cập nhật mật khẩu mới an toàn.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => {
-                  setShowChangePass(!showChangePass);
+                  setShowChangePass(true);
                   setPassStep('send');
                   setPassOtpInfo('');
                   setPassOtp('');
@@ -481,186 +488,298 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   setConfirmNewPass('');
                   setErrorMessage('');
                 }}
-                className="text-xs font-semibold text-[#2C5E2E] hover:underline cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#2C5E2E]/10 hover:bg-[#2C5E2E] text-[#2C5E2E] hover:text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
-                {showChangePass ? 'Đóng' : 'Đổi mật khẩu'}
+                Đổi mật khẩu
+              </button>
+            </div>
+          </div>
+
+          {onLogout && (
+            <div className="pt-4 border-t border-[#E2D7C5] flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onLogout();
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Đăng xuất tài khoản</span>
+              </button>
+            </div>
+          )}
+
+        </div>
+
+      </div>
+
+      {/* Dedicated Change Password Modal */}
+      {showChangePass && (
+        <div className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FAF8F4] w-full max-w-md rounded-3xl border border-[#E2D7C5] shadow-2xl overflow-hidden">
+            {/* Modal Header */}
+            <div className="bg-[#2C5E2E] px-6 py-4 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
+                  <Lock className="w-4 h-4 text-[#F3D58D]" />
+                </div>
+                <div>
+                  <h3 className="font-serif-heading text-base font-bold">Đổi mật khẩu tài khoản</h3>
+                  <p className="text-[11px] text-white/80">Xác thực bảo mật 3 bước qua OTP</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowChangePass(false);
+                  setErrorMessage('');
+                }}
+                className="p-1.5 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4 text-white" />
               </button>
             </div>
 
-            {showChangePass && (
-              <div className="bg-white rounded-2xl border border-[#E2D7C5] p-4 space-y-3">
-                {passStep === 'send' && (
-                  <>
-                    <p className="text-[11px] text-[#5A4A3E]">
-                      Bước 1/3: Chọn kênh nhận mã OTP (hiệu lực 3 phút) để đổi mật khẩu:
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPassChannel('email')}
-                        className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
-                          passChannel === 'email'
-                            ? 'bg-[#2C5E2E] text-white border-[#2C5E2E]'
-                            : 'bg-[#FAF8F4] text-[#5A4A3E] border-[#E2D7C5]'
-                        }`}
-                      >
-                        Gmail ({email || 'chưa có'})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPassChannel('phone')}
-                        className={`flex-1 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
-                          passChannel === 'phone'
-                            ? 'bg-[#2C5E2E] text-white border-[#2C5E2E]'
-                            : 'bg-[#FAF8F4] text-[#5A4A3E] border-[#E2D7C5]'
-                        }`}
-                      >
-                        SĐT ({phone || 'chưa có'})
-                      </button>
+            <div className="p-6 space-y-5">
+              {/* Stepper */}
+              <div className="grid grid-cols-3 gap-2 text-[11px] font-semibold">
+                {[
+                  { id: 'send', label: '1. Nhận OTP' },
+                  { id: 'verify', label: '2. Xác thực' },
+                  { id: 'reset', label: '3. Mật khẩu mới' },
+                ].map((st, idx) => {
+                  const stepOrder = { send: 0, verify: 1, reset: 2 };
+                  const currentIdx = stepOrder[passStep];
+                  const isActive = idx === currentIdx;
+                  const isDone = idx < currentIdx;
+                  return (
+                    <div
+                      key={st.id}
+                      className={`text-center py-2 px-2 rounded-xl border transition-colors ${
+                        isActive
+                          ? 'bg-[#2C5E2E] text-white border-[#2C5E2E]'
+                          : isDone
+                            ? 'bg-emerald-50 text-[#2C5E2E] border-emerald-200'
+                            : 'bg-white text-[#7A6A5C] border-[#E2D7C5]'
+                      }`}
+                    >
+                      {st.label}
                     </div>
+                  );
+                })}
+              </div>
+
+              {errorMessage && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  {errorMessage}
+                </div>
+              )}
+
+              {passStep === 'send' && (
+                <div className="space-y-4">
+                  <p className="text-xs text-[#5A4A3E] leading-relaxed">
+                    Chọn phương thức nhận mã OTP (hiệu lực 3 phút) để xác nhận chủ tài khoản:
+                  </p>
+                  <div className="space-y-2.5">
                     <button
                       type="button"
-                      disabled={passLoading}
-                      onClick={async () => {
-                        const target = passChannel === 'email' ? email : phone;
-                        if (!target) {
-                          setErrorMessage('Vui lòng cập nhật Email hoặc Số điện thoại trước.');
-                          return;
-                        }
-                        setPassLoading(true);
-                        setErrorMessage('');
-                        try {
-                          const res = await api.forgotPassword(target, passChannel);
-                          setPassStep('verify');
-                          setPassOtpInfo(res.message);
-                        } catch (err: any) {
-                          setErrorMessage(err?.message || 'Không thể gửi mã OTP.');
-                        } finally {
-                          setPassLoading(false);
-                        }
-                      }}
-                      className="w-full py-2.5 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      onClick={() => setPassChannel('email')}
+                      className={`w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                        passChannel === 'email'
+                          ? 'bg-white border-[#2C5E2E] ring-2 ring-[#2C5E2E]/15'
+                          : 'bg-white/70 border-[#E2D7C5] hover:border-[#2C5E2E]/50'
+                      }`}
                     >
-                      {passLoading ? 'Đang gửi mã...' : 'Gửi mã OTP xác nhận'}
-                    </button>
-                  </>
-                )}
-
-                {passStep === 'verify' && (
-                  <div className="space-y-3">
-                    {passOtpInfo && (
-                      <div className="p-2.5 rounded-xl bg-[#F2ECE1] border border-[#E2D7C5] text-[11px] text-[#5A4A3E]">
-                        {passOtpInfo}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Mail className="w-4 h-4 text-[#2C5E2E] shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#2A1D13]">Gửi qua Gmail</div>
+                          <div className="text-[11px] text-[#5A4A3E] truncate">{email || 'Chưa cập nhật email'}</div>
+                        </div>
                       </div>
-                    )}
+                      <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${passChannel === 'email' ? 'border-[#2C5E2E]' : 'border-[#C8B9A6]'}`}>
+                        {passChannel === 'email' && <span className="w-2 h-2 rounded-full bg-[#2C5E2E]" />}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPassChannel('phone')}
+                      className={`w-full p-3.5 rounded-2xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                        passChannel === 'phone'
+                          ? 'bg-white border-[#2C5E2E] ring-2 ring-[#2C5E2E]/15'
+                          : 'bg-white/70 border-[#E2D7C5] hover:border-[#2C5E2E]/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Phone className="w-4 h-4 text-[#2C5E2E] shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#2A1D13]">Gửi qua Số điện thoại</div>
+                          <div className="text-[11px] text-[#5A4A3E] truncate">{phone || 'Chưa cập nhật SĐT'}</div>
+                        </div>
+                      </div>
+                      <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${passChannel === 'phone' ? 'border-[#2C5E2E]' : 'border-[#C8B9A6]'}`}>
+                        {passChannel === 'phone' && <span className="w-2 h-2 rounded-full bg-[#2C5E2E]" />}
+                      </span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={passLoading}
+                    onClick={async () => {
+                      const target = passChannel === 'email' ? email : phone;
+                      if (!target) {
+                        setErrorMessage('Vui lòng cập nhật Email hoặc Số điện thoại trước.');
+                        return;
+                      }
+                      setPassLoading(true);
+                      setErrorMessage('');
+                      try {
+                        const res = await api.forgotPassword(target, passChannel);
+                        setPassStep('verify');
+                        setPassOtpInfo(res.message);
+                      } catch (err: any) {
+                        setErrorMessage(err?.message || 'Không thể gửi mã OTP.');
+                      } finally {
+                        setPassLoading(false);
+                      }
+                    }}
+                    className="w-full py-3 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors"
+                  >
+                    {passLoading ? 'Đang gửi mã...' : 'Gửi mã OTP xác nhận'}
+                  </button>
+                </div>
+              )}
+
+              {passStep === 'verify' && (
+                <div className="space-y-4">
+                  {passOtpInfo && (
+                    <div className="p-3 rounded-xl bg-[#F2ECE1] border border-[#E2D7C5] text-xs text-[#5A4A3E] leading-relaxed">
+                      {passOtpInfo}
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-xs font-semibold text-[#2A1D13] mb-1.5">
+                      Mã OTP 6 chữ số
+                    </label>
                     <input
                       type="text"
-                      placeholder="Bước 2/3: Nhập mã OTP 6 số (hiệu lực 3 phút)"
+                      placeholder="Nhập mã OTP (hiệu lực 3 phút)"
                       value={passOtp}
                       onChange={(e) => setPassOtp(e.target.value)}
-                      className="w-full bg-[#FAF8F4] border border-[#E2D7C5] rounded-xl px-3.5 py-2 text-xs"
+                      className="w-full bg-white border border-[#E2D7C5] rounded-xl px-4 py-2.5 text-sm font-mono tracking-widest text-center outline-none focus:border-[#2C5E2E]"
                     />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => { setPassStep('send'); setErrorMessage(''); }}
-                        className="px-4 py-2.5 rounded-full border border-[#E2D7C5] text-xs font-semibold text-[#5A4A3E] cursor-pointer"
-                      >
-                        Gửi lại mã
-                      </button>
-                      <button
-                        type="button"
-                        disabled={passLoading}
-                        onClick={async () => {
-                          if (!passOtp.trim()) {
-                            setErrorMessage('Vui lòng nhập mã OTP.');
-                            return;
-                          }
-                          setPassLoading(true);
-                          setErrorMessage('');
-                          try {
-                            const target = passChannel === 'email' ? email : phone;
-                            const res = await api.verifyOtp(target, passOtp.trim());
-                            setPassResetToken(res.reset_token);
-                            setPassStep('reset');
-                            setPassOtpInfo(res.message);
-                          } catch (err: any) {
-                            setErrorMessage(err?.message || 'Mã OTP không chính xác hoặc đã hết hạn.');
-                          } finally {
-                            setPassLoading(false);
-                          }
-                        }}
-                        className="flex-1 py-2.5 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                      >
-                        {passLoading ? 'Đang kiểm tra...' : 'Xác nhận OTP'}
-                      </button>
-                    </div>
                   </div>
-                )}
-
-                {passStep === 'reset' && (
-                  <div className="space-y-3">
-                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 font-medium">
-                      Bước 3/3: Đã xác thực OTP thành công. Vui lòng nhập mật khẩu mới:
-                    </div>
-                    <input
-                      type="password"
-                      placeholder="Mật khẩu mới (tối thiểu 6 ký tự)"
-                      value={newPass}
-                      onChange={(e) => setNewPass(e.target.value)}
-                      className="w-full bg-[#FAF8F4] border border-[#E2D7C5] rounded-xl px-3.5 py-2 text-xs"
-                    />
-                    <input
-                      type="password"
-                      placeholder="Xác nhận lại mật khẩu mới"
-                      value={confirmNewPass}
-                      onChange={(e) => setConfirmNewPass(e.target.value)}
-                      className="w-full bg-[#FAF8F4] border border-[#E2D7C5] rounded-xl px-3.5 py-2 text-xs"
-                    />
+                  <div className="flex gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => { setPassStep('send'); setErrorMessage(''); }}
+                      className="px-4 py-2.5 rounded-full border border-[#E2D7C5] bg-white text-xs font-semibold text-[#5A4A3E] hover:bg-[#F2ECE1] cursor-pointer"
+                    >
+                      Gửi lại mã
+                    </button>
                     <button
                       type="button"
                       disabled={passLoading}
                       onClick={async () => {
-                        if (newPass.length < 6) {
-                          setErrorMessage('Mật khẩu mới cần ít nhất 6 ký tự.');
-                          return;
-                        }
-                        if (newPass !== confirmNewPass) {
-                          setErrorMessage('Mật khẩu xác nhận không khớp. Vui lòng nhập lại.');
+                        if (!passOtp.trim()) {
+                          setErrorMessage('Vui lòng nhập mã OTP.');
                           return;
                         }
                         setPassLoading(true);
                         setErrorMessage('');
                         try {
                           const target = passChannel === 'email' ? email : phone;
-                          const res = await api.resetPassword(target, newPass, passResetToken);
-                          setSuccessMessage(res.message);
-                          setShowChangePass(false);
-                          setPassStep('send');
-                          setPassOtp('');
-                          setPassResetToken('');
-                          setNewPass('');
-                          setConfirmNewPass('');
-                          setTimeout(() => setSuccessMessage(''), 3000);
+                          const res = await api.verifyOtp(target, passOtp.trim());
+                          setPassResetToken(res.reset_token);
+                          setPassStep('reset');
+                          setPassOtpInfo(res.message);
                         } catch (err: any) {
-                          setErrorMessage(err?.message || 'Đổi mật khẩu thất bại.');
+                          setErrorMessage(err?.message || 'Mã OTP không chính xác hoặc đã hết hạn.');
                         } finally {
                           setPassLoading(false);
                         }
                       }}
-                      className="w-full py-2.5 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2.5 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
-                      {passLoading ? 'Đang lưu...' : 'Xác nhận đổi mật khẩu'}
+                      {passLoading ? 'Đang kiểm tra...' : 'Xác nhận OTP'}
                     </button>
                   </div>
-                )}
-              </div>
-            )}
+                </div>
+              )}
+
+              {passStep === 'reset' && (
+                <div className="space-y-4">
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Đã xác thực OTP thành công. Hãy nhập mật khẩu mới của bạn:</span>
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#2A1D13] mb-1">Mật khẩu mới</label>
+                      <input
+                        type="password"
+                        placeholder="Tối thiểu 6 ký tự"
+                        value={newPass}
+                        onChange={(e) => setNewPass(e.target.value)}
+                        className="w-full bg-white border border-[#E2D7C5] rounded-xl px-4 py-2.5 text-xs outline-none focus:border-[#2C5E2E]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#2A1D13] mb-1">Xác nhận mật khẩu mới</label>
+                      <input
+                        type="password"
+                        placeholder="Nhập lại mật khẩu mới"
+                        value={confirmNewPass}
+                        onChange={(e) => setConfirmNewPass(e.target.value)}
+                        className="w-full bg-white border border-[#E2D7C5] rounded-xl px-4 py-2.5 text-xs outline-none focus:border-[#2C5E2E]"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={passLoading}
+                    onClick={async () => {
+                      if (newPass.length < 6) {
+                        setErrorMessage('Mật khẩu mới cần ít nhất 6 ký tự.');
+                        return;
+                      }
+                      if (newPass !== confirmNewPass) {
+                        setErrorMessage('Mật khẩu xác nhận không khớp. Vui lòng nhập lại.');
+                        return;
+                      }
+                      setPassLoading(true);
+                      setErrorMessage('');
+                      try {
+                        const target = passChannel === 'email' ? email : phone;
+                        const res = await api.resetPassword(target, newPass, passResetToken);
+                        setSuccessMessage(res.message);
+                        setShowChangePass(false);
+                        setPassStep('send');
+                        setPassOtp('');
+                        setPassResetToken('');
+                        setNewPass('');
+                        setConfirmNewPass('');
+                        setTimeout(() => setSuccessMessage(''), 3000);
+                      } catch (err: any) {
+                        setErrorMessage(err?.message || 'Đổi mật khẩu thất bại.');
+                      } finally {
+                        setPassLoading(false);
+                      }
+                    }}
+                    className="w-full py-3 rounded-full bg-[#2C5E2E] hover:bg-[#224924] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {passLoading ? 'Đang lưu...' : 'Xác nhận đổi mật khẩu'}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-
         </div>
-
-      </div>
+      )}
     </div>
   );
 };

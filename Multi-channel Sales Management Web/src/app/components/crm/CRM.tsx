@@ -4,7 +4,7 @@ import {
   Users, MessageSquare, Star, Send, Search, Filter, Gift,
   AlertTriangle, Phone, Mail, ShoppingBag, Clock, Plus,
   ChevronRight, Award, BarChart2, Megaphone, CheckSquare, Bell,
-  MapPin, Package, XCircle, Camera, FileText, ChevronDown, CheckCircle, Truck
+  MapPin, Package, XCircle, Camera, FileText, ChevronDown, CheckCircle, Truck, Globe, Lock, X, Edit3, Trash2
 } from "lucide-react";
 import { formatVND } from "../../data/mockData";
 import { useTheme } from "../Layout";
@@ -65,6 +65,7 @@ export function CRM() {
   const [voucherForm, setVoucherForm] = useState({
     name: "",
     code: "",
+    visibility: "public" as "public" | "private",
     discount_type: "percent" as "percent" | "fixed",
     discount_value: 10,
     max_discount_amount: "",
@@ -72,8 +73,19 @@ export function CRM() {
     usage_limit: "",
     starts_at: "",
     expires_at: "",
+    notifyMode: "none" as "none" | "all" | "selected",
+    notifyUserIds: [] as number[],
   });
   const [creatingVoucher, setCreatingVoucher] = useState(false);
+  const [editingVoucherId, setEditingVoucherId] = useState<number | null>(null);
+  const [notifyVoucher, setNotifyVoucher] = useState<any | null>(null);
+  const [notifyForm, setNotifyForm] = useState({
+    send_to_all: true,
+    selectedUserIds: [] as number[],
+    title: "",
+    message: "",
+  });
+  const [sendingNotify, setSendingNotify] = useState(false);
 
   // Fetch Chat Sessions
   const fetchSessions = async () => {
@@ -610,7 +622,23 @@ export function CRM() {
       {activeTab === "broadcast" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className={`p-5 rounded-2xl border ${cardBg}`}>
-            <h3 className={`font-semibold mb-4 ${textPrimary}`}>⏰ Đặt lịch Sự kiện Khuyến mãi &amp; Voucher tự động</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className={`font-semibold ${textPrimary}`}>
+                {editingVoucherId ? "✏️ Chỉnh sửa Mã Voucher & Sự kiện" : "⏰ Đặt lịch Sự kiện Khuyến mãi & Voucher tự động"}
+              </h3>
+              {editingVoucherId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingVoucherId(null);
+                    setVoucherForm({ name: "", code: "", visibility: "public", discount_type: "percent", discount_value: 10, max_discount_amount: "", min_order_amount: 0, usage_limit: "", starts_at: "", expires_at: "", notifyMode: "none", notifyUserIds: [] });
+                  }}
+                  className="text-xs font-medium text-gray-500 hover:text-gray-800 underline cursor-pointer"
+                >
+                  Hủy sửa
+                </button>
+              )}
+            </div>
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
@@ -694,6 +722,79 @@ export function CRM() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 gap-2">
+                <div>
+                  <label className={`block text-xs font-medium mb-1 ${textSec}`}>Loại phát hành</label>
+                  <select
+                    value={voucherForm.visibility}
+                    onChange={e => setVoucherForm(f => ({ ...f, visibility: e.target.value as any }))}
+                    className={`w-full px-3 py-2 rounded-xl border text-xs outline-none ${inputBg}`}
+                  >
+                    <option value="public">Công khai (ai cũng có trên web)</option>
+                    <option value="private">Giới hạn / Riêng (gửi thông báo)</option>
+                  </select>
+                </div>
+
+                {voucherForm.visibility === "private" && (
+                  <div className={`p-3 rounded-xl border space-y-2 ${dark ? "border-amber-800 bg-amber-950/20" : "border-amber-200 bg-amber-50/70"}`}>
+                    <div className={`text-xs font-semibold ${dark ? "text-amber-200" : "text-amber-900"}`}>
+                      Gửi thông báo mã này cho ai khi tạo?
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { id: "none", label: "Chưa gửi ngay" },
+                        { id: "all", label: "Tất cả khách hàng" },
+                        { id: "selected", label: "Chọn khách cụ thể" },
+                      ].map(opt => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setVoucherForm(f => ({ ...f, notifyMode: opt.id as any }))}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
+                            voucherForm.notifyMode === opt.id
+                              ? "bg-blue-600 text-white border-blue-600"
+                              : dark ? "bg-gray-800 border-gray-700 text-gray-300" : "bg-white border-gray-200 text-gray-700"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {voucherForm.notifyMode === "selected" && (
+                      <div className={`max-h-36 overflow-y-auto rounded-xl border p-2 space-y-1 ${inputBg}`}>
+                        {customersData.length === 0 ? (
+                          <p className={`text-xs p-2 ${textSec}`}>Chưa có khách hàng nào.</p>
+                        ) : (
+                          customersData.map(c => {
+                            const uid = Number(c.id);
+                            const checked = voucherForm.notifyUserIds.includes(uid);
+                            return (
+                              <label key={c.id} className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-black/5 text-xs cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => {
+                                    setVoucherForm(f => ({
+                                      ...f,
+                                      notifyUserIds: checked
+                                        ? f.notifyUserIds.filter(x => x !== uid)
+                                        : [...f.notifyUserIds, uid],
+                                    }));
+                                  }}
+                                />
+                                <span className="font-medium">{c.name || c.email}</span>
+                                <span className={textSec}>({c.phone || c.email})</span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className={`block text-xs font-medium mb-1 ${textSec}`}>Thời gian tự mở (Bắt đầu)</label>
@@ -719,31 +820,61 @@ export function CRM() {
                 disabled={creatingVoucher}
                 onClick={async () => {
                   if (!voucherForm.code.trim()) return toast.error("Vui lòng nhập mã Voucher.");
+                  if (voucherForm.visibility === "private" && voucherForm.notifyMode === "selected" && voucherForm.notifyUserIds.length === 0) {
+                    return toast.error("Vui lòng chọn ít nhất 1 khách hàng để gửi thông báo.");
+                  }
                   setCreatingVoucher(true);
                   try {
-                    const res = await fetch(`${API_BASE}/marketing/vouchers`, {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        name: voucherForm.name.trim() || undefined,
-                        code: voucherForm.code.trim().toUpperCase(),
-                        discount_type: voucherForm.discount_type,
-                        discount_value: voucherForm.discount_value,
-                        max_discount_amount: voucherForm.max_discount_amount ? Number(voucherForm.max_discount_amount) : null,
-                        min_order_amount: voucherForm.min_order_amount || 0,
-                        usage_limit: voucherForm.usage_limit ? Number(voucherForm.usage_limit) : null,
-                        starts_at: voucherForm.starts_at ? new Date(voucherForm.starts_at).toISOString() : null,
-                        expires_at: voucherForm.expires_at ? new Date(voucherForm.expires_at).toISOString() : null,
-                        is_active: true,
-                      }),
-                    });
+                    const payloadBody = {
+                      name: voucherForm.name.trim() || undefined,
+                      code: voucherForm.code.trim().toUpperCase(),
+                      visibility: voucherForm.visibility,
+                      discount_type: voucherForm.discount_type,
+                      discount_value: voucherForm.discount_value,
+                      max_discount_amount: voucherForm.max_discount_amount ? Number(voucherForm.max_discount_amount) : null,
+                      min_order_amount: voucherForm.min_order_amount || 0,
+                      usage_limit: voucherForm.usage_limit ? Number(voucherForm.usage_limit) : null,
+                      starts_at: voucherForm.starts_at ? new Date(voucherForm.starts_at).toISOString() : null,
+                      expires_at: voucherForm.expires_at ? new Date(voucherForm.expires_at).toISOString() : null,
+                      is_active: true,
+                    };
+                    const res = await fetch(
+                      editingVoucherId ? `${API_BASE}/marketing/vouchers/${editingVoucherId}` : `${API_BASE}/marketing/vouchers`,
+                      {
+                        method: editingVoucherId ? "PUT" : "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payloadBody),
+                      }
+                    );
                     if (res.ok) {
-                      toast.success(`Đã đặt lịch mã khuyến mãi ${voucherForm.code.toUpperCase()}!`);
-                      setVoucherForm({ name: "", code: "", discount_type: "percent", discount_value: 10, max_discount_amount: "", min_order_amount: 0, usage_limit: "", starts_at: "", expires_at: "" });
+                      const savedV = await res.json();
+                      if (voucherForm.visibility === "private" && voucherForm.notifyMode !== "none" && savedV?.id) {
+                        await fetch(`${API_BASE}/marketing/vouchers/${savedV.id}/send-notification`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            send_to_all: voucherForm.notifyMode === "all",
+                            user_ids: voucherForm.notifyMode === "selected" ? voucherForm.notifyUserIds : undefined,
+                          }),
+                        });
+                        toast.success(
+                          editingVoucherId
+                            ? `Đã cập nhật mã ${savedV.code} & gửi thông báo!`
+                            : `Đã tạo mã riêng ${savedV.code} & gửi thông báo lên web!`
+                        );
+                      } else {
+                        toast.success(
+                          editingVoucherId
+                            ? `Đã cập nhật mã khuyến mãi ${savedV.code}!`
+                            : `Đã đặt lịch mã khuyến mãi ${savedV.code}!`
+                        );
+                      }
+                      setEditingVoucherId(null);
+                      setVoucherForm({ name: "", code: "", visibility: "public", discount_type: "percent", discount_value: 10, max_discount_amount: "", min_order_amount: 0, usage_limit: "", starts_at: "", expires_at: "", notifyMode: "none", notifyUserIds: [] });
                       loadVouchers();
                     } else {
                       const err = await res.json();
-                      toast.error(err.detail || "Không thể tạo mã khuyến mãi.");
+                      toast.error(err.detail || "Không thể lưu mã khuyến mãi.");
                     }
                   } finally {
                     setCreatingVoucher(false);
@@ -752,7 +883,7 @@ export function CRM() {
                 className="w-full py-3 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 <Megaphone className="w-4 h-4" />
-                {creatingVoucher ? "Đang lưu lịch..." : "Tạo & Đặt Lịch Khuyến Mãi"}
+                {creatingVoucher ? "Đang lưu..." : editingVoucherId ? "Lưu cập nhật Voucher" : "Tạo & Đặt Lịch Khuyến Mãi"}
               </button>
             </div>
           </div>
@@ -776,8 +907,17 @@ export function CRM() {
                     return (
                       <div key={v.id} className={`p-3 rounded-xl border ${dark ? "border-gray-700 bg-gray-800/60" : "border-gray-200 bg-gray-50"} flex items-center justify-between gap-2`}>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-mono font-bold text-xs text-blue-600">{v.code}</span>
+                            {v.visibility === "private" ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800">
+                                <Lock className="w-2.5 h-2.5" /> Giới hạn / Riêng
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-800">
+                                <Globe className="w-2.5 h-2.5" /> Công khai
+                              </span>
+                            )}
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${stBadge.cls}`}>{stBadge.text}</span>
                           </div>
                           <div className={`text-xs font-medium truncate ${textPrimary}`}>{v.name || v.code}</div>
@@ -785,15 +925,110 @@ export function CRM() {
                             Giảm {v.discount_type === "percent" ? `${v.discount_value}%` : formatVND(v.discount_value)} • Đã dùng {v.used_count}{v.usage_limit ? `/${v.usage_limit}` : ""}
                           </div>
                         </div>
-                        <button
-                          onClick={async () => {
-                            const res = await fetch(`${API_BASE}/marketing/vouchers/${v.id}/toggle`, { method: "PATCH" });
-                            if (res.ok) loadVouchers();
-                          }}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${dark ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-300 text-gray-700 hover:bg-white"}`}
-                        >
-                          {v.is_active ? "Tạm dừng" : "Mở lại"}
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                          <button
+                            onClick={() => {
+                              const toLocalInput = (iso?: string | null) => {
+                                if (!iso) return "";
+                                const d = new Date(iso);
+                                if (isNaN(d.getTime())) return "";
+                                const pad = (n: number) => String(n).padStart(2, "0");
+                                return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                              };
+                              setEditingVoucherId(v.id);
+                              setVoucherForm({
+                                name: v.name || "",
+                                code: v.code || "",
+                                visibility: v.visibility === "private" ? "private" : "public",
+                                discount_type: v.discount_type || "percent",
+                                discount_value: Number(v.discount_value || 0),
+                                max_discount_amount: v.max_discount_amount != null ? String(v.max_discount_amount) : "",
+                                min_order_amount: Number(v.min_order_amount || 0),
+                                usage_limit: v.usage_limit != null ? String(v.usage_limit) : "",
+                                starts_at: toLocalInput(v.starts_at),
+                                expires_at: toLocalInput(v.expires_at),
+                                notifyMode: "none",
+                                notifyUserIds: [],
+                              });
+                            }}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border cursor-pointer ${dark ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-300 text-gray-700 hover:bg-white"}`}
+                            title="Chỉnh sửa mã này"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            <span>Sửa</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              setNotifyVoucher(v);
+                              setNotifyForm({
+                                send_to_all: true,
+                                selectedUserIds: [],
+                                title: `Tặng bạn mã ưu đãi ${v.code}`,
+                                message: "",
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-600 hover:bg-blue-100 cursor-pointer"
+                            title="Gửi thông báo mã này lên web"
+                          >
+                            <Send className="w-3 h-3" />
+                            <span>Gửi TB</span>
+                          </button>
+                          <button
+                            onClick={async () => {
+                              const wasInactive = !v.is_active;
+                              const res = await fetch(`${API_BASE}/marketing/vouchers/${v.id}/toggle`, { method: "PATCH" });
+                              if (res.ok) {
+                                await loadVouchers();
+                                if (wasInactive) {
+                                  const toLocalInput = (iso?: string | null) => {
+                                    if (!iso) return "";
+                                    const d = new Date(iso);
+                                    if (isNaN(d.getTime())) return "";
+                                    const pad = (n: number) => String(n).padStart(2, "0");
+                                    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                                  };
+                                  setEditingVoucherId(v.id);
+                                  setVoucherForm({
+                                    name: v.name || "",
+                                    code: v.code || "",
+                                    visibility: v.visibility === "private" ? "private" : "public",
+                                    discount_type: v.discount_type || "percent",
+                                    discount_value: Number(v.discount_value || 0),
+                                    max_discount_amount: v.max_discount_amount != null ? String(v.max_discount_amount) : "",
+                                    min_order_amount: Number(v.min_order_amount || 0),
+                                    usage_limit: v.usage_limit != null ? String(v.usage_limit) : "",
+                                    starts_at: toLocalInput(v.starts_at),
+                                    expires_at: toLocalInput(v.expires_at),
+                                    notifyMode: "none",
+                                    notifyUserIds: [],
+                                  });
+                                  toast.success(`Đã mở lại mã ${v.code}. Bạn có thể điều chỉnh lại thông tin bên trái.`);
+                                }
+                              }
+                            }}
+                            className={`px-2 py-1 rounded-lg text-xs font-medium border cursor-pointer ${dark ? "border-gray-600 text-gray-300 hover:bg-gray-700" : "border-gray-300 text-gray-700 hover:bg-white"}`}
+                          >
+                            {v.is_active ? "Tạm dừng" : "Mở lại"}
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (!window.confirm(`Xóa mã khuyến mãi ${v.code}?`)) return;
+                              const res = await fetch(`${API_BASE}/marketing/vouchers/${v.id}`, { method: "DELETE" });
+                              if (res.ok) {
+                                toast.success(`Đã xóa mã ${v.code}.`);
+                                if (editingVoucherId === v.id) setEditingVoucherId(null);
+                                loadVouchers();
+                              } else {
+                                const err = await res.json().catch(() => ({}));
+                                toast.error(err.detail || "Không thể xóa mã này.");
+                              }
+                            }}
+                            className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 cursor-pointer"
+                            title="Xóa mã"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     );
                   })
@@ -892,6 +1127,129 @@ export function CRM() {
             channel: selectedCustomer?.channel || "website"
           }}
         />
+      )}
+
+      {/* Modal Gửi thông báo mã ưu đãi lên web */}
+      {notifyVoucher && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className={`w-full max-w-md rounded-2xl border p-6 space-y-4 ${cardBg}`}>
+            <div className="flex items-center justify-between">
+              <h3 className={`font-bold text-base flex items-center gap-2 ${textPrimary}`}>
+                <Send className="w-4 h-4 text-blue-500" />
+                <span>Gửi thông báo mã {notifyVoucher.code}</span>
+              </h3>
+              <button onClick={() => setNotifyVoucher(null)} className="p-1 rounded-lg hover:bg-gray-100">
+                <X className="w-4 h-4 text-gray-400" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNotifyForm(f => ({ ...f, send_to_all: true }))}
+                  className={`flex-1 py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer ${notifyForm.send_to_all ? "bg-blue-600 text-white border-blue-600" : inputBg}`}
+                >
+                  <Users className="w-3.5 h-3.5" /> Tất cả khách hàng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotifyForm(f => ({ ...f, send_to_all: false }))}
+                  className={`flex-1 py-2 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer ${!notifyForm.send_to_all ? "bg-blue-600 text-white border-blue-600" : inputBg}`}
+                >
+                  <CheckSquare className="w-3.5 h-3.5" /> Chọn khách cụ thể
+                </button>
+              </div>
+
+              {!notifyForm.send_to_all && (
+                <div className={`max-h-40 overflow-y-auto rounded-xl border p-2 space-y-1 ${inputBg}`}>
+                  {customersData.map(c => {
+                    const uid = Number(c.id);
+                    const checked = notifyForm.selectedUserIds.includes(uid);
+                    return (
+                      <label key={c.id} className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-black/5 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            setNotifyForm(f => ({
+                              ...f,
+                              selectedUserIds: checked
+                                ? f.selectedUserIds.filter(x => x !== uid)
+                                : [...f.selectedUserIds, uid],
+                            }));
+                          }}
+                        />
+                        <span className="font-medium">{c.name || c.email}</span>
+                        <span className={textSec}>({c.phone || c.email})</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div>
+                <label className={`block text-xs font-medium mb-1 ${textSec}`}>Tiêu đề thông báo</label>
+                <input
+                  type="text"
+                  value={notifyForm.title}
+                  onChange={e => setNotifyForm(f => ({ ...f, title: e.target.value }))}
+                  className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`}
+                />
+              </div>
+
+              <div>
+                <label className={`block text-xs font-medium mb-1 ${textSec}`}>Nội dung (để trống sẽ tự tạo theo mã)</label>
+                <textarea
+                  rows={3}
+                  value={notifyForm.message}
+                  onChange={e => setNotifyForm(f => ({ ...f, message: e.target.value }))}
+                  placeholder="VD: Dành riêng cho khách hàng thân thiết..."
+                  className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => setNotifyVoucher(null)} className="px-4 py-2 rounded-xl border text-sm cursor-pointer">
+                Hủy
+              </button>
+              <button
+                disabled={sendingNotify}
+                onClick={async () => {
+                  if (!notifyForm.send_to_all && notifyForm.selectedUserIds.length === 0) {
+                    toast.error("Hãy chọn ít nhất 1 khách hàng hoặc chọn Tất cả khách hàng.");
+                    return;
+                  }
+                  setSendingNotify(true);
+                  try {
+                    const res = await fetch(`${API_BASE}/marketing/vouchers/${notifyVoucher.id}/send-notification`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        send_to_all: notifyForm.send_to_all,
+                        user_ids: notifyForm.send_to_all ? undefined : notifyForm.selectedUserIds,
+                        title: notifyForm.title.trim() || undefined,
+                        message: notifyForm.message.trim() || undefined,
+                      }),
+                    });
+                    if (res.ok) {
+                      toast.success(`Đã gửi thông báo mã ${notifyVoucher.code} tới khách hàng!`);
+                      setNotifyVoucher(null);
+                    } else {
+                      toast.error("Lỗi khi gửi thông báo.");
+                    }
+                  } finally {
+                    setSendingNotify(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+              >
+                {sendingNotify ? "Đang gửi..." : "Gửi thông báo"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

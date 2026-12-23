@@ -12,7 +12,7 @@ from app.modules.auth.models import User, UserRole
 from app.modules.auth.router import get_current_user
 from app.modules.catalog.models import ProductVariant, Product
 from app.modules.inventory.models import Inventory, StockMovement, MovementType
-from app.modules.marketing.models import Voucher, OrderVoucher, DiscountType
+from app.modules.marketing.models import Voucher, OrderVoucher, UserVoucher, DiscountType
 from app.modules.sales.models import (
     Cart, CartItem, Order, OrderItem, OrderStatusHistory, OrderStatus,
     Payment, PaymentStatus, Shipment, ShipmentStatus
@@ -336,6 +336,13 @@ def create_order(
             voucher_id=applied_voucher.id,
             discount_applied=discount_applied,
         ))
+        saved_uv = db.query(UserVoucher).filter(
+            UserVoucher.user_id == current_user.id,
+            UserVoucher.voucher_id == applied_voucher.id,
+        ).first()
+        if saved_uv:
+            saved_uv.is_used = True
+            saved_uv.used_at = datetime.utcnow()
 
     for oi in order_items_data:
         db_item = OrderItem(

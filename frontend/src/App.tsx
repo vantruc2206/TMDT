@@ -479,6 +479,12 @@ export function App() {
         currentUser={currentUser}
         onUpdateUser={setCurrentUser}
         onOpenMyOrders={() => setIsMyOrdersOpen(true)}
+        onLogout={() => {
+          api.clearToken();
+          setCurrentUser(null);
+          setCartItems([]);
+          localStorage.removeItem('demo_cart');
+        }}
       />
       {/* Live Chat Widget */}
       <ChatWidget
