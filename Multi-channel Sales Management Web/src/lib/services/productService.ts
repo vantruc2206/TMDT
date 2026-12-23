@@ -146,7 +146,7 @@ export async function createProduct(
     const payload = {
       name: data.name || "Sản phẩm mới",
       slug,
-      description: data.description || "Mô tả sản phẩm",
+      description: data.description?.trim() || "",
       base_price: minVarPrice > 0 ? minVarPrice : (data.sell_price || 100000),
       status: data.status || "active",
       category_id: data.category_id || 1,

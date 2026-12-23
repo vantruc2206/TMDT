@@ -129,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => scrollToSection('village-story')}
               className="hover:text-[#E2D7C5] transition-colors cursor-pointer"
             >
-              Làng nghề Thái Mỹ
+              Làng nghề
             </button>
           </div>
         </div>
@@ -283,11 +283,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               onNavigateHome();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${
-              activeView === 'home' && activeHomeSection === 'top'
-                ? 'font-semibold text-[#2C5E2E]'
-                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
-            }`}
+            className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${activeView === 'home' && activeHomeSection === 'top'
+              ? 'font-semibold text-[#2C5E2E]'
+              : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
+              }`}
           >
             <Home className={`w-3.5 h-3.5 ${activeView === 'home' && activeHomeSection === 'top' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'}`} />
             <span>Trang chủ</span>
@@ -295,33 +294,30 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={onNavigateCatalog}
-            className={`shrink-0 transition-colors cursor-pointer ${
-              activeView === 'catalog'
-                ? 'font-semibold text-[#2C5E2E]'
-                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
-            }`}
+            className={`shrink-0 transition-colors cursor-pointer ${activeView === 'catalog'
+              ? 'font-semibold text-[#2C5E2E]'
+              : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
+              }`}
           >
             Sản phẩm
           </button>
 
           <button
             onClick={() => scrollToSection('village-story')}
-            className={`shrink-0 transition-colors cursor-pointer ${
-              isStoryActive
-                ? 'font-semibold text-[#2C5E2E]'
-                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
-            }`}
+            className={`shrink-0 transition-colors cursor-pointer ${isStoryActive
+              ? 'font-semibold text-[#2C5E2E]'
+              : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
+              }`}
           >
             Câu chuyện làng nghề
           </button>
 
           <button
             onClick={() => scrollToSection('companion-fund')}
-            className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${
-              isFundActive
-                ? 'font-semibold text-[#2C5E2E]'
-                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
-            }`}
+            className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${isFundActive
+              ? 'font-semibold text-[#2C5E2E]'
+              : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
+              }`}
           >
             <Sprout className={`w-3.5 h-3.5 ${isFundActive ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'}`} />
             <span>Quỹ Đồng Hành</span>
@@ -330,11 +326,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           {onOpenPolicy && (
             <button
               onClick={onOpenPolicy}
-              className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${
-                activeView === 'policy'
-                  ? 'font-semibold text-[#2C5E2E]'
-                  : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
-              }`}
+              className={`shrink-0 transition-colors cursor-pointer flex items-center gap-1 ${activeView === 'policy'
+                ? 'font-semibold text-[#2C5E2E]'
+                : 'text-[#5A4A3E] hover:text-[#2C5E2E]'
+                }`}
             >
               <FileText className={`w-3.5 h-3.5 ${activeView === 'policy' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'}`} />
               <span>Điều khoản hỗ trợ</span>

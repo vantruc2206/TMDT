@@ -11,7 +11,10 @@ import {
   getProducts, createProduct, updateProduct, deleteProduct, uploadProductImage,
   type Product, type ProductVariantItem
 } from "../../../lib/services/productService";
-import { getCategories, Category as DynamicCategory } from "../../../lib/services/categoryService";
+import {
+  getCategories, getAttributes, createAttribute, updateCategory,
+  Category as DynamicCategory
+} from "../../../lib/services/categoryService";
 
 const channelIcons: Record<string, { label: string; color: string; name: string }> = {
   shopee: { label: "S", color: "bg-orange-500", name: "Shopee" },
@@ -21,7 +24,7 @@ const channelIcons: Record<string, { label: string; color: string; name: string 
 };
 
 type ProductForm = {
-  sku: string; name: string; category: string; category_id?: number;
+  sku: string; name: string; description: string; category: string; category_id?: number;
   sell_price: number; cost_price: number;
   brand_name: string; skin_type: string;
   dynamicAttributes: Record<string, string>;
@@ -55,6 +58,7 @@ export function Products() {
   const [bulkPrice, setBulkPrice] = useState(0);
   const [customVariantCols, setCustomVariantCols] = useState<{ code: string; name: string }[]>([]);
   const [newVariantAttrName, setNewVariantAttrName] = useState("");
+  const [addingAttr, setAddingAttr] = useState(false);
 
   const defaultChannelConfig = {
     shopee: { status: "active" },
@@ -65,7 +69,7 @@ export function Products() {
 
   // Form state
   const [form, setForm] = useState<ProductForm>({
-    sku: "", name: "", category: "Đồ bàn ăn & bếp", category_id: undefined,
+    sku: "", name: "", description: "", category: "Đồ bàn ăn & bếp", category_id: undefined,
     sell_price: 0, cost_price: 0,
     brand_name: "", skin_type: "",
     dynamicAttributes: {},
@@ -145,6 +149,7 @@ export function Products() {
     const allowedCodes = new Set(
       matchedCat?.category_attributes?.map((ca: any) => ca.attribute?.code).filter(Boolean) || []
     );
+    customVariantCols.forEach(c => allowedCodes.add(c.code));
     allowedCodes.add("brand_name");
     allowedCodes.add("skin_type");
 
@@ -267,7 +272,7 @@ export function Products() {
   function openAdd() {
     const firstCat = dbCategories.length > 0 ? dbCategories[0] : null;
     setForm({
-      sku: "", name: "",
+      sku: "", name: "", description: "",
       category: firstCat ? firstCat.name : "Đồ bàn ăn & bếp",
       category_id: firstCat ? firstCat.id : undefined,
       sell_price: 0, cost_price: 0,
@@ -303,7 +308,7 @@ export function Products() {
     setCustomVariantCols([]);
     setNewVariantAttrName("");
     setForm({
-      sku: p.sku, name: p.name,
+      sku: p.sku, name: p.name, description: p.description || "",
       category: p.category ?? catObj?.name ?? "Đồ bàn ăn & bếp",
       category_id: p.category_id ?? catObj?.id,
       sell_price: p.sell_price, cost_price: p.cost_price,
@@ -837,27 +842,12 @@ export function Products() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div className="col-span-2 sm:col-span-1">
                   <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Tên sản phẩm *</label>
                   <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                     type="text" placeholder="Nhập tên sản phẩm" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
                 </div>
-                <div>
-                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Mã SKU *</label>
-                  <input value={form.sku} onChange={e => setForm(f => ({ ...f, sku: e.target.value }))}
-                    type="text" placeholder="VD: AO-POLO-001" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
-                </div>
-                <div>
-                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Giá bán</label>
-                  <input value={form.sell_price} onChange={e => setForm(f => ({ ...f, sell_price: Number(e.target.value) }))}
-                    type="number" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
-                </div>
-                <div>
-                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Giá vốn</label>
-                  <input value={form.cost_price} onChange={e => setForm(f => ({ ...f, cost_price: Number(e.target.value) }))}
-                    type="number" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
-                </div>
-                 <div>
+                <div className="col-span-2 sm:col-span-1">
                   <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Danh mục</label>
                   <select
                     value={form.category}
@@ -893,21 +883,62 @@ export function Products() {
                   </select>
                 </div>
                 <div>
-                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Làng nghề / Thương hiệu</label>
-                  <input value={form.brand_name} onChange={e => setForm(f => ({ ...f, brand_name: e.target.value, dynamicAttributes: { ...f.dynamicAttributes, brand_name: e.target.value } }))}
-                    type="text" placeholder="VD: Nếp Tre - Thái Mỹ" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
+                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Giá vốn (đ)</label>
+                  <input value={form.cost_price} onChange={e => setForm(f => ({ ...f, cost_price: Number(e.target.value) }))}
+                    type="number" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
                 </div>
                 <div>
-                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Chất liệu / Quy cách</label>
-                  <input value={form.skin_type} onChange={e => setForm(f => ({ ...f, skin_type: e.target.value, dynamicAttributes: { ...f.dynamicAttributes, skin_type: e.target.value } }))}
-                    type="text" placeholder="VD: Tre nứa xử lý nhiệt" className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`} />
+                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Giá hiển thị trên web</label>
+                  <div className={`w-full px-3 py-2 rounded-xl border text-sm font-semibold ${dark ? "bg-gray-800/50 border-gray-700 text-emerald-400" : "bg-emerald-50/60 border-emerald-200 text-emerald-700"}`}>
+                    {(() => {
+                      const prices = (form.variantItems || []).map(v => Number(v.price) || 0).filter(p => p > 0);
+                      const minP = prices.length > 0 ? Math.min(...prices) : (form.sell_price || 0);
+                      return minP > 0 ? formatVND(minP) : "Nhập giá ở biến thể bên dưới";
+                    })()}
+                  </div>
+                  <p className="text-[10px] text-gray-400 mt-1">Tự động lấy giá thấp nhất từ các biến thể bên dưới</p>
+                </div>
+                <div className="col-span-2">
+                  <label className={`block text-xs font-medium mb-1.5 ${textSec}`}>Mô tả sản phẩm</label>
+                  <textarea
+                    rows={3}
+                    value={form.description}
+                    onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                    placeholder="Viết mô tả chi tiết về công dụng, chất liệu, cách bảo quản, nguồn gốc sản phẩm..."
+                    className={`w-full px-3 py-2 rounded-xl border text-sm outline-none resize-y ${inputBg}`}
+                  />
                 </div>
               </div>
 
               {/* Dynamic Category Attributes Section */}
               {(() => {
+                const normKeyLocal = (s: string) =>
+                  s
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[đĐ]/g, "d")
+                    .replace(/[^a-z0-9]/g, "");
+
+                const getDynAttrValue = (code: string, name: string): string => {
+                  if (form.dynamicAttributes[code] !== undefined && form.dynamicAttributes[code] !== "") {
+                    return String(form.dynamicAttributes[code]);
+                  }
+                  const targetCode = normKeyLocal(code);
+                  const targetName = normKeyLocal(name);
+                  for (const [k, val] of Object.entries(form.dynamicAttributes || {})) {
+                    const nk = normKeyLocal(k);
+                    if ((nk === targetCode || nk === targetName) && val !== undefined && val !== "") {
+                      return String(val);
+                    }
+                  }
+                  return "";
+                };
+
                 const selectedCatObj = dbCategories.find(c => c.id === form.category_id || c.name === form.category);
-                const catAttrs = selectedCatObj?.category_attributes || [];
+                const catAttrs = (selectedCatObj?.category_attributes || []).filter(
+                  ca => ca.attribute && ca.attribute.code !== "brand_name" && ca.attribute.code !== "skin_type"
+                );
                 return (
                   <div className={`mt-4 pt-4 border-t ${dark ? "border-gray-800" : "border-gray-100"}`}>
                     <div className="flex items-center justify-between mb-3">
@@ -922,8 +953,6 @@ export function Products() {
                           const attr = ca.attribute;
                           if (!attr) return null;
                           const attrCode = attr.code;
-                          // Avoid duplicating fixed brand_name / skin_type inputs if already rendered above
-                          if (attrCode === "brand_name" || attrCode === "skin_type") return null;
 
                           return (
                             <div key={attr.id}>
@@ -932,22 +961,27 @@ export function Products() {
                               </label>
                               <input
                                 type={attr.data_type === "number" ? "number" : "text"}
-                                value={form.dynamicAttributes[attrCode] ?? ""}
+                                value={getDynAttrValue(attrCode, attr.name)}
                                 onChange={e => {
                                   const val = e.target.value;
-                                  setForm(f => ({
-                                    ...f,
-                                    dynamicAttributes: {
-                                      ...f.dynamicAttributes,
-                                      [attrCode]: val
-                                    }
-                                  }));
+                                  setForm(f => {
+                                    const nextAttrs: Record<string, string> = {};
+                                    const targetNorm = normKeyLocal(attrCode);
+                                    Object.entries(f.dynamicAttributes || {}).forEach(([k, v]) => {
+                                      if (normKeyLocal(k) !== targetNorm) nextAttrs[k] = v;
+                                    });
+                                    nextAttrs[attrCode] = val;
+                                    return {
+                                      ...f,
+                                      dynamicAttributes: nextAttrs
+                                    };
+                                  });
                                 }}
-                                placeholder={`VD: 36, 37, 38 hoặc Đỏ, Xanh...`}
+                                placeholder={`VD: Nhập ${attr.name.toLowerCase()} (nhiều giá trị cách nhau dấu phẩy)`}
                                 className={`w-full px-3 py-2 rounded-xl border text-sm outline-none ${inputBg}`}
                               />
                               <p className="text-[10px] text-gray-400 mt-1">
-                                💡 Nhập nhiều giá trị phân cách bằng dấu phẩy (VD: 36, 37, 38 hoặc Đỏ, Xanh)
+                                💡 Nhập nhiều giá trị phân cách bằng dấu phẩy để tạo danh sách chọn cho biến thể bên dưới
                               </p>
                             </div>
                           );
@@ -1029,9 +1063,9 @@ export function Products() {
                   return next;
                 };
 
-                const handleAddCustomAttrCol = () => {
+                const handleAddCustomAttrCol = async () => {
                   const label = newVariantAttrName.trim();
-                  if (!label) return;
+                  if (!label || addingAttr) return;
                   const code = label
                     .toLowerCase()
                     .normalize("NFD")
@@ -1039,18 +1073,70 @@ export function Products() {
                     .replace(/[đĐ]/g, "d")
                     .replace(/[^a-z0-9]+/g, "_")
                     .replace(/^_+|_+$/g, "") || `attr_${Date.now()}`;
-                  if (!colMap.has(code)) {
-                    setCustomVariantCols(prev => [...prev, { code, name: label }]);
+
+                  setAddingAttr(true);
+                  try {
+                    const existingAttrs = await getAttributes();
+                    const targetNorm = normKey(label);
+                    const targetCodeNorm = normKey(code);
+                    let sysAttr = existingAttrs.find(
+                      a => normKey(a.code) === targetCodeNorm || normKey(a.name) === targetNorm
+                    );
+                    let createdNew = false;
+                    if (!sysAttr) {
+                      const created = await createAttribute({ name: label, code, data_type: "string" });
+                      if (created) {
+                        sysAttr = created;
+                        createdNew = true;
+                      }
+                    }
+
+                    if (sysAttr && selectedCatObj) {
+                      const currentIds = (selectedCatObj.category_attributes || []).map(ca => ca.attribute_id);
+                      if (!currentIds.includes(sysAttr.id)) {
+                        await updateCategory(selectedCatObj.id, {
+                          attribute_ids: [...currentIds, sysAttr.id],
+                        });
+                      }
+                      const refreshedCats = await getCategories();
+                      if (refreshedCats.length > 0) setDbCategories(refreshedCats);
+                      toast.success(
+                        createdNew
+                          ? `Đã thêm thuộc tính "${sysAttr.name}" vào hệ thống & gắn vào danh mục "${selectedCatObj.name}"!`
+                          : `Đã gắn thuộc tính hệ thống "${sysAttr.name}" vào danh mục "${selectedCatObj.name}"!`
+                      );
+                    } else if (sysAttr) {
+                      if (!colMap.has(sysAttr.code)) {
+                        setCustomVariantCols(prev => [...prev, { code: sysAttr!.code, name: sysAttr!.name }]);
+                      }
+                      toast.success(`Đã thêm thuộc tính "${sysAttr.name}" vào hệ thống!`);
+                    } else {
+                      if (!colMap.has(code)) {
+                        setCustomVariantCols(prev => [...prev, { code, name: label }]);
+                      }
+                      toast.error("Không lưu được vào hệ thống, đã tạm thêm cho sản phẩm này.");
+                    }
+                    setNewVariantAttrName("");
+                  } catch {
+                    toast.error("Lỗi khi thêm thuộc tính vào hệ thống.");
+                  } finally {
+                    setAddingAttr(false);
                   }
-                  setNewVariantAttrName("");
                 };
 
-                // Parse options for each attribute from form.dynamicAttributes (comma-separated)
+                // Parse options for each attribute from form.dynamicAttributes (comma-separated, normalized key match)
                 const attrOptionsMap: Record<string, string[]> = {};
                 variantCols.forEach(col => {
-                  const raw = String(form.dynamicAttributes?.[col.code] || "");
-                  const parsed = raw.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
-                  attrOptionsMap[col.code] = Array.from(new Set(parsed));
+                  const targetCode = normKey(col.code);
+                  const targetName = normKey(col.name);
+                  const matchedVals: string[] = [];
+                  Object.entries(form.dynamicAttributes || {}).forEach(([k, v]) => {
+                    const nk = normKey(k);
+                    if ((nk === targetCode || nk === targetName) && v) {
+                      String(v).split(/[,;]+/).map(s => s.trim()).filter(Boolean).forEach(opt => matchedVals.push(opt));
+                    }
+                  });
+                  attrOptionsMap[col.code] = Array.from(new Set(matchedVals));
                 });
 
                 const handleAutoGenerateVariants = () => {
@@ -1072,7 +1158,7 @@ export function Products() {
                     }
                     combos = next;
                   }
-                  const baseSku = (form.sku || "SP").trim();
+                  const baseSku = (form.variantItems[0]?.sku || form.sku || "SP").trim();
                   const existingMap = new Map<string, ProductVariantItem>();
                   form.variantItems.forEach(vi => {
                     const sig = variantCols.map(c => String(vi.attributes?.[c.code] || "").trim().toLowerCase()).join("|");
@@ -1146,15 +1232,23 @@ export function Products() {
                         type="text"
                         value={newVariantAttrName}
                         onChange={e => setNewVariantAttrName(e.target.value)}
-                        placeholder="Thêm cột thuộc tính riêng (VD: Màu sắc, Kích thước, Kiểu đan...)"
+                        onKeyDown={e => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddCustomAttrCol();
+                          }
+                        }}
+                        placeholder="Thêm thuộc tính mới vào hệ thống & danh mục (VD: Màu sắc, Kiểu đan...)"
                         className={`flex-1 px-3 py-1.5 rounded-lg border text-xs outline-none ${inputBg}`}
                       />
                       <button
                         type="button"
+                        disabled={addingAttr || !newVariantAttrName.trim()}
                         onClick={handleAddCustomAttrCol}
-                        className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-100"}`}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1 disabled:opacity-50 ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-700 hover:bg-gray-100"}`}
                       >
-                        + Cột thuộc tính
+                        {addingAttr ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                        + Thêm thuộc tính
                       </button>
                     </div>
 

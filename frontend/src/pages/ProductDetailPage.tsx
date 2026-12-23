@@ -295,10 +295,52 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const activeImageIndex = galleryImages.indexOf(selectedImage);
   const vAttrs = selectedVariant?.attributes || {};
-  const dimensions = vAttrs.KichThuoc || vAttrs.kich_thuoc || 'Theo phân loại thực tế';
-  const material = vAttrs.ChatLieu || vAttrs.chat_lieu || '100% Tre nứa tự nhiên xử lý nhiệt';
-  const weight = vAttrs.TrongLuong || vAttrs.trong_luong || 'Nhẹ, gọn dễ bài trí';
-  const village = vAttrs.LangNghe || vAttrs.lang_nghe || 'Làng nghề Thái Mỹ · Củ Chi, TP.HCM';
+
+  const normAttrKey = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd')
+      .replace(/[^a-z0-9]/g, '');
+
+  const getAttrValue = (candidates: string[]): string => {
+    const targets = candidates.map(normAttrKey);
+    for (const [k, v] of Object.entries(vAttrs)) {
+      if (targets.includes(normAttrKey(k)) && v !== undefined && String(v).trim()) {
+        return String(v).trim();
+      }
+    }
+    return '';
+  };
+
+  const formatAttrLabel = (rawKey: string): string => {
+    const nk = normAttrKey(rawKey);
+    const labelMap: Record<string, string> = {
+      kichthuoc: 'Kích thước',
+      chatlieu: 'Chất liệu',
+      trongluong: 'Trọng lượng',
+      langnghe: 'Làng nghề',
+      soluong: 'Số lượng',
+      mausac: 'Màu sắc',
+      kieudan: 'Kiểu đan',
+      quycach: 'Quy cách',
+      phanloai: 'Phân loại',
+      xuatxu: 'Xuất xứ',
+      thuonghieu: 'Thương hiệu',
+    };
+    return labelMap[nk] || rawKey.replace(/[-_]+/g, ' ').trim();
+  };
+
+  const dimensions = getAttrValue(['kichthuoc', 'kich_thuoc', 'kich-thuoc', 'size']);
+  const material = getAttrValue(['chatlieu', 'chat_lieu', 'chat-lieu', 'material']);
+  const weight = getAttrValue(['trongluong', 'trong_luong', 'trong-luong', 'weight']);
+  const village = getAttrValue(['langnghe', 'lang_nghe', 'lang-nghe', 'xuatxu', 'brand_name']);
+  const cleanDescription =
+    product.description && product.description.trim() !== 'Mô tả sản phẩm'
+      ? product.description.trim()
+      : '';
+  const hasRealSpecs = Boolean(dimensions || material || weight);
 
   return (
     <div className="bg-[#FAF8F4] text-[#2A1D13] min-h-screen pb-24 md:pb-12">
@@ -399,7 +441,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <div className="text-xs space-y-1">
                 <p className="font-bold text-[#2C5E2E]">Xuất xứ làng nghề &amp; Quy trình an toàn</p>
                 <p className="text-[#5A4A3E] leading-relaxed">
-                  Sản xuất tại <strong>{village}</strong>. Tre nứa được phơi sấy &amp; xử lý nhiệt tự nhiên,
+                  {village ? (
+                    <>Sản xuất tại <strong>{village}</strong>. </>
+                  ) : null}
+                  Tre nứa được phơi sấy &amp; xử lý nhiệt tự nhiên,
                   cam kết <strong>không sử dụng hóa chất tẩy trắng</strong> hay lưu huỳnh.
                 </p>
               </div>
@@ -409,10 +454,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {/* CỘT PHẢI: Thông tin, Thông số & Dung sai thủ công, Mua hàng */}
           <div className="lg:col-span-6 space-y-4">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1D13]">
-                <MapPin className="w-3.5 h-3.5" />
-                <span>{village}</span>
-              </div>
+              {village && (
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1D13]">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>{village}</span>
+                </div>
+              )}
               <h1 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2A1D13] leading-tight">
                 {product.name}
               </h1>
@@ -440,10 +487,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#5A4A3E] leading-relaxed">
-              {product.description ||
-                'Sản phẩm mây tre đan thủ công bởi nghệ nhân Nếp Tre, xử lý nhiệt tự nhiên chống ẩm mốc, an toàn cho không gian sống và quán cà phê.'}
-            </p>
+            {cleanDescription && (
+              <p className="text-xs sm:text-sm text-[#5A4A3E] leading-relaxed whitespace-pre-line">
+                {cleanDescription}
+              </p>
+            )}
 
             {/* Variant Selector */}
             {Object.keys(variantOptions).length > 0 && (
@@ -451,7 +499,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 {Object.entries(variantOptions).map(([key, options]) => (
                   <div key={key} className="space-y-1.5">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#5A4A3E]">
-                      {key}: <strong className="text-[#2A1D13]">{selectedAttributes[key]}</strong>
+                      {formatAttrLabel(key)}: <strong className="text-[#2A1D13]">{selectedAttributes[key]}</strong>
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {options.map((opt) => {
@@ -477,24 +525,38 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             )}
 
             {/* BẢNG THÔNG SỐ & DUNG SAI THỦ CÔNG */}
-            <div className="rounded-2xl bg-white border border-[#E2D7C5] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#2A1D13]">
-                <Ruler className="w-4 h-4 text-[#2A1D13]" />
-                <span>Thông số kỹ thuật &amp; Dung sai thủ công</span>
+            {hasRealSpecs && (
+              <div className="rounded-2xl bg-white border border-[#E2D7C5] p-4 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#2A1D13]">
+                  <Ruler className="w-4 h-4 text-[#2A1D13]" />
+                  <span>Thông số kỹ thuật &amp; Dung sai thủ công</span>
+                </div>
+                <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs">
+                  {dimensions && (
+                    <>
+                      <div className="text-[#5A4A3E]">Kích thước:</div>
+                      <div className="font-semibold text-[#2A1D13]">{dimensions}</div>
+                    </>
+                  )}
+                  {material && (
+                    <>
+                      <div className="text-[#5A4A3E]">Chất liệu:</div>
+                      <div className="font-semibold text-[#2A1D13]">{material}</div>
+                    </>
+                  )}
+                  {weight && (
+                    <>
+                      <div className="text-[#5A4A3E]">Trọng lượng:</div>
+                      <div className="font-semibold text-[#2A1D13]">{weight}</div>
+                    </>
+                  )}
+                </div>
+                <div className="border-l-2 border-[#2A1D13] pl-3 py-0.5 text-xs text-[#2A1D13] leading-relaxed">
+                  <strong>Lưu ý minh bạch:</strong> Vì sản phẩm được đan tay 100% từ tre nứa tự nhiên,
+                  màu sắc vân tre và kích thước có thể có dung sai nhẹ <strong>±0.5–1cm</strong>.
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs">
-                <div className="text-[#5A4A3E]">Kích thước (D × R × C):</div>
-                <div className="font-semibold text-[#2A1D13]">{dimensions}</div>
-                <div className="text-[#5A4A3E]">Chất liệu:</div>
-                <div className="font-semibold text-[#2A1D13]">{material}</div>
-                <div className="text-[#5A4A3E]">Trọng lượng:</div>
-                <div className="font-semibold text-[#2A1D13]">{weight}</div>
-              </div>
-              <div className="border-l-2 border-[#2A1D13] pl-3 py-0.5 text-xs text-[#2A1D13] leading-relaxed">
-                <strong>Lưu ý minh bạch:</strong> Vì sản phẩm được đan tay 100% từ tre nứa tự nhiên,
-                màu sắc vân tre và kích thước có thể có dung sai nhẹ <strong>±0.5–1cm</strong>.
-              </div>
-            </div>
+            )}
 
             {/* Số lượng + CTA Buttons */}
             <div className="space-y-3 pt-1">
