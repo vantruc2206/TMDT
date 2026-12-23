@@ -461,12 +461,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
             {/* Voucher */}
             {(() => {
-              const publicIds = new Set(publicVouchers.map((v) => v.id));
+              const publicIds = new Set(publicVouchers.map((v) => String(v.id)));
+              const publicCodes = new Set(publicVouchers.map((v) => String(v.code || '').trim().toUpperCase()));
               const activeSavedVouchers = savedVouchers.filter(
                 (s) =>
                   !s.is_used &&
                   s.voucher?.schedule_status === 'active' &&
-                  !publicIds.has(s.voucher.id)
+                  s.voucher?.visibility !== 'public' &&
+                  !publicIds.has(String(s.voucher.id)) &&
+                  !publicCodes.has(String(s.voucher.code || '').trim().toUpperCase())
               );
               const totalSelectable = publicVouchers.length + activeSavedVouchers.length;
 

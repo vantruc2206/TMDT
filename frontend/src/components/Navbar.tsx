@@ -286,27 +286,50 @@ export const Navbar: React.FC<NavbarProps> = ({
                               {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#D97706] shrink-0 mt-1" />}
                             </div>
                             <p className="text-[#5A4A3E] leading-relaxed">{n.message}</p>
-                            {n.voucher && (
-                              <div className="flex items-center justify-between gap-2 pt-1">
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2C5E2E]/10 text-[#2C5E2E] font-mono font-bold text-[11px]">
-                                  <Ticket className="w-3.5 h-3.5" />
-                                  <span>{n.voucher.code}</span>
+                            {n.voucher && (() => {
+                              const v = n.voucher;
+                              const isOutOfUses = v.usage_limit != null && (v.used_count || 0) >= v.usage_limit;
+                              const isExpired = v.schedule_status === 'expired' && !isOutOfUses;
+                              const isPaused = !v.is_active || v.schedule_status === 'paused';
+                              const isUnavailable = isOutOfUses || isExpired || isPaused;
+                              const remainingUses = v.usage_limit != null ? Math.max(0, v.usage_limit - (v.used_count || 0)) : null;
+
+                              return (
+                                <div className="space-y-1.5 pt-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2C5E2E]/10 text-[#2C5E2E] font-mono font-bold text-[11px]">
+                                        <Ticket className="w-3.5 h-3.5" />
+                                        <span>{v.code}</span>
+                                      </div>
+                                      {remainingUses !== null && (
+                                        <span className={`text-[11px] font-medium ${remainingUses === 0 ? 'text-red-600' : 'text-[#5A4A3E]'}`}>
+                                          {remainingUses === 0 ? 'Đã hết lượt' : `Còn ${remainingUses}/${v.usage_limit} lượt`}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {isUnavailable ? (
+                                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 font-semibold text-[11px] cursor-not-allowed">
+                                        {isOutOfUses ? 'Hết lượt dùng' : isPaused ? 'Tạm ngừng' : 'Đã hết hạn'}
+                                      </span>
+                                    ) : n.is_saved ? (
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                                        <Check className="w-3 h-3" /> Đã lưu vào ví
+                                      </span>
+                                    ) : (
+                                      <button
+                                        onClick={() => handleSaveVoucherFromNotif(n)}
+                                        disabled={savingVoucherId === n.voucher_id}
+                                        className="px-3 py-1 rounded-full bg-[#2C5E2E] text-white font-semibold text-[11px] hover:bg-[#234B25] disabled:opacity-50 cursor-pointer"
+                                      >
+                                        {savingVoucherId === n.voucher_id ? 'Đang lưu...' : 'Lưu mã'}
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
-                                {n.is_saved ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
-                                    <Check className="w-3 h-3" /> Đã lưu vào ví
-                                  </span>
-                                ) : (
-                                  <button
-                                    onClick={() => handleSaveVoucherFromNotif(n)}
-                                    disabled={savingVoucherId === n.voucher_id}
-                                    className="px-3 py-1 rounded-full bg-[#2C5E2E] text-white font-semibold text-[11px] hover:bg-[#234B25] disabled:opacity-50 cursor-pointer"
-                                  >
-                                    {savingVoucherId === n.voucher_id ? 'Đang lưu...' : 'Lưu mã'}
-                                  </button>
-                                )}
-                              </div>
-                            )}
+                              );
+                            })()}
                           </div>
                         ))
                       )}
