@@ -45,8 +45,14 @@ export const CartModal: React.FC<CartModalProps> = ({
     freeShipThreshold > 0 ? Math.min(100, Math.round((totalAmount / freeShipThreshold) * 100)) : 100;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 backdrop-blur-xs flex justify-end">
-      <div className="w-full max-w-md bg-[#FAF8F4] h-full shadow-2xl flex flex-col justify-between animate-slide-left border-l border-[#E2D7C5]">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden bg-[#1C140D]/55 backdrop-blur-xs flex justify-end animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-[#FAF8F4] h-full shadow-2xl flex flex-col justify-between animate-slide-left border-l border-[#E2D7C5]"
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#E2D7C5] bg-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">

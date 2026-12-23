@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { SlidersHorizontal, Search, RotateCcw, ChevronDown, ChevronUp, MapPin } from 'lucide-react';
+import { SlidersHorizontal, Search, RotateCcw, ChevronDown, ChevronUp, MapPin, X } from 'lucide-react';
 import { Product, Category, api } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
 
@@ -47,7 +47,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [loading, setLoading] = useState(true);
   const [activeCategories, setActiveCategories] = useState<Category[]>(categories);
 
-  const [filtersVisible, setFiltersVisible] = useState(true);
+  const [filtersVisible, setFiltersVisible] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [sortBy, setSortBy] = useState('default');
   const [sortOpen, setSortOpen] = useState(false);
   const [showToolbar, setShowToolbar] = useState(true);
@@ -227,11 +229,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           <div className="flex items-center gap-4 shrink-0">
             <button
               onClick={() => setFiltersVisible(!filtersVisible)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-[#2C5E2E] hover:text-[#224924] cursor-pointer"
+              className="flex items-center gap-1.5 text-xs font-semibold text-[#2C5E2E] hover:text-[#224924] cursor-pointer px-2.5 py-1.5 rounded-full bg-[#2C5E2E]/10 sm:bg-transparent sm:p-0"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span className="hidden sm:inline">
-                {filtersVisible ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}
+              <span>
+                {filtersVisible ? 'Ẩn lọc' : 'Bộ lọc'}
                 {activeFilterCount > 0 && ` (${activeFilterCount})`}
               </span>
             </button>
@@ -249,7 +251,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               {sortOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setSortOpen(false)} />
-                  <div className="absolute right-0 mt-2 w-48 bg-white border border-[#E2D7C5] rounded-2xl shadow-xl py-1.5 z-20">
+                  <div className="absolute right-0 mt-2 w-48 bg-white border border-[#E2D7C5] rounded-2xl shadow-xl py-1.5 z-20 animate-scale-in">
                     {SORT_OPTIONS.map((opt) => (
                       <button
                         key={opt.value}
@@ -275,11 +277,26 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
-        <div className="flex flex-col lg:flex-row gap-8 items-start">
-          {/* Sidebar Bộ lọc thông minh */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 pb-24 lg:pb-12">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+          {/* Sidebar Bộ lọc thông minh (Bottom sheet on mobile/tablet, sticky sidebar on desktop) */}
           {filtersVisible && (
-            <aside className="w-full lg:w-[260px] shrink-0 bg-white border border-[#E2D7C5] rounded-2xl p-5 space-y-5">
+            <div className="fixed inset-0 z-50 bg-[#1C140D]/55 backdrop-blur-xs flex items-end lg:sticky lg:top-36 lg:inset-auto lg:z-auto lg:bg-transparent lg:backdrop-blur-none lg:block">
+              <div
+                className="fixed inset-0 lg:hidden"
+                onClick={() => setFiltersVisible(false)}
+              />
+              <aside className="relative z-10 w-full max-h-[82dvh] overflow-y-auto lg:max-h-[calc(100vh-160px)] lg:w-[265px] shrink-0 bg-white border border-[#E2D7C5] rounded-t-3xl lg:rounded-2xl p-5 space-y-5 shadow-2xl lg:shadow-xs">
+                <div className="flex items-center justify-between lg:hidden pb-2 border-b border-[#E2D7C5]">
+                  <span className="font-serif-heading text-base font-bold text-[#2A1D13]">Bộ lọc sản phẩm</span>
+                  <button
+                    type="button"
+                    onClick={() => setFiltersVisible(false)}
+                    className="px-3 py-1 rounded-full bg-[#2C5E2E] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Xem {sortedProducts.length} SP
+                  </button>
+                </div>
               {/* Search */}
               <form onSubmit={handleSearchSubmit} className="relative">
                 <input
@@ -446,12 +463,80 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 )}
               </div>
             </aside>
+            </div>
           )}
 
           {/* Product Grid */}
-          <main className="flex-1 min-w-0">
+          <main className="flex-1 min-w-0 space-y-4">
+            {/* Active Filter Chips */}
+            {(activeFilterCount > 0 || search) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E2D7C5] text-xs font-medium text-[#2A1D13] hover:border-[#2C5E2E] cursor-pointer"
+                  >
+                    <span>Từ khóa: &ldquo;{search}&rdquo;</span>
+                    <X className="w-3 h-3 text-[#5A4A3E]" />
+                  </button>
+                )}
+                {selectedCatObj && (
+                  <button
+                    onClick={() => setSelectedCategory(undefined)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2C5E2E]/10 border border-[#2C5E2E]/25 text-xs font-semibold text-[#2C5E2E] hover:bg-[#2C5E2E]/15 cursor-pointer"
+                  >
+                    <span>{selectedCatObj.name}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                {selectedVillages.map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => toggleItem(selectedVillages, setSelectedVillages, v)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E2D7C5] text-xs font-medium text-[#2A1D13] hover:border-[#2C5E2E] cursor-pointer"
+                  >
+                    <MapPin className="w-3 h-3 text-[#8C5A2B]" />
+                    <span>{v}</span>
+                    <X className="w-3 h-3 text-[#5A4A3E]" />
+                  </button>
+                ))}
+                {selectedNeeds.map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => toggleItem(selectedNeeds, setSelectedNeeds, n)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E2D7C5] text-xs font-medium text-[#2A1D13] hover:border-[#2C5E2E] cursor-pointer"
+                  >
+                    <span>{n}</span>
+                    <X className="w-3 h-3 text-[#5A4A3E]" />
+                  </button>
+                ))}
+                {(minPrice || maxPrice) && (
+                  <button
+                    onClick={() => {
+                      setMinPrice('');
+                      setMaxPrice('');
+                      fetchFilteredProducts('', '');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E2D7C5] text-xs font-medium text-[#2A1D13] hover:border-[#2C5E2E] cursor-pointer"
+                  >
+                    <span>
+                      Giá: {minPrice ? `${Number(minPrice).toLocaleString('vi-VN')}đ` : '0đ'} –{' '}
+                      {maxPrice ? `${Number(maxPrice).toLocaleString('vi-VN')}đ` : 'Trở lên'}
+                    </span>
+                    <X className="w-3 h-3 text-[#5A4A3E]" />
+                  </button>
+                )}
+                <button
+                  onClick={handleResetFilters}
+                  className="text-xs font-semibold text-[#8C5A2B] hover:text-[#2C5E2E] underline px-1 cursor-pointer"
+                >
+                  Xóa tất cả
+                </button>
+              </div>
+            )}
+
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
                   <div key={i} className="bg-white rounded-2xl border border-[#E2D7C5] p-4 animate-pulse space-y-3">
                     <div className="aspect-square bg-[#F2ECE1] rounded-xl" />
@@ -476,7 +561,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
                 {sortedProducts.map((product) => (
                   <ProductCard
                     key={product.id}

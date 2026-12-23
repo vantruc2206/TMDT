@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Home, Grid, ShoppingBag, MessageCircle } from 'lucide-react';
+import { Home, Grid, ShoppingBag, Package, User as UserIcon } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
 import { CatalogPage } from './pages/CatalogPage';
@@ -291,7 +291,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f7f7f7] font-sans selection:bg-[#111111] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#2A1D13] font-sans selection:bg-[#2C5E2E] selection:text-[#FAF8F4]">
       {/* LocknLock Style Header Navbar */}
       <Navbar
         cartCount={cartItems.reduce((acc, item) => acc + item.quantity, 0)}
@@ -474,16 +474,22 @@ export function App() {
 
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-[60] px-4 py-3 rounded-2xl shadow-2xl border text-xs font-bold flex items-center gap-2.5 animate-fade-in ${
+          className={`fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[60] px-4 py-3 rounded-2xl shadow-2xl border text-xs font-semibold flex items-center gap-3 animate-scale-in max-w-sm ${
             toast.type === 'error'
-              ? 'bg-[#e52e2e] text-white border-red-400'
+              ? 'bg-[#991B1B] text-[#FAF8F4] border-red-400/50'
               : toast.type === 'success'
-                ? 'bg-[#111111] text-white border-emerald-500'
-                : 'bg-[#111111] text-white border-white/15'
+                ? 'bg-[#2C5E2E] text-[#FAF8F4] border-[#3E7A40]'
+                : 'bg-[#2A1D13] text-[#FAF8F4] border-[#B68942]/40'
           }`}
         >
-          <span>{toast.message}</span>
-          <button onClick={() => setToast(null)} className="opacity-75 hover:opacity-100 cursor-pointer">✕</button>
+          <span className="leading-snug">{toast.message}</span>
+          <button
+            onClick={() => setToast(null)}
+            className="opacity-75 hover:opacity-100 cursor-pointer shrink-0 p-0.5"
+            aria-label="Đóng thông báo"
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -509,17 +515,18 @@ export function App() {
         currentUser={currentUser}
       />
 
-      {/* Mobile Bottom Navigation Bar (Mobile-First) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md border-t border-[#E2D7C5] px-2 py-1.5 flex items-center justify-around shadow-lg">
+      {/* Mobile Bottom Navigation Bar (App-style 5 tabs) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md border-t border-[#E2D7C5] px-1 py-1.5 grid grid-cols-5 items-center shadow-[0_-6px_24px_rgba(42,29,19,0.08)]">
         <button
           onClick={() => {
             setCurrentView('home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer transition-colors ${
             currentView === 'home' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'
           }`}
         >
+          {currentView === 'home' && <span className="absolute -top-1.5 w-6 h-0.5 rounded-full bg-[#2C5E2E]" />}
           <Home className="w-5 h-5" />
           <span>Trang chủ</span>
         </button>
@@ -530,22 +537,38 @@ export function App() {
             setCurrentView('catalog');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer transition-colors ${
             currentView === 'catalog' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'
           }`}
         >
+          {currentView === 'catalog' && <span className="absolute -top-1.5 w-6 h-0.5 rounded-full bg-[#2C5E2E]" />}
           <Grid className="w-5 h-5" />
-          <span>Danh mục</span>
+          <span>Sản phẩm</span>
+        </button>
+
+        <button
+          onClick={() => (currentUser ? setIsMyOrdersOpen(true) : setIsAuthOpen(true))}
+          className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#5A4A3E] cursor-pointer"
+        >
+          <div className="relative">
+            <Package className="w-5 h-5" />
+            {unpaidOrdersCount > 0 && (
+              <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] font-bold px-1 rounded-full min-w-[15px] text-center leading-tight">
+                {unpaidOrdersCount}
+              </span>
+            )}
+          </div>
+          <span>Đơn hàng</span>
         </button>
 
         <button
           onClick={() => setIsCartOpen(true)}
-          className="relative flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#5A4A3E] cursor-pointer"
+          className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#5A4A3E] cursor-pointer"
         >
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
             {cartItems.length > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-[#2C5E2E] text-white text-[9px] font-bold px-1.5 rounded-full min-w-[16px] text-center">
+              <span className="absolute -top-1 -right-2 bg-[#2C5E2E] text-white text-[9px] font-bold px-1 rounded-full min-w-[15px] text-center leading-tight">
                 {cartItems.reduce((acc, item) => acc + item.quantity, 0)}
               </span>
             )}
@@ -554,11 +577,11 @@ export function App() {
         </button>
 
         <button
-          onClick={() => setIsChatOpen(true)}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-semibold text-[#2A1D13] cursor-pointer"
+          onClick={() => (currentUser ? setIsUserProfileOpen(true) : setIsAuthOpen(true))}
+          className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-[#5A4A3E] cursor-pointer"
         >
-          <MessageCircle className="w-5 h-5" />
-          <span>Tư vấn</span>
+          <UserIcon className={`w-5 h-5 ${currentUser ? 'text-[#2C5E2E]' : ''}`} />
+          <span className="truncate max-w-[60px]">{currentUser ? 'Tôi' : 'Đăng nhập'}</span>
         </button>
       </nav>
     </div>

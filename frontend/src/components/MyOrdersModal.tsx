@@ -125,8 +125,8 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#FAF8F4] w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-up flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-[#FAF8F4] w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-up flex flex-col max-h-[92dvh] sm:max-h-[85vh]">
 
         {/* Header */}
         <div className="p-5 bg-[#2C5E2E] text-white flex items-center justify-between">

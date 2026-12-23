@@ -114,19 +114,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#FAF8F4] w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-up grid grid-cols-1 md:grid-cols-12 relative">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-[#FAF8F4] w-full max-w-4xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-up grid grid-cols-1 md:grid-cols-12 relative max-h-[92dvh] overflow-y-auto">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-9 h-9 bg-white/90 hover:bg-white text-[#2A1D13] rounded-full flex items-center justify-center transition-colors cursor-pointer shadow-sm border border-[#E2D7C5]"
+          className="absolute top-3.5 right-3.5 z-10 w-8 h-8 sm:w-9 sm:h-9 bg-white/90 hover:bg-white text-[#2A1D13] rounded-full flex items-center justify-center transition-colors cursor-pointer shadow-sm border border-[#E2D7C5]"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
-        {/* Left Column: Nếp Tre Member Poster */}
-        <div className="md:col-span-5 bg-[#2C5E2E] text-[#FAF8F4] p-8 flex flex-col justify-between relative overflow-hidden">
+        {/* Left Column: Nếp Tre Member Poster (Desktop/Tablet only) */}
+        <div className="hidden md:flex md:col-span-5 bg-[#2C5E2E] text-[#FAF8F4] p-8 flex-col justify-between relative overflow-hidden">
           <div className="absolute -right-12 -bottom-12 w-48 h-48 bg-[#E2D7C5]/20 rounded-full blur-2xl"></div>
 
           <div className="space-y-6 relative z-10">
@@ -175,7 +175,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Right Column: Auth Form */}
-        <div className="md:col-span-7 p-8 space-y-6 flex flex-col justify-center bg-[#FAF8F4]">
+        <div className="md:col-span-7 p-5 sm:p-8 space-y-5 sm:space-y-6 flex flex-col justify-center bg-[#FAF8F4]">
+          <div className="md:hidden pr-8">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#2C5E2E]">Thành viên Nếp Tre</span>
+          </div>
 
           {/* Tab Switcher */}
           <div className="flex items-center gap-6 border-b border-[#E2D7C5] pb-3">

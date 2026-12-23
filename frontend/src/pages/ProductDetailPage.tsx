@@ -343,16 +343,29 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const hasRealSpecs = Boolean(dimensions || material || weight);
 
   return (
-    <div className="bg-[#FAF8F4] text-[#2A1D13] min-h-screen pb-24 md:pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10">
-        {/* Back button */}
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-[#5A4A3E] hover:text-[#2C5E2E] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Quay lại bộ sưu tập</span>
-        </button>
+    <div className="bg-[#FAF8F4] text-[#2A1D13] min-h-screen pb-36 md:pb-12">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-10">
+        {/* Breadcrumb & Back button */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E2D7C5] text-xs font-semibold text-[#5A4A3E] hover:text-[#2C5E2E] hover:border-[#2C5E2E]/40 transition-all cursor-pointer shadow-2xs"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Quay lại bộ sưu tập</span>
+          </button>
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#7A6A5C] truncate max-w-md">
+            <span>Bộ sưu tập</span>
+            {product.category?.name && (
+              <>
+                <span>/</span>
+                <span className="text-[#5A4A3E] font-medium">{product.category.name}</span>
+              </>
+            )}
+            <span>/</span>
+            <span className="text-[#2A1D13] font-semibold truncate">{product.name}</span>
+          </div>
+        </div>
 
         {/* Main 2-column PDP */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
@@ -414,24 +427,35 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
 
             {/* Minh họa quy cách đóng gói 3 lớp */}
-            <div className="rounded-2xl bg-white border border-[#E2D7C5] p-4 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#2C5E2E]">
-                <PackageCheck className="w-4 h-4" />
-                <span>Quy cách đóng gói 3 lớp chống móp méo</span>
+            <div className="rounded-2xl bg-white border border-[#E2D7C5] p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#2C5E2E]">
+                  <PackageCheck className="w-4 h-4" />
+                  <span>Quy cách đóng gói 3 lớp chống móp méo</span>
+                </div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7A4E2A] bg-[#F2ECE1] px-2.5 py-0.5 rounded-full">
+                  Đổi mới 100%
+                </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2.5 border-t border-[#E2D7C5] text-xs">
-                <div>
-                  <span className="font-bold text-[#2A1D13] block">Lớp 1</span>
-                  <span className="text-[#5A4A3E]">Giấy chống ẩm bảo vệ sợi đan</span>
-                </div>
-                <div className="sm:border-l sm:border-[#E2D7C5] sm:pl-3">
-                  <span className="font-bold text-[#2A1D13] block">Lớp 2</span>
-                  <span className="text-[#5A4A3E]">Giấy tổ ong giảm chấn va đập</span>
-                </div>
-                <div className="sm:border-l sm:border-[#E2D7C5] sm:pl-3">
-                  <span className="font-bold text-[#2A1D13] block">Lớp 3</span>
-                  <span className="text-[#5A4A3E]">Thùng carton 5 lớp chịu lực</span>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E2D7C5] pt-3 border-t border-[#E2D7C5]/80 text-xs">
+                {[
+                  { step: '1', title: 'Giấy chống ẩm', desc: 'Bảo vệ sợi đan & vân tre tự nhiên' },
+                  { step: '2', title: 'Giấy tổ ong', desc: 'Giảm chấn va đập khi vận chuyển' },
+                  { step: '3', title: 'Carton 5 lớp', desc: 'Thùng chịu lực, chống móp góc' },
+                ].map((layer, idx) => (
+                  <div
+                    key={layer.step}
+                    className={`flex items-start gap-2.5 py-2.5 sm:py-0 ${idx > 0 ? 'sm:pl-3.5' : ''} ${idx < 2 ? 'sm:pr-3.5' : ''}`}
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#2C5E2E] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
+                      {layer.step}
+                    </span>
+                    <div>
+                      <span className="font-bold text-[#2A1D13] block">{layer.title}</span>
+                      <span className="text-[11px] text-[#524236] leading-snug block mt-0.5">{layer.desc}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -551,7 +575,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     </>
                   )}
                 </div>
-                <div className="border-l-2 border-[#2A1D13] pl-3 py-0.5 text-xs text-[#2A1D13] leading-relaxed">
+                <div className="rounded-xl bg-[#FAF8F4] px-3.5 py-2.5 text-xs text-[#2A1D13] leading-relaxed">
                   <strong>Lưu ý minh bạch:</strong> Vì sản phẩm được đan tay 100% từ tre nứa tự nhiên,
                   màu sắc vân tre và kích thước có thể có dung sai nhẹ <strong>±0.5–1cm</strong>.
                 </div>
@@ -617,7 +641,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
 
         {/* KHU VỰC TAB BÊN DƯỚI */}
-        <div className="bg-white rounded-3xl border border-[#E2D7C5] overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#E2D7C5] overflow-hidden">
           <div className="flex border-b border-[#E2D7C5] overflow-x-auto">
             {[
               { id: 'reviews', label: `Đánh giá thực tế (${totalReviews})` },
@@ -682,6 +706,46 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
             {activeTab === 'reviews' && (
               <div className="space-y-6">
+                {/* Rating Distribution Summary */}
+                {totalReviews > 0 && (
+                  <div className="rounded-2xl bg-[#FAF8F4] border border-[#E2D7C5] p-5 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                    <div className="sm:col-span-4 text-center sm:border-r sm:border-[#E2D7C5] sm:pr-5 space-y-1">
+                      <div className="font-serif-heading text-4xl font-bold text-[#2C5E2E]">
+                        {Number(avgRating).toFixed(1)}
+                      </div>
+                      <div className="flex items-center justify-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`w-4 h-4 ${
+                              s <= Math.round(avgRating) ? 'text-[#F59E0B] fill-[#F59E0B]' : 'text-[#D6CBB8]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-xs text-[#5A4A3E] font-medium">{totalReviews} đánh giá thực tế</p>
+                    </div>
+                    <div className="sm:col-span-8 space-y-1.5">
+                      {[5, 4, 3, 2, 1].map((star) => {
+                        const count = ratingSummary.distribution?.[star as 1 | 2 | 3 | 4 | 5] || 0;
+                        const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+                        return (
+                          <div key={star} className="flex items-center gap-2.5 text-xs">
+                            <span className="w-8 font-semibold text-[#2A1D13] shrink-0">{star} ★</span>
+                            <div className="flex-1 h-2 rounded-full bg-[#E2D7C5]/60 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#F59E0B] transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="w-8 text-right text-[#5A4A3E] shrink-0">{count}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Real reviews list */}
                 {reviewsLoading ? (
                   <p className="text-xs text-[#5A4A3E]">Đang tải đánh giá...</p>
@@ -786,24 +850,34 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
       </div>
 
-      {/* MOBILE STICKY ADD-TO-CART */}
-      <div className="md:hidden fixed bottom-16 left-0 right-0 z-30 bg-[#FAF8F4]/95 backdrop-blur-md border-t border-[#E2D7C5] px-4 py-2.5 flex items-center justify-between gap-3 shadow-lg">
-        <div>
-          <p className="text-xs text-[#5A4A3E] line-clamp-1">{product.name}</p>
-          <p className="text-base font-bold text-[#2C5E2E]">{formattedPrice}</p>
+      {/* MOBILE STICKY ADD-TO-CART & BUY NOW (flush above bottom nav) */}
+      <div className="md:hidden fixed bottom-[52px] left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E2D7C5] px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+        <div className="min-w-0">
+          <p className="text-[11px] text-[#5A4A3E] truncate">{product.name}</p>
+          <p className="text-sm font-bold text-[#2C5E2E]">{formattedPrice}</p>
         </div>
-        <button
-          onClick={() => handleAddToCartSubmit(false)}
-          disabled={isOutOfStock}
-          className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shrink-0 ${
-            isOutOfStock
-              ? 'bg-gray-300 text-gray-500'
-              : 'bg-[#2C5E2E] text-white active:scale-95'
-          }`}
-        >
-          <ShoppingBag className="w-3.5 h-3.5" />
-          <span>{isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ'}</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => handleAddToCartSubmit(false)}
+            disabled={isOutOfStock}
+            className={`px-3 py-2 rounded-full text-xs font-semibold flex items-center gap-1 border ${
+              isOutOfStock
+                ? 'bg-gray-100 text-gray-400 border-gray-200'
+                : 'bg-[#F2ECE1] text-[#2C5E2E] border-[#E2D7C5] active:scale-95'
+            }`}
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>{isOutOfStock ? 'Hết hàng' : '+ Giỏ'}</span>
+          </button>
+          {!isOutOfStock && (
+            <button
+              onClick={() => handleAddToCartSubmit(true)}
+              className="px-3.5 py-2 rounded-full bg-[#2C5E2E] text-white text-xs font-semibold active:scale-95"
+            >
+              Mua ngay
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Zoom Modal */}
