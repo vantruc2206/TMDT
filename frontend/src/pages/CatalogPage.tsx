@@ -135,6 +135,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [selectedNeeds, setSelectedNeeds] = useState<string[]>([]);
   const [minPrice, setMinPrice] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<string>('');
+  const fetchSeqRef = useRef(0);
 
   useEffect(() => {
     api.getCategories().then((cats) => {
@@ -142,23 +143,35 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     }).catch(console.error);
   }, [categories]);
 
-  const fetchFilteredProducts = async (overrideMin?: string, overrideMax?: string) => {
+  const fetchFilteredProducts = async (overrides?: {
+    category_id?: number | null;
+    search?: string;
+    min_price?: string;
+    max_price?: string;
+  }) => {
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
-    const minVal = overrideMin !== undefined ? overrideMin : minPrice;
-    const maxVal = overrideMax !== undefined ? overrideMax : maxPrice;
+    const catVal = overrides && 'category_id' in overrides ? (overrides.category_id ?? undefined) : selectedCategory;
+    const searchVal = overrides && 'search' in overrides ? overrides.search : search;
+    const minVal = overrides && 'min_price' in overrides ? overrides.min_price : minPrice;
+    const maxVal = overrides && 'max_price' in overrides ? overrides.max_price : maxPrice;
     try {
       const data = await api.getProducts({
-        category_id: selectedCategory,
-        search: search || undefined,
+        category_id: catVal,
+        search: searchVal || undefined,
         min_price: minVal ? Number(minVal) : undefined,
         max_price: maxVal ? Number(maxVal) : undefined,
       });
+      if (seq !== fetchSeqRef.current) return;
       setProducts(data || []);
     } catch (err) {
+      if (seq !== fetchSeqRef.current) return;
       console.error('Lỗi lấy danh sách sản phẩm:', err);
       setProducts([]);
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -191,7 +204,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     setSelectedNeeds([]);
     setMinPrice('');
     setMaxPrice('');
-    fetchFilteredProducts('', '');
+    fetchFilteredProducts({ category_id: null, search: '', min_price: '', max_price: '' });
   };
 
   const toggleItem = (list: string[], setList: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
@@ -458,7 +471,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                         onClick={() => {
                           setMinPrice(r.min);
                           setMaxPrice(r.max);
-                          fetchFilteredProducts(r.min, r.max);
+                          fetchFilteredProducts({ min_price: r.min, max_price: r.max });
                         }}
                         className={`block w-full text-left text-xs py-1 cursor-pointer transition-colors ${
                           minPrice === r.min && maxPrice === r.max
@@ -548,7 +561,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     onClick={() => {
                       setMinPrice('');
                       setMaxPrice('');
-                      fetchFilteredProducts('', '');
+                      fetchFilteredProducts({ min_price: '', max_price: '' });
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E2D7C5] text-xs font-medium text-[#2A1D13] hover:border-[#2C5E2E] cursor-pointer"
                   >
