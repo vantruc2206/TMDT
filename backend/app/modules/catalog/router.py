@@ -431,6 +431,19 @@ def update_product(product_id: int, product_in: ProductUpdate, db: Session = Dep
                 if v.sku not in submitted_skus and not (len(product_in.variants) == 1 and len(existing_variants) == 1):
                     v.is_active = False
 
+    if product_in.images is not None:
+        db.query(ProductImage).filter(ProductImage.product_id == product.id).delete()
+        has_primary = any(img.is_primary for img in product_in.images)
+        for idx, img in enumerate(product_in.images):
+            if not (img.image_url or "").strip():
+                continue
+            db.add(ProductImage(
+                product_id=product.id,
+                image_url=img.image_url.strip(),
+                sort_order=img.sort_order if img.sort_order is not None else idx,
+                is_primary=img.is_primary if has_primary else (idx == 0),
+            ))
+
     db.commit()
     db.refresh(product)
     return product

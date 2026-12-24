@@ -9,6 +9,13 @@ export interface ProductVariantItem {
   attributes: Record<string, string>;
 }
 
+export interface ProductImageItem {
+  id?: number;
+  image_url: string;
+  sort_order: number;
+  is_primary: boolean;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -22,6 +29,7 @@ export interface Product {
   barcode?: string;
   status?: string;
   img_url?: string;
+  images?: ProductImageItem[];
   sync_status?: string;
   stock?: number;
   sold_this_month?: number;
@@ -74,6 +82,16 @@ export async function getProducts(): Promise<Product[]> {
           is_active: v.is_active !== false,
           attributes: v.attributes || {},
         }));
+        const mappedImages: ProductImageItem[] = Array.isArray(p.images)
+          ? [...p.images]
+              .sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+              .map((img: any, idx: number) => ({
+                id: img.id,
+                image_url: img.image_url,
+                sort_order: img.sort_order ?? idx,
+                is_primary: Boolean(img.is_primary),
+              }))
+          : [];
         return {
           id: String(p.id),
           sku: primarySku,
@@ -82,9 +100,10 @@ export async function getProducts(): Promise<Product[]> {
           cost_price: Math.round((p.base_price || 0) * 0.6),
           sell_price: p.base_price || 0,
           status: p.status || "active",
-          img_url: p.images && p.images.length > 0
-            ? (p.images.find((i: any) => i.is_primary)?.image_url || p.images[0].image_url)
+          img_url: mappedImages.length > 0
+            ? (mappedImages.find((i) => i.is_primary)?.image_url || mappedImages[0].image_url)
             : "/images/neptre/logo.jpg",
+          images: mappedImages,
           stock: totalStock,
           channels: { shopee: true, tiktok: true, lazada: true, website: true },
           channelConfig: {
@@ -143,6 +162,25 @@ export async function createProduct(
     const minVarPrice = variantsPayload.length > 0
       ? Math.min(...variantsPayload.map(v => Number(v.price) || 0))
       : (data.sell_price || 100000);
+    const imagesPayload =
+      data.images && data.images.length > 0
+        ? data.images.map((img, idx) => ({
+            image_url: img.image_url,
+            sort_order: idx,
+            is_primary: img.is_primary,
+          }))
+        : [
+            {
+              image_url:
+                data.img_url ||
+                "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80",
+              sort_order: 0,
+              is_primary: true,
+            },
+          ];
+    if (imagesPayload.length > 0 && !imagesPayload.some((i) => i.is_primary)) {
+      imagesPayload[0].is_primary = true;
+    }
     const payload = {
       name: data.name || "Sản phẩm mới",
       slug,
@@ -152,13 +190,7 @@ export async function createProduct(
       category_id: data.category_id || 1,
       attribute_options: baseAttrs,
       variants: variantsPayload,
-      images: [
-        {
-          image_url: data.img_url || "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80",
-          sort_order: 1,
-          is_primary: true
-        }
-      ]
+      images: imagesPayload,
     };
     const res = await fetchApi<any>("/catalog/products", {
       method: "POST",
@@ -202,6 +234,19 @@ export async function updateProduct(id: string, data: Partial<Product>): Promise
     if (data.description !== undefined) payload.description = data.description;
     if (data.status !== undefined) payload.status = data.status;
     if (data.dynamicAttributes !== undefined) payload.attribute_options = data.dynamicAttributes;
+    if (data.images !== undefined) {
+      const normalized = data.images
+        .filter((img) => img.image_url && img.image_url.trim())
+        .map((img, idx) => ({
+          image_url: img.image_url.trim(),
+          sort_order: idx,
+          is_primary: Boolean(img.is_primary),
+        }));
+      if (normalized.length > 0 && !normalized.some((i) => i.is_primary)) {
+        normalized[0].is_primary = true;
+      }
+      payload.images = normalized;
+    }
 
     if (data.variantItems && data.variantItems.length > 0) {
       const baseAttrs = data.dynamicAttributes || {};
@@ -252,12 +297,8 @@ export async function deleteProduct(id: string): Promise<boolean> {
 }
 
 // ─── UPLOAD IMAGE ────────────────────────────────────────────
-export async function uploadProductImage(file: File, productId: string): Promise<string | null> {
-  const numId = Number(productId);
-  const endpoint =
-    numId > 0
-      ? `${API_BASE}/catalog/products/${numId}/images/upload?is_primary=true`
-      : `${API_BASE}/catalog/media/upload`;
+export async function uploadProductImage(file: File, _productId?: string): Promise<string | null> {
+  const endpoint = `${API_BASE}/catalog/media/upload`;
   try {
     const formData = new FormData();
     formData.append("file", file);

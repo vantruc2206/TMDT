@@ -3,13 +3,13 @@ import { toast } from "sonner";
 import {
   Plus, Search, Filter, Edit3, Copy, Trash2, Eye, Tag, Package,
   CheckCircle, XCircle, AlertCircle, Upload, Download, ChevronDown,
-  Grid, List, BarChart2, Image, Barcode, Loader2
+  Grid, List, BarChart2, Image, Barcode, Loader2, Star, X
 } from "lucide-react";
 import { formatVND } from "../../data/mockData";
 import { useTheme } from "../Layout";
 import {
   getProducts, createProduct, updateProduct, deleteProduct, uploadProductImage,
-  type Product, type ProductVariantItem
+  type Product, type ProductVariantItem, type ProductImageItem
 } from "../../../lib/services/productService";
 import {
   getCategories, getAttributes, createAttribute, updateCategory,
@@ -52,7 +52,7 @@ export function Products() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
-  const [pendingImgUrl, setPendingImgUrl] = useState<string | null>(null);
+  const [productImages, setProductImages] = useState<ProductImageItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showBulkPriceModal, setShowBulkPriceModal] = useState(false);
   const [bulkPrice, setBulkPrice] = useState(0);
@@ -128,18 +128,54 @@ export function Products() {
   };
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     setUploadingImg(true);
-    const url = await uploadProductImage(file, editProduct?.id ?? "new");
-    setPendingImgUrl(url);
-    setUploadingImg(false);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        const url = await uploadProductImage(file, editProduct?.id ?? "new");
+        if (url) uploadedUrls.push(url);
+      }
+      if (uploadedUrls.length > 0) {
+        setProductImages((prev) => {
+          const hasPrimary = prev.some((img) => img.is_primary);
+          const added: ProductImageItem[] = uploadedUrls.map((url, idx) => ({
+            image_url: url,
+            sort_order: prev.length + idx,
+            is_primary: !hasPrimary && idx === 0,
+          }));
+          return [...prev, ...added];
+        });
+        toast.success(`Đã tải lên ${uploadedUrls.length} ảnh!`);
+      } else {
+        toast.error("Tải ảnh lên thất bại!");
+      }
+    } finally {
+      setUploadingImg(false);
+    }
+  }
+
+  function handleSetPrimaryImage(index: number) {
+    setProductImages((prev) =>
+      prev.map((img, idx) => ({ ...img, is_primary: idx === index }))
+    );
+  }
+
+  function handleRemoveImage(index: number) {
+    setProductImages((prev) => {
+      const next = prev.filter((_, idx) => idx !== index);
+      if (next.length > 0 && !next.some((img) => img.is_primary)) {
+        next[0] = { ...next[0], is_primary: true };
+      }
+      return next.map((img, idx) => ({ ...img, sort_order: idx }));
+    });
   }
 
   async function handleSave() {
     setSaving(true);
-    // Explicitly fallback to existing img_url if pendingImgUrl is not set.
-    const finalImgUrl = pendingImgUrl ? pendingImgUrl : editProduct?.img_url;
+    const primaryImageObj = productImages.find((img) => img.is_primary) || productImages[0];
+    const finalImgUrl = primaryImageObj?.image_url || editProduct?.img_url;
     const channelsMap = Object.fromEntries(
       Object.entries(form.channelConfig).map(([ch]) => [ch, true])
     );
@@ -186,6 +222,9 @@ export function Products() {
       variantItems: validVariants,
       category_id: finalCategoryId,
       img_url: finalImgUrl,
+      images: productImages.length > 0
+        ? productImages.map((img, idx) => ({ ...img, sort_order: idx }))
+        : undefined,
       channels: channelsMap,
       dynamicAttributes: cleanedDynamicAttrs
     };
@@ -208,7 +247,7 @@ export function Products() {
     setSaving(false);
     setShowAddModal(false);
     setEditProduct(null);
-    setPendingImgUrl(null);
+    setProductImages([]);
   }
 
   const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{ mode: "single"; id: string } | { mode: "bulk" } | null>(null);
@@ -283,7 +322,7 @@ export function Products() {
     });
     setCustomVariantCols([]);
     setNewVariantAttrName("");
-    setPendingImgUrl(null);
+    setProductImages([]);
     setShowAddModal(true);
   }
 
@@ -318,7 +357,13 @@ export function Products() {
       channelConfig: p.channelConfig || defaultChannelConfig,
       variantItems: existingVars,
     });
-    setPendingImgUrl(null);
+    const existingImages: ProductImageItem[] =
+      p.images && p.images.length > 0
+        ? p.images.map((img, idx) => ({ ...img, sort_order: idx }))
+        : p.img_url && !p.img_url.includes("logo.jpg")
+          ? [{ image_url: p.img_url, sort_order: 0, is_primary: true }]
+          : [];
+    setProductImages(existingImages);
     setEditProduct(p);
   }
 
@@ -805,37 +850,94 @@ export function Products() {
               <button onClick={() => { setShowAddModal(false); setEditProduct(null); }} className={`p-1 rounded-lg ${dark ? "text-gray-400 hover:bg-gray-800" : "text-gray-400 hover:bg-gray-100"}`}>✕</button>
             </div>
             <div className="p-5 space-y-4">
-              {/* Image upload */}
+              {/* Multi-Image Gallery Upload */}
               <div>
-                <label className={`block text-xs font-medium mb-2 ${textSec}`}>Ảnh sản phẩm</label>
-                <div className="flex gap-3 items-center">
-                  {(pendingImgUrl || editProduct?.img_url) ? (
-                    <img key="preview-img" src={pendingImgUrl || editProduct?.img_url} alt="preview"
-                      className="w-16 h-16 rounded-xl object-cover border" />
-                  ) : null}
+                <div className="flex items-center justify-between mb-2">
+                  <label className={`block text-xs font-medium ${textSec}`}>
+                    Ảnh sản phẩm ({productImages.length} ảnh · chọn nhiều ảnh cùng lúc)
+                  </label>
+                  {productImages.length > 1 && (
+                    <span className={`text-[11px] ${textSec}`}>
+                      Bấm ngôi sao để chọn ảnh đại diện
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-3 items-start">
+                  {productImages.map((img, idx) => (
+                    <div
+                      key={`${img.image_url}-${idx}`}
+                      className={`relative group w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${
+                        img.is_primary
+                          ? "border-emerald-600 ring-2 ring-emerald-500/20"
+                          : dark
+                            ? "border-gray-700"
+                            : "border-gray-200"
+                      }`}
+                    >
+                      <img
+                        src={img.image_url}
+                        alt={`Ảnh ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {img.is_primary && (
+                        <span className="absolute bottom-0 inset-x-0 bg-emerald-600/90 text-white text-[9px] font-bold text-center py-0.5">
+                          Ảnh chính
+                        </span>
+                      )}
+                      <div className="absolute top-1 right-1 flex gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        {!img.is_primary && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetPrimaryImage(idx)}
+                            title="Đặt làm ảnh chính"
+                            className="p-1 rounded-full bg-black/70 text-amber-300 hover:bg-amber-500 hover:text-white transition-colors"
+                          >
+                            <Star className="w-3 h-3" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(idx)}
+                          title="Xóa ảnh"
+                          className="p-1 rounded-full bg-black/70 text-white hover:bg-red-600 transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+
                   <button
+                    type="button"
                     key="upload-btn"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploadingImg}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-sm transition-colors ${dark ? "border-gray-700 text-gray-300 hover:bg-gray-800" : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                      }`}
+                    className={`w-20 h-20 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1 text-xs transition-colors ${
+                      dark
+                        ? "border-gray-700 text-gray-300 hover:border-emerald-500 hover:bg-gray-800"
+                        : "border-gray-300 text-gray-600 hover:border-emerald-600 hover:bg-gray-50"
+                    }`}
                   >
                     {uploadingImg
                       ? <Loader2 key="loader" className="w-4 h-4 animate-spin" />
                       : <Upload key="upload" className="w-4 h-4" />
                     }
-                    <span key="btn-text">{uploadingImg ? "Đang upload..." : "Chọn ảnh"}</span>
+                    <span key="btn-text" className="text-[11px] font-medium">
+                      {uploadingImg ? "Đang tải..." : "Thêm ảnh"}
+                    </span>
                   </button>
+
                   <input
                     key="file-input"
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
+                    multiple
                     className="hidden"
                     onChange={handleImageUpload}
                     onClick={(e) => {
-                      // Reset value so onChange triggers again for the same file
-                      (e.target as HTMLInputElement).value = '';
+                      (e.target as HTMLInputElement).value = "";
                     }}
                   />
                 </div>
