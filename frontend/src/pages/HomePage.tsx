@@ -358,7 +358,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {isLoading && featuredProducts.length === 0 ? (
-          <div className="rounded-2xl border border-[#E2D7C5] bg-white py-14 px-4 flex items-center justify-center">
+          <div className="w-full min-h-[240px] rounded-2xl border border-[#E2D7C5] bg-white py-14 px-4 flex items-center justify-center">
             <BambooLoader size="lg" label="Đang ươm mầm sản phẩm thủ công..." />
           </div>
         ) : featuredProducts.length === 0 ? (

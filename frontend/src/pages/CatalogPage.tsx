@@ -500,7 +500,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           )}
 
           {/* Product Grid */}
-          <main className="flex-1 min-w-0 space-y-4">
+          <main className="w-full flex-1 min-w-0 space-y-4">
             {/* Active Filter Chips */}
             {(activeFilterCount > 0 || search) && (
               <div className="flex flex-wrap items-center gap-2">
@@ -569,7 +569,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             )}
 
             {loading ? (
-              <div className="bg-white rounded-2xl border border-[#E2D7C5] py-16 px-4 flex items-center justify-center">
+              <div className="w-full min-h-[260px] bg-white rounded-2xl border border-[#E2D7C5] py-14 px-4 flex items-center justify-center">
                 <BambooLoader size="lg" label="Đang tìm sản phẩm phù hợp..." />
               </div>
             ) : sortedProducts.length === 0 ? (

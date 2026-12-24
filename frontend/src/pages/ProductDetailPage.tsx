@@ -749,7 +749,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
                 {/* Real reviews list */}
                 {reviewsLoading ? (
-                  <div className="py-6 flex justify-center">
+                  <div className="w-full py-8 flex items-center justify-center">
                     <BambooLoader size="sm" label="Đang tải đánh giá..." />
                   </div>
                 ) : reviewsError ? (

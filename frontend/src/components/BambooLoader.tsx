@@ -32,7 +32,7 @@ export const BambooLoader: React.FC<BambooLoaderProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`flex flex-col items-center justify-center gap-2 ${className}`}
+      className={`w-full flex flex-col items-center justify-center text-center gap-2 ${className}`}
     >
       <svg
         viewBox="0 0 180 155"

@@ -161,7 +161,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
         {/* Orders List */}
         <div className="p-6 overflow-y-auto flex-1 space-y-4 overscroll-contain">
           {loading ? (
-            <div className="py-14 flex items-center justify-center">
+            <div className="w-full min-h-[240px] py-14 flex items-center justify-center">
               <BambooLoader size="lg" label="Đang tải đơn hàng của bạn..." />
             </div>
           ) : orders.length === 0 ? (
