@@ -17,7 +17,7 @@ export interface OAuthUser {
  * Initiates Google OAuth 2.0 Authorization Flow using Official OAuth Popup Window
  */
 export const loginWithGoogleOAuth = (): Promise<OAuthUser> => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
     const redirectUri = window.location.origin;
     const scope = 'openid email profile';

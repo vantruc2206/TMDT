@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Product, Category, api } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
+import { BambooLoader } from '../components/BambooLoader';
 
 interface HomePageProps {
   products: Product[];
@@ -357,14 +358,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {isLoading && featuredProducts.length === 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="rounded-2xl border border-[#E2D7C5] bg-white p-4 space-y-3 animate-pulse">
-                <div className="aspect-[4/3] rounded-xl bg-[#F2ECE1]" />
-                <div className="h-4 bg-[#F2ECE1] rounded w-3/4" />
-                <div className="h-4 bg-[#F2ECE1] rounded w-1/2" />
-              </div>
-            ))}
+          <div className="rounded-2xl border border-[#E2D7C5] bg-white py-14 px-4 flex items-center justify-center">
+            <BambooLoader size="lg" label="Đang ươm mầm sản phẩm thủ công..." />
           </div>
         ) : featuredProducts.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#E2D7C5]/60 bg-white p-10 text-center space-y-2">

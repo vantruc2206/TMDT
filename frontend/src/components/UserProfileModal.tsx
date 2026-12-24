@@ -35,7 +35,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [receiverName, setReceiverName] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
   const [province, setProvince] = useState('TP. Hồ Chí Minh');
-  const [district, setDistrict] = useState('Quận 1');
   const [ward, setWard] = useState('Phường Bến Nghé');
   const [detailAddress, setDetailAddress] = useState('123 Nguyễn Huệ');
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
@@ -77,7 +76,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           setReceiverName(defaultAddr.receiver_name || currentUser.full_name || '');
           setReceiverPhone(defaultAddr.phone || currentUser.phone || '');
           setProvince(defaultAddr.province || 'TP. Hồ Chí Minh');
-          setDistrict(defaultAddr.district || '');
           setWard(defaultAddr.ward || '');
           setDetailAddress(defaultAddr.detail || '');
           setAddingNewAddress(false);
@@ -85,7 +83,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           setReceiverName(currentUser.full_name || '');
           setReceiverPhone(currentUser.phone || '');
           setProvince('TP. Hồ Chí Minh');
-          setDistrict('');
           setWard('');
           setDetailAddress('');
           setAddingNewAddress(true);

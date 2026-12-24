@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Product, ProductVariant, RatingSummary, api } from '../services/api';
+import { BambooLoader } from '../components/BambooLoader';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -748,7 +749,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
                 {/* Real reviews list */}
                 {reviewsLoading ? (
-                  <p className="text-xs text-[#5A4A3E]">Đang tải đánh giá...</p>
+                  <div className="py-6 flex justify-center">
+                    <BambooLoader size="sm" label="Đang tải đánh giá..." />
+                  </div>
                 ) : reviewsError ? (
                   <p className="text-xs text-red-600">{reviewsError}</p>
                 ) : reviews.length === 0 ? (

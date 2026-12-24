@@ -2,18 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MessageCircle, X, Send, User, Bot, Minimize2, ChevronDown } from 'lucide-react';
 import { api, ChatMessageItem } from '../services/api';
 
-const SESSION_ID_KEY = 'omni_chat_current_session';
-const CUSTOMER_NAME_KEY = 'omni_chat_customer_name';
-
-function getOrCreateSessionId(): string {
-  let id = localStorage.getItem(SESSION_ID_KEY);
-  if (!id) {
-    id = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    localStorage.setItem(SESSION_ID_KEY, id);
-  }
-  return id;
-}
-
 interface ChatWidgetProps {
   isOpen: boolean;
   onOpen?: () => void;
@@ -26,8 +14,6 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onOpen, onClose,
   const [isMinimized, setIsMinimized] = useState(false);
   const [step, setStep] = useState<'name' | 'chat'>('name');
   const [customerName, setCustomerName] = useState('');
-  const [inputName, setInputName] = useState('');
-  const [inputPhone, setInputPhone] = useState('');
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [inputText, setInputText] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -91,36 +77,6 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onOpen, onClose,
     setTimeout(() => inputRef.current?.focus(), 100);
   }, [isOpen, isMinimized, sessionId]);
 
-  const handleStartChat = async () => {
-    if (!inputName.trim()) return;
-    const nameOnly = inputName.trim();
-    const phoneOnly = inputPhone.trim();
-    const displayName = phoneOnly ? `${nameOnly} (${phoneOnly})` : nameOnly;
-    const sessId = getOrCreateSessionId();
-    localStorage.setItem(CUSTOMER_NAME_KEY, displayName);
-    setCustomerName(displayName);
-    setSessionId(sessId);
-    setStep('chat');
-
-    // Send initial welcome message if no messages exist yet
-    try {
-      const existing = await api.getChatMessages(sessId);
-      if (existing.length === 0) {
-        const welcomeMsg = await api.sendChatMessage({
-          session_id: sessId,
-          sender_type: 'system',
-          sender_name: 'Nếp Tre Bot',
-          message: `Xin chào ${nameOnly}! Tôi là trợ lý Nếp Tre. Tôi có thể giúp gì cho bạn hôm nay? 😊`,
-        });
-        setMessages([welcomeMsg]);
-      } else {
-        setMessages(existing);
-      }
-    } catch (err) {
-      console.error('Error starting chat session:', err);
-    }
-  };
-
   const handleSend = async () => {
     if (!inputText.trim() || !sessionId || isSending) return;
     const message = inputText.trim();
@@ -145,7 +101,7 @@ export const ChatWidget: React.FC<ChatWidgetProps> = ({ isOpen, onOpen, onClose,
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      step === 'name' ? handleStartChat() : handleSend();
+      handleSend();
     }
   };
 

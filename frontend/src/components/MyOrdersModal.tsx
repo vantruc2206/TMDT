@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Package, Clock, CheckCircle2, ExternalLink, RefreshCw, Truck, XCircle, ChevronDown, ChevronUp, MapPin } from 'lucide-react';
 import { Order, api } from '../services/api';
+import { BambooLoader } from './BambooLoader';
 
 interface MyOrdersModalProps {
   isOpen: boolean;
@@ -125,8 +126,14 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-[#FAF8F4] w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-up flex flex-col max-h-[92dvh] sm:max-h-[85vh]">
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#1C140D]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-[#FAF8F4] w-full max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden border border-[#E2D7C5] animate-scale-in flex flex-col max-h-[92dvh] sm:max-h-[85vh] overscroll-contain"
+      >
 
         {/* Header */}
         <div className="p-5 bg-[#2C5E2E] text-white flex items-center justify-between">
@@ -152,12 +159,10 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
         </div>
 
         {/* Orders List */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-4">
+        <div className="p-6 overflow-y-auto flex-1 space-y-4 overscroll-contain">
           {loading ? (
-            <div className="space-y-3 py-8">
-              {[1, 2].map((i) => (
-                <div key={i} className="h-28 bg-[#f5f5f5] rounded-2xl animate-pulse" />
-              ))}
+            <div className="py-14 flex items-center justify-center">
+              <BambooLoader size="lg" label="Đang tải đơn hàng của bạn..." />
             </div>
           ) : orders.length === 0 ? (
             <div className="text-center py-12 space-y-3">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Home, Grid, ShoppingBag, Package, User as UserIcon } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
@@ -37,13 +37,11 @@ export function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [authInitialTab, setAuthInitialTab] = useState<'login' | 'register'>('login');
   const [isMyOrdersOpen, setIsMyOrdersOpen] = useState(false);
   const [unpaidOrdersCount, setUnpaidOrdersCount] = useState(0);
   const [isUserProfileOpen, setIsUserProfileOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [paymentSimData, setPaymentSimData] = useState<{ order: Order; payment: Payment } | null>(null);
-  const [codSuccessOrder, setCodSuccessOrder] = useState<Order | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
 
   // History & Mobile Swipe-Back Refs
@@ -533,7 +531,6 @@ export function App() {
     setCartItems([]);
     if (!payment || payment === null) {
       // COD: không cần thanh toán điện tử, mở thẳng "Đơn hàng của tôi"
-      setCodSuccessOrder(order);
       setIsMyOrdersOpen(true);
     } else {
       setPaymentSimData({ order, payment });
@@ -557,12 +554,6 @@ export function App() {
         activeQuery={searchQuery}
         activeCategoryId={selectedCategoryId}
         currentUser={currentUser}
-        onLogout={() => {
-          api.clearToken();
-          setCurrentUser(null);
-          setCartItems([]);
-          localStorage.removeItem('demo_cart');
-        }}
         categories={categories}
         onOpenMyOrders={() => setIsMyOrdersOpen(true)}
         onOpenProfile={() => setIsUserProfileOpen(true)}
@@ -671,7 +662,7 @@ export function App() {
       <AuthModal
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
-        initialTab={authInitialTab}
+        initialTab="login"
         onLoginSuccess={(user) => {
           setCurrentUser(user);
           api.syncLocalCartToServer().then((c) => setCartItems(c.items || [])).catch(console.error);

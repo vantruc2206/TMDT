@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SlidersHorizontal, Search, RotateCcw, ChevronDown, ChevronUp, MapPin, X } from 'lucide-react';
 import { Product, Category, api } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
+import { BambooLoader } from '../components/BambooLoader';
 
 interface CatalogPageProps {
   categories: Category[];
@@ -568,14 +569,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             )}
 
             {loading ? (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="bg-white rounded-2xl border border-[#E2D7C5] p-4 animate-pulse space-y-3">
-                    <div className="aspect-square bg-[#F2ECE1] rounded-xl" />
-                    <div className="h-4 bg-[#F2ECE1] rounded w-3/4" />
-                    <div className="h-4 bg-[#F2ECE1] rounded w-1/3" />
-                  </div>
-                ))}
+              <div className="bg-white rounded-2xl border border-[#E2D7C5] py-16 px-4 flex items-center justify-center">
+                <BambooLoader size="lg" label="Đang tìm sản phẩm phù hợp..." />
               </div>
             ) : sortedProducts.length === 0 ? (
               <div className="bg-white border border-dashed border-[#E2D7C5]/60 rounded-2xl p-12 text-center space-y-3">

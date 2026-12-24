@@ -26,7 +26,6 @@ interface NavbarProps {
   onNavigateCatalog: () => void;
   onOpenPolicy?: () => void;
   currentUser?: any;
-  onLogout?: () => void;
   categories?: Category[];
   onOpenMyOrders?: () => void;
   onOpenProfile?: () => void;
@@ -46,7 +45,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigateCatalog,
   onOpenPolicy,
   currentUser,
-  onLogout,
   onOpenMyOrders,
   onOpenProfile,
   onOpenChat,
