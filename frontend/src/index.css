@@ -152,68 +152,6 @@ textarea:focus-visible {
   animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Growing Bamboo Loader Animation (segment-by-segment botanical growth) */
-@keyframes bmbSegGrow {
-  0%, 6% {
-    transform: scaleY(0);
-    opacity: 0;
-  }
-  26%, 78% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-  92%, 100% {
-    transform: scaleY(0.15);
-    opacity: 0;
-  }
-}
-
-@keyframes bmbLeafUnfurl {
-  0%, 16% {
-    transform: scale(0.05) rotate(-14deg);
-    opacity: 0;
-  }
-  38% {
-    transform: scale(1.04) rotate(2deg);
-    opacity: 1;
-  }
-  56% {
-    transform: scale(1) rotate(-2deg);
-    opacity: 1;
-  }
-  74% {
-    transform: scale(1) rotate(1.5deg);
-    opacity: 1;
-  }
-  90%, 100% {
-    transform: scale(0.1) rotate(-10deg);
-    opacity: 0;
-  }
-}
-
-.bmb-seg {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: bmbSegGrow 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.bmb-leaf {
-  animation: bmbLeafUnfurl 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.bmb-d1 { animation-delay: 0s; }
-.bmb-d2 { animation-delay: 0.14s; }
-.bmb-d3 { animation-delay: 0.22s; }
-.bmb-d4 { animation-delay: 0.30s; }
-.bmb-d5 { animation-delay: 0.38s; }
-.bmb-d6 { animation-delay: 0.46s; }
-.bmb-d7 { animation-delay: 0.56s; }
-
-.bmb-ld5 { animation-delay: 0.34s; }
-.bmb-ld6 { animation-delay: 0.48s; }
-.bmb-ld7 { animation-delay: 0.58s; }
-.bmb-ld8 { animation-delay: 0.66s; }
-
 .focus\:outline-hidden:focus {
   outline: none;
 }
