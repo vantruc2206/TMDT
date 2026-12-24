@@ -50,6 +50,38 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [filtersVisible, setFiltersVisible] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
+  const filterHistoryPushedRef = useRef(false);
+  const closingFilterViaHistoryRef = useRef(false);
+
+  // Mobile swipe-back closes the filter bottom sheet instead of navigating away
+  useEffect(() => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+    if (!isMobile) return;
+
+    if (filtersVisible && !filterHistoryPushedRef.current) {
+      window.history.pushState({ ...(window.history.state || {}), __filterSheet: true }, '');
+      filterHistoryPushedRef.current = true;
+    } else if (!filtersVisible && filterHistoryPushedRef.current) {
+      filterHistoryPushedRef.current = false;
+      closingFilterViaHistoryRef.current = true;
+      window.history.back();
+    }
+  }, [filtersVisible]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (closingFilterViaHistoryRef.current) {
+        closingFilterViaHistoryRef.current = false;
+        return;
+      }
+      if (filterHistoryPushedRef.current) {
+        filterHistoryPushedRef.current = false;
+        setFiltersVisible(false);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [sortBy, setSortBy] = useState('default');
   const [sortOpen, setSortOpen] = useState(false);
   const [showToolbar, setShowToolbar] = useState(true);
@@ -286,7 +318,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 className="fixed inset-0 lg:hidden"
                 onClick={() => setFiltersVisible(false)}
               />
-              <aside className="relative z-10 w-full max-h-[82dvh] overflow-y-auto lg:max-h-[calc(100vh-160px)] lg:w-[265px] shrink-0 bg-white border border-[#E2D7C5] rounded-t-3xl lg:rounded-2xl p-5 space-y-5 shadow-2xl lg:shadow-xs">
+              <aside className="relative z-10 w-full max-h-[82dvh] overflow-y-auto overscroll-contain lg:max-h-[calc(100vh-160px)] lg:w-[265px] shrink-0 bg-white border border-[#E2D7C5] rounded-t-3xl lg:rounded-2xl p-5 space-y-5 shadow-2xl lg:shadow-xs">
                 <div className="flex items-center justify-between lg:hidden pb-2 border-b border-[#E2D7C5]">
                   <span className="font-serif-heading text-base font-bold text-[#2A1D13]">Bộ lọc sản phẩm</span>
                   <button

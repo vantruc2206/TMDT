@@ -51,7 +51,7 @@ export const CartModal: React.FC<CartModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[#FAF8F4] h-full shadow-2xl flex flex-col justify-between animate-slide-left border-l border-[#E2D7C5]"
+        className="w-full max-w-md bg-[#FAF8F4] h-full shadow-2xl flex flex-col justify-between animate-slide-left border-l border-[#E2D7C5] overscroll-contain"
       >
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#E2D7C5] bg-white flex items-center justify-between">

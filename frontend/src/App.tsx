@@ -24,16 +24,6 @@ export function App() {
   const [policySection, setPolicySection] = useState<PolicySection>('terms');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const handleOpenPolicy = (section: PolicySection, fromCheckout = false) => {
-    if (currentView !== 'policy') {
-      setReturnView(currentView);
-    }
-    setReturnToCheckout(fromCheckout);
-    setPolicySection(section);
-    setCurrentView('policy');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   // Data States
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -55,6 +45,111 @@ export function App() {
   const [paymentSimData, setPaymentSimData] = useState<{ order: Order; payment: Payment } | null>(null);
   const [codSuccessOrder, setCodSuccessOrder] = useState<Order | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
+
+  // History & Mobile Swipe-Back Refs
+  const productsRef = useRef<Product[]>([]);
+  productsRef.current = products;
+  const currentNavRef = useRef({
+    view: currentView,
+    productId: selectedProduct?.id,
+    categoryId: selectedCategoryId,
+    searchQuery,
+  });
+  currentNavRef.current = {
+    view: currentView,
+    productId: selectedProduct?.id,
+    categoryId: selectedCategoryId,
+    searchQuery,
+  };
+  const internalNavCountRef = useRef(0);
+  const overlayHistoryPushedRef = useRef(false);
+  const closingOverlayViaHistoryRef = useRef(false);
+
+  const getUrlForView = (view: 'home' | 'catalog' | 'product_detail' | 'policy', productId?: number) => {
+    if (view === 'catalog') return '/catalog';
+    if (view === 'product_detail' && productId) return `/product/${productId}`;
+    if (view === 'policy') return '/policy';
+    return '/';
+  };
+
+  const navigateTo = (
+    next: {
+      view: 'home' | 'catalog' | 'product_detail' | 'policy';
+      product?: Product | null;
+      categoryId?: number;
+      searchQuery?: string;
+      policySection?: PolicySection;
+    },
+    options?: { replace?: boolean; preserveScroll?: boolean }
+  ) => {
+    const prevState = window.history.state && !window.history.state.__overlay ? window.history.state : {};
+    if (!options?.replace) {
+      window.history.replaceState(
+        {
+          ...prevState,
+          view: currentView,
+          productId: selectedProduct?.id,
+          categoryId: selectedCategoryId,
+          searchQuery,
+          policySection,
+          scrollY: window.scrollY,
+        },
+        ''
+      );
+    }
+
+    const nextProduct = next.product ?? (next.view === 'product_detail' ? selectedProduct : null);
+    const nextCatId = next.categoryId;
+    const nextQuery = next.searchQuery ?? '';
+    const nextPolicy = next.policySection ?? policySection;
+
+    setCurrentView(next.view);
+    if (next.view === 'product_detail') {
+      setSelectedProduct(nextProduct);
+    }
+    setSelectedCategoryId(nextCatId);
+    setSearchQuery(nextQuery);
+    if (next.policySection) {
+      setPolicySection(next.policySection);
+    }
+
+    const targetUrl = getUrlForView(next.view, nextProduct?.id);
+    const historyPayload = {
+      view: next.view,
+      productId: nextProduct?.id,
+      categoryId: nextCatId,
+      searchQuery: nextQuery,
+      policySection: nextPolicy,
+      scrollY: 0,
+    };
+
+    if (options?.replace) {
+      window.history.replaceState(historyPayload, '', targetUrl);
+    } else {
+      window.history.pushState(historyPayload, '', targetUrl);
+      internalNavCountRef.current += 1;
+    }
+
+    if (!options?.preserveScroll) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleOpenPolicy = (section: PolicySection, fromCheckout = false) => {
+    if (currentView !== 'policy') {
+      setReturnView(currentView);
+    }
+    setReturnToCheckout(fromCheckout);
+    navigateTo({ view: 'policy', policySection: section });
+  };
+
+  const handleBackNavigation = (fallbackView: 'home' | 'catalog' | 'product_detail' = 'home') => {
+    if (internalNavCountRef.current > 0) {
+      window.history.back();
+    } else {
+      navigateTo({ view: fallbackView }, { replace: true });
+    }
+  };
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
     setToast({ message, type });
@@ -79,7 +174,16 @@ export function App() {
           if (found) {
             setSelectedProduct(found);
             setCurrentView('product_detail');
+            window.history.replaceState({ view: 'product_detail', productId: found.id, scrollY: 0 }, '', path);
           }
+        } else if (path === '/catalog') {
+          setCurrentView('catalog');
+          window.history.replaceState({ view: 'catalog', scrollY: 0 }, '', '/catalog');
+        } else if (path === '/policy') {
+          setCurrentView('policy');
+          window.history.replaceState({ view: 'policy', policySection: 'terms', scrollY: 0 }, '', '/policy');
+        } else {
+          window.history.replaceState({ view: 'home', scrollY: 0 }, '', '/');
         }
       } catch (err) {
         console.error(err);
@@ -128,25 +232,171 @@ export function App() {
     }).catch(() => {});
   }, [currentUser, isMyOrdersOpen, paymentSimData]);
 
+  // Keep one dummy history entry while any modal/drawer is open so mobile swipe-back closes it
+  const hasOpenOverlay = Boolean(
+    paymentSimData ||
+      isCheckoutOpen ||
+      isMyOrdersOpen ||
+      isUserProfileOpen ||
+      isAuthOpen ||
+      isCartOpen ||
+      isChatOpen
+  );
+
+  useEffect(() => {
+    if (hasOpenOverlay && !overlayHistoryPushedRef.current) {
+      window.history.pushState({ ...(window.history.state || {}), __overlay: true }, '');
+      overlayHistoryPushedRef.current = true;
+    } else if (!hasOpenOverlay && overlayHistoryPushedRef.current) {
+      overlayHistoryPushedRef.current = false;
+      closingOverlayViaHistoryRef.current = true;
+      window.history.back();
+    }
+  }, [hasOpenOverlay]);
+
+  // Listen to browser Back / mobile edge-swipe (`popstate`)
+  const overlayStateRef = useRef({
+    paymentSimData,
+    isCheckoutOpen,
+    isMyOrdersOpen,
+    isUserProfileOpen,
+    isAuthOpen,
+    isCartOpen,
+    isChatOpen,
+  });
+  overlayStateRef.current = {
+    paymentSimData,
+    isCheckoutOpen,
+    isMyOrdersOpen,
+    isUserProfileOpen,
+    isAuthOpen,
+    isCartOpen,
+    isChatOpen,
+  };
+
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      if (closingOverlayViaHistoryRef.current) {
+        closingOverlayViaHistoryRef.current = false;
+        return;
+      }
+
+      const ov = overlayStateRef.current;
+      const anyOpen = Boolean(
+        ov.paymentSimData ||
+          ov.isCheckoutOpen ||
+          ov.isMyOrdersOpen ||
+          ov.isUserProfileOpen ||
+          ov.isAuthOpen ||
+          ov.isCartOpen ||
+          ov.isChatOpen
+      );
+
+      if (anyOpen) {
+        // Close only the topmost open modal/drawer
+        let remaining = false;
+        if (ov.paymentSimData) {
+          setPaymentSimData(null);
+        } else if (ov.isAuthOpen) {
+          setIsAuthOpen(false);
+          remaining = Boolean(ov.isCheckoutOpen || ov.isCartOpen || ov.isChatOpen);
+        } else if (ov.isCheckoutOpen) {
+          setIsCheckoutOpen(false);
+        } else if (ov.isMyOrdersOpen) {
+          setIsMyOrdersOpen(false);
+          remaining = Boolean(ov.isUserProfileOpen);
+        } else if (ov.isUserProfileOpen) {
+          setIsUserProfileOpen(false);
+        } else if (ov.isCartOpen) {
+          setIsCartOpen(false);
+        } else if (ov.isChatOpen) {
+          setIsChatOpen(false);
+        }
+
+        if (remaining) {
+          window.history.pushState({ ...(window.history.state || {}), __overlay: true }, '');
+          overlayHistoryPushedRef.current = true;
+        } else {
+          overlayHistoryPushedRef.current = false;
+        }
+        return;
+      }
+
+      const state = e.state as {
+        view?: 'home' | 'catalog' | 'product_detail' | 'policy';
+        productId?: number;
+        categoryId?: number;
+        searchQuery?: string;
+        policySection?: PolicySection;
+        scrollY?: number;
+      } | null;
+
+      // If popping back to the exact same view (e.g. closing a mobile filter sheet), keep current state & scroll
+      if (
+        state &&
+        state.view === currentNavRef.current.view &&
+        state.productId === currentNavRef.current.productId &&
+        state.categoryId === currentNavRef.current.categoryId &&
+        (state.searchQuery || '') === (currentNavRef.current.searchQuery || '')
+      ) {
+        return;
+      }
+
+      if (internalNavCountRef.current > 0) {
+        internalNavCountRef.current -= 1;
+      }
+
+      if (state && state.view) {
+        setCurrentView(state.view);
+        setSelectedCategoryId(state.categoryId);
+        setSearchQuery(state.searchQuery || '');
+        if (state.policySection) setPolicySection(state.policySection);
+        if (state.view === 'product_detail' && state.productId) {
+          const matched = productsRef.current.find((p) => p.id === state.productId);
+          if (matched) setSelectedProduct(matched);
+        }
+        const targetScroll = state.scrollY ?? 0;
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetScroll, behavior: 'auto' });
+        });
+        return;
+      }
+
+      // Fallback: parse URL path if state is null
+      const path = window.location.pathname;
+      const prodMatch = path.match(/\/product\/(\d+)/);
+      if (prodMatch) {
+        const pid = parseInt(prodMatch[1]);
+        const matched = productsRef.current.find((p) => p.id === pid);
+        if (matched) {
+          setSelectedProduct(matched);
+          setCurrentView('product_detail');
+          return;
+        }
+      }
+      if (path === '/catalog') {
+        setCurrentView('catalog');
+      } else if (path === '/policy') {
+        setCurrentView('policy');
+      } else {
+        setCurrentView('home');
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const handleSearchFromNavbar = (query: string) => {
-    setSearchQuery(query);
-    setSelectedCategoryId(undefined);
-    setCurrentView('catalog');
-    window.history.pushState({}, '', '/catalog');
+    navigateTo({ view: 'catalog', searchQuery: query, categoryId: undefined });
   };
 
   const handleSelectCategory = (categoryId?: number) => {
-    setSelectedCategoryId(categoryId);
-    setSearchQuery('');
-    setCurrentView('catalog');
-    window.history.pushState({}, '', '/catalog');
+    navigateTo({ view: 'catalog', categoryId, searchQuery: '' });
   };
 
   const handleSelectProduct = (product: Product) => {
-    setSelectedProduct(product);
-    setCurrentView('product_detail');
-    window.history.pushState({}, '', `/product/${product.id}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo({ view: 'product_detail', product });
   };
 
   const qtyTimersRef = useRef<Record<string, number>>({});
@@ -300,16 +550,8 @@ export function App() {
         onOpenAuth={() => setIsAuthOpen(true)}
         onSearch={handleSearchFromNavbar}
         onSelectCategory={handleSelectCategory}
-        onNavigateHome={() => {
-          setSearchQuery('');
-          setSelectedCategoryId(undefined);
-          setCurrentView('home');
-        }}
-        onNavigateCatalog={() => {
-          setSearchQuery('');
-          setSelectedCategoryId(undefined);
-          setCurrentView('catalog');
-        }}
+        onNavigateHome={() => navigateTo({ view: 'home', searchQuery: '', categoryId: undefined })}
+        onNavigateCatalog={() => navigateTo({ view: 'catalog', searchQuery: '', categoryId: undefined })}
         onOpenPolicy={() => handleOpenPolicy('terms')}
         activeView={currentView}
         activeQuery={searchQuery}
@@ -336,11 +578,7 @@ export function App() {
             isLoading={loadingCatalog}
             onSelectProduct={handleSelectProduct}
             onQuickAddToCart={handleQuickAddToCart}
-            onNavigateCatalog={() => {
-              setSearchQuery('');
-              setSelectedCategoryId(undefined);
-              setCurrentView('catalog');
-            }}
+            onNavigateCatalog={() => navigateTo({ view: 'catalog', searchQuery: '', categoryId: undefined })}
             onSelectCategory={handleSelectCategory}
             onOpenChat={() => setIsChatOpen(true)}
           />
@@ -359,7 +597,7 @@ export function App() {
         {currentView === 'product_detail' && selectedProduct && (
           <ProductDetailPage
             product={selectedProduct}
-            onBack={() => setCurrentView('catalog')}
+            onBack={() => handleBackNavigation('catalog')}
             onAddToCart={handleAddToCart}
             onOpenChat={() => setIsChatOpen(true)}
           />
@@ -370,7 +608,7 @@ export function App() {
             initialSection={policySection}
             backLabel={returnToCheckout ? 'Quay lại trang thanh toán' : 'Quay lại cửa hàng Nếp Tre'}
             onBack={() => {
-              setCurrentView(returnView);
+              handleBackNavigation(returnView);
               if (returnToCheckout) {
                 setReturnToCheckout(false);
                 setIsCheckoutOpen(true);
@@ -518,10 +756,7 @@ export function App() {
       {/* Mobile Bottom Navigation Bar (App-style 5 tabs) */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md border-t border-[#E2D7C5] px-1 py-1.5 grid grid-cols-5 items-center shadow-[0_-6px_24px_rgba(42,29,19,0.08)]">
         <button
-          onClick={() => {
-            setCurrentView('home');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onClick={() => navigateTo({ view: 'home', searchQuery: '', categoryId: undefined })}
           className={`relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer transition-colors ${
             currentView === 'home' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'
           }`}
@@ -532,11 +767,7 @@ export function App() {
         </button>
 
         <button
-          onClick={() => {
-            setSearchQuery('');
-            setCurrentView('catalog');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onClick={() => navigateTo({ view: 'catalog', searchQuery: '', categoryId: undefined })}
           className={`relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer transition-colors ${
             currentView === 'catalog' ? 'text-[#2C5E2E]' : 'text-[#5A4A3E]'
           }`}
