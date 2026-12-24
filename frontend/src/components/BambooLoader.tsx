@@ -233,11 +233,11 @@ export const BambooLoader: React.FC<BambooLoaderProps> = ({
         </g>
 
         {/* ==================== SWEEPING LEFT LEAFY BRANCH ==================== */}
-        <g opacity="0">
+        <g>
           <animate
             attributeName="opacity"
             values="0;0;1;1;0"
-            keyTimes="0;0.24;0.42;0.80;0.94"
+            keyTimes="0;0.24;0.42;0.82;1"
             dur="2.4s"
             repeatCount="indefinite"
           />
@@ -268,11 +268,11 @@ export const BambooLoader: React.FC<BambooLoaderProps> = ({
         </g>
 
         {/* ==================== SWEEPING RIGHT LEAFY BRANCH ==================== */}
-        <g opacity="0">
+        <g>
           <animate
             attributeName="opacity"
             values="0;0;1;1;0"
-            keyTimes="0;0.30;0.48;0.80;0.94"
+            keyTimes="0;0.30;0.48;0.82;1"
             dur="2.4s"
             repeatCount="indefinite"
           />
