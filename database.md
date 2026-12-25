@@ -102,3 +102,20 @@ CREATE TABLE catalog.product_reviews (
   CONSTRAINT product_reviews_product_id_fkey FOREIGN KEY (product_id) REFERENCES catalog.products(id),
   CONSTRAINT product_reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES iam.users(id)
 );
+
+CREATE TABLE marketing.articles (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  title character varying(255) NOT NULL,
+  slug character varying(280) NOT NULL UNIQUE,
+  village character varying(120) NOT NULL DEFAULT 'Thái Mỹ · Củ Chi',
+  summary text NOT NULL,
+  content text NOT NULL,
+  image_url character varying(500),
+  author_name character varying(120) NOT NULL DEFAULT 'Ban biên tập Nếp Tre',
+  views integer NOT NULL DEFAULT 0,
+  is_featured boolean NOT NULL DEFAULT false,
+  status character varying(20) NOT NULL DEFAULT 'published',
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT articles_pkey PRIMARY KEY (id)
+);

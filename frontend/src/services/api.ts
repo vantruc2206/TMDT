@@ -671,6 +671,23 @@ class ApiService {
       body: JSON.stringify(data),
     });
   }
+
+  // ── Articles / Câu chuyện làng nghề ────────────────────────────────────
+  async getArticles(limit = 12): Promise<Article[]> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/articles?status=published&limit=${limit}`);
+      if (res.ok) return await res.json();
+    } catch {
+      // fallback empty
+    }
+    return [];
+  }
+
+  async getArticleDetail(slugOrId: string | number): Promise<ArticleDetail> {
+    const res = await fetch(`${API_BASE_URL}/articles/${encodeURIComponent(String(slugOrId))}`);
+    if (!res.ok) throw new Error('Không tìm thấy bài viết');
+    return res.json();
+  }
 }
 
 export interface ChatMessageItem {
@@ -718,6 +735,26 @@ export interface RatingSummary {
   review_count: number;
   distribution: Record<number, number>;
   reviews: Review[];
+}
+
+export interface Article {
+  id: number;
+  title: string;
+  slug: string;
+  village: string;
+  summary: string;
+  content: string;
+  image_url?: string | null;
+  author_name: string;
+  views: number;
+  is_featured: boolean;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ArticleDetail extends Article {
+  related: Article[];
 }
 
 export const api = new ApiService();

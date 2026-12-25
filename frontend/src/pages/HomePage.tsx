@@ -11,8 +11,10 @@ import {
   FileCheck2,
   X,
   Sprout,
+  Eye,
+  Calendar,
 } from 'lucide-react';
-import { Product, Category, api } from '../services/api';
+import { Product, Category, Article, api } from '../services/api';
 import { ProductCard } from '../components/ProductCard';
 import { BambooLoader } from '../components/BambooLoader';
 
@@ -24,6 +26,7 @@ interface HomePageProps {
   onQuickAddToCart: (product: Product) => void;
   onNavigateCatalog: () => void;
   onSelectCategory?: (categoryId: number) => void;
+  onSelectArticle?: (article: Article) => void;
   onOpenChat?: () => void;
 }
 
@@ -58,10 +61,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   onQuickAddToCart,
   onNavigateCatalog,
   onSelectCategory,
+  onSelectArticle,
   onOpenChat,
 }) => {
   const [showFundProof, setShowFundProof] = useState(false);
-  const [selectedHomeCatId, setSelectedHomeCatId] = useState<number | 'all'>('all');
+  const [articles, setArticles] = useState<Article[]>([]);
   const [fundStats, setFundStats] = useState({
     total_extracted_vnd: 0,
     total_transferred_vnd: 0,
@@ -71,13 +75,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   useEffect(() => {
     api.getCompanionFund().then(setFundStats).catch(() => { });
+    api.getArticles(6).then(setArticles).catch(() => { });
   }, []);
 
-  const filteredHomeProducts =
-    selectedHomeCatId === 'all'
-      ? products
-      : products.filter((p) => p.category_id === selectedHomeCatId || p.category?.id === selectedHomeCatId);
-  const featuredProducts = filteredHomeProducts.slice(0, 8);
+  const featuredProducts = products.slice(0, 8);
   const displayCategories = categories.map((cat) => {
     const meta = CATEGORY_VISUALS[cat.slug] || {
       desc: 'Sản phẩm mây tre đan thủ công làng nghề Việt.',
@@ -103,6 +104,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           <img
             src="/images/neptre/hero_lang_nghe.jpg"
             alt="Nếp Tre thủ công làng nghề"
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#1A110B]/90 via-[#1A110B]/35 to-transparent" />
@@ -180,6 +183,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               <img
                 src="/images/neptre/hero_lang_nghe.jpg"
                 alt="Quy trình đan lát thủ công làng nghề Thái Mỹ"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
               />
               <div
@@ -274,6 +279,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               <img
                 src={cat.image}
                 alt={cat.name}
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
               />
               {/* Natural editorial bottom-to-top warm gradient overlay */}
@@ -314,47 +321,18 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 4. SẢN PHẨM HIỆN CÓ TỪ DATABASE */}
       <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 pb-10 sm:pt-6 sm:pb-16 space-y-5 sm:space-y-7">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="flex items-end justify-between gap-4">
           <h2 className="font-serif-heading text-xl sm:text-3xl font-semibold text-[#2A1D13] tracking-[-0.02em] [text-wrap:balance]">
             Sản phẩm mới lên kệ
           </h2>
 
-          <div className="flex items-center justify-between md:justify-end gap-3 flex-wrap">
-            {categories.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                <button
-                  onClick={() => setSelectedHomeCatId('all')}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                    selectedHomeCatId === 'all'
-                      ? 'bg-[#2C5E2E] text-white shadow-xs'
-                      : 'bg-white text-[#5A4A3E] border border-[#E2D7C5] hover:border-[#2C5E2E] hover:text-[#2C5E2E]'
-                  }`}
-                >
-                  Tất cả
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setSelectedHomeCatId(cat.id)}
-                    className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                      selectedHomeCatId === cat.id
-                        ? 'bg-[#2C5E2E] text-white shadow-xs'
-                        : 'bg-white text-[#5A4A3E] border border-[#E2D7C5] hover:border-[#2C5E2E] hover:text-[#2C5E2E]'
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              onClick={onNavigateCatalog}
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#2C5E2E] hover:underline cursor-pointer shrink-0"
-            >
-              <span>Xem toàn bộ</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <button
+            onClick={onNavigateCatalog}
+            className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#2C5E2E] hover:underline cursor-pointer shrink-0"
+          >
+            <span>Xem toàn bộ</span>
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          </button>
         </div>
 
         {isLoading && featuredProducts.length === 0 ? (
@@ -384,56 +362,171 @@ export const HomePage: React.FC<HomePageProps> = ({
         )}
       </section>
 
-      {/* 5. CÂU CHUYỆN LÀNG NGHỀ */}
+      {/* 5. CÂU CHUYỆN LÀNG NGHỀ (Bố cục báo chí / Tạp chí từ Database) */}
       <section id="village-story" className="bg-[#F2ECE1] border-y border-[#E2D7C5] py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-5 space-y-3.5">
-            <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2A1D13] leading-snug tracking-[-0.02em] [text-wrap:balance]">
-              Minh bạch từ xưởng đan đến tay người dùng
-            </h2>
-            <p className="text-xs sm:text-sm text-[#524236] leading-relaxed [text-wrap:pretty]">
-              Nếp Tre hợp tác trực tiếp với các hộ nghệ nhân tại Thái Mỹ (Củ Chi), Hòa Thành (Tây Ninh)
-              và Bình Dương. Tre được thu hoạch đúng vụ, phơi sấy và xử lý nhiệt tự nhiên để giữ màu vàng rơm
-              ấm áp và độ bền lâu dài.
-            </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1.5 max-w-2xl">
+              <h2 className="font-serif-heading text-2xl sm:text-3xl font-semibold text-[#2A1D13] leading-snug tracking-[-0.02em] [text-wrap:balance]">
+                Câu chuyện làng nghề
+              </h2>
+              <p className="text-xs sm:text-sm text-[#524236] leading-relaxed [text-wrap:pretty]">
+                Những câu chuyện đời, chuyện nghề từ các làng mây tre đan Việt Nam — nơi đôi bàn tay nghệ nhân bền bỉ giữ gìn hồn cốt thủ công qua nhiều thế hệ.
+              </p>
+            </div>
           </div>
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {[
-              {
-                name: 'Thái Mỹ · Củ Chi',
-                specialty: 'Đồ bàn ăn & rổ rá nan mịn',
-                note: 'Kỹ thuật chuốt nan đều tay, an toàn tiếp xúc thực phẩm.',
-              },
-              {
-                name: 'Hòa Thành · Tây Ninh',
-                specialty: 'Đèn mây tre & decor quán cà phê',
-                note: 'Tạo hình uyển chuyển, ánh sáng ấm áp cho không gian xanh.',
-              },
-              {
-                name: 'Thủ Dầu Một · Bình Dương',
-                specialty: 'Hộp quà tặng & văn phòng phẩm tre',
-                note: 'Gia công tinh xảo, hỗ trợ khắc tên & xuất hóa đơn VAT.',
-              },
-            ].map((v) => (
-              <div
-                key={v.name}
-                className="bg-white rounded-2xl p-5 border border-[#E2D7C5] flex flex-col justify-between space-y-3"
-              >
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2C5E2E]">
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>{v.name}</span>
+
+          {articles.length > 0 ? (() => {
+            const leadArticle = articles.find((a) => a.is_featured) || articles[0];
+            const sideArticles = articles.filter((a) => a.id !== leadArticle.id).slice(0, 4);
+            const formatArtDate = (iso: string) => {
+              try {
+                return new Date(iso).toLocaleDateString('vi-VN');
+              } catch {
+                return '';
+              }
+            };
+
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                {/* Lead Newspaper Story */}
+                <button
+                  type="button"
+                  onClick={() => onSelectArticle?.(leadArticle)}
+                  className="lg:col-span-7 group text-left bg-white rounded-2xl border border-[#E2D7C5] overflow-hidden hover-lift cursor-pointer flex flex-col"
+                >
+                  <div className="relative aspect-[16/10] w-full bg-[#E8DFD0] overflow-hidden">
+                    <img
+                      src={leadArticle.image_url || '/images/neptre/hero_lang_nghe.jpg'}
+                      alt={leadArticle.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    />
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          'linear-gradient(to top, rgba(22, 14, 9, 0.72) 0%, rgba(22, 14, 9, 0.12) 48%, rgba(22, 14, 9, 0) 100%)',
+                      }}
+                    />
+                    <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#1C120B]/75 backdrop-blur-sm border border-[#F5E2AC]/35 text-[11px] font-semibold text-[#F5E2AC]">
+                      <MapPin className="w-3 h-3" />
+                      {leadArticle.village}
+                    </span>
                   </div>
-                  <p className="font-serif-heading text-[15px] font-semibold text-[#2A1D13] leading-snug">
-                    {v.specialty}
+
+                  <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-2.5">
+                      <h3 className="font-serif-heading text-lg sm:text-2xl font-bold text-[#2A1D13] group-hover:text-[#2C5E2E] transition-colors leading-snug [text-wrap:balance]">
+                        {leadArticle.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#524236] leading-relaxed line-clamp-3 [text-wrap:pretty]">
+                        {leadArticle.summary}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#E2D7C5]/80 flex items-center justify-between gap-3 text-xs text-[#6B5B4E] tabular-nums">
+                      <div className="flex items-center gap-3.5">
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5 text-[#7A4E2A]" />
+                          {formatArtDate(leadArticle.created_at)}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Eye className="w-3.5 h-3.5 text-[#7A4E2A]" />
+                          {leadArticle.views.toLocaleString('vi-VN')}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#2C5E2E] group-hover:underline">
+                        Đọc bài viết <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                {/* Side Editorial Feed */}
+                <div className="lg:col-span-5 flex flex-col gap-4">
+                  {sideArticles.map((art) => (
+                    <button
+                      key={art.id}
+                      type="button"
+                      onClick={() => onSelectArticle?.(art)}
+                      className="group text-left bg-white rounded-2xl border border-[#E2D7C5] p-3.5 sm:p-4 hover-lift cursor-pointer flex gap-3.5 items-start flex-1"
+                    >
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-[#F2ECE1] shrink-0">
+                        <img
+                          src={art.image_url || '/images/neptre/cat_decor.jpg'}
+                          alt={art.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0 flex flex-col justify-between h-full space-y-1.5">
+                        <div className="space-y-1">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2C5E2E]">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{art.village}</span>
+                          </span>
+                          <h3 className="font-serif-heading text-sm sm:text-base font-bold text-[#2A1D13] group-hover:text-[#2C5E2E] transition-colors line-clamp-2 leading-snug">
+                            {art.title}
+                          </h3>
+                          <p className="text-xs text-[#524236] line-clamp-2 leading-relaxed">
+                            {art.summary}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-[#6B5B4E] pt-1 tabular-nums">
+                          <span>{formatArtDate(art.created_at)}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Eye className="w-3 h-3" />
+                            {art.views.toLocaleString('vi-VN')}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })() : (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                {
+                  name: 'Thái Mỹ · Củ Chi',
+                  specialty: 'Đồ bàn ăn & rổ rá nan mịn',
+                  note: 'Kỹ thuật chuốt nan đều tay, an toàn tiếp xúc thực phẩm.',
+                },
+                {
+                  name: 'Hòa Thành · Tây Ninh',
+                  specialty: 'Đèn mây tre & decor quán cà phê',
+                  note: 'Tạo hình uyển chuyển, ánh sáng ấm áp cho không gian xanh.',
+                },
+                {
+                  name: 'Thủ Dầu Một · Bình Dương',
+                  specialty: 'Hộp quà tặng & văn phòng phẩm tre',
+                  note: 'Gia công tinh xảo, hỗ trợ khắc tên & xuất hóa đơn VAT.',
+                },
+              ].map((v) => (
+                <div
+                  key={v.name}
+                  className="bg-white rounded-2xl p-5 border border-[#E2D7C5] flex flex-col justify-between space-y-3"
+                >
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2C5E2E]">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{v.name}</span>
+                    </div>
+                    <p className="font-serif-heading text-[15px] font-semibold text-[#2A1D13] leading-snug">
+                      {v.specialty}
+                    </p>
+                  </div>
+                  <p className="text-xs text-[#524236] leading-relaxed pt-2.5 border-t border-[#E2D7C5]/70 [text-wrap:pretty]">
+                    {v.note}
                   </p>
                 </div>
-                <p className="text-xs text-[#524236] leading-relaxed pt-2.5 border-t border-[#E2D7C5]/70 [text-wrap:pretty]">
-                  {v.note}
-                </p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -445,6 +538,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             <img
               src="https://nguoikhuyettathcm.org/uploads/1e22d5e1384f2fb7f5cb12d872314e0e/images/banner.jpg"
               alt="Hội Bảo trợ Người khuyết tật và Trẻ mồ côi TP. Hồ Chí Minh"
+              loading="lazy"
+              decoding="async"
               className="w-full h-auto max-h-[220px] object-contain sm:object-cover mx-auto block"
             />
           </div>

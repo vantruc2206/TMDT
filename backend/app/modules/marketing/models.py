@@ -112,3 +112,22 @@ class ReviewReply(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     review = relationship("Review", back_populates="replies")
+
+
+class Article(Base):
+    __tablename__ = "articles"
+    __table_args__ = {"schema": "marketing"}
+
+    id = Column(BigInteger, primary_key=True, index=True)
+    title = Column(String(255), nullable=False)
+    slug = Column(String(280), unique=True, nullable=False, index=True)
+    village = Column(String(120), nullable=False, default="Thái Mỹ · Củ Chi")
+    summary = Column(Text, nullable=False)
+    content = Column(Text, nullable=False)
+    image_url = Column(String(500), nullable=True)
+    author_name = Column(String(120), nullable=False, default="Ban biên tập Nếp Tre")
+    views = Column(Integer, nullable=False, default=0)
+    is_featured = Column(Boolean, nullable=False, default=False)
+    status = Column(String(20), nullable=False, default="published")  # "draft" | "published"
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

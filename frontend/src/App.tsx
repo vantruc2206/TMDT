@@ -1,28 +1,34 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Home, Grid, ShoppingBag, Package, User as UserIcon } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HomePage } from './pages/HomePage';
-import { CatalogPage } from './pages/CatalogPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { PolicyPage, PolicySection } from './pages/PolicyPage';
+import { type PolicySection } from './pages/PolicyPage';
 import { CartModal } from './components/CartModal';
-import { CheckoutModal } from './components/CheckoutModal';
-import { PaymentSimModal } from './components/PaymentSimModal';
-import { AuthModal } from './components/AuthModal';
-import { MyOrdersModal } from './components/MyOrdersModal';
-import { UserProfileModal } from './components/UserProfileModal';
 import { Footer } from './components/Footer';
 import { ChatWidget } from './components/ChatWidget';
+import { BambooLoader } from './components/BambooLoader';
 import { consumeGoogleOAuthRedirect } from './utils/oauth';
-import { Product, Category, CartItem, Order, Payment, api } from './services/api';
+import { Product, Category, CartItem, Order, Payment, Article, api } from './services/api';
+
+// Code-split secondary pages & heavy modals to keep initial homepage bundle fast
+const CatalogPage = lazy(() => import('./pages/CatalogPage').then((m) => ({ default: m.CatalogPage })));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
+const PolicyPage = lazy(() => import('./pages/PolicyPage').then((m) => ({ default: m.PolicyPage })));
+const ArticleDetailPage = lazy(() => import('./pages/ArticleDetailPage').then((m) => ({ default: m.ArticleDetailPage })));
+const CheckoutModal = lazy(() => import('./components/CheckoutModal').then((m) => ({ default: m.CheckoutModal })));
+const PaymentSimModal = lazy(() => import('./components/PaymentSimModal').then((m) => ({ default: m.PaymentSimModal })));
+const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
+const MyOrdersModal = lazy(() => import('./components/MyOrdersModal').then((m) => ({ default: m.MyOrdersModal })));
+const UserProfileModal = lazy(() => import('./components/UserProfileModal').then((m) => ({ default: m.UserProfileModal })));
 
 export function App() {
   // Navigation View State
-  const [currentView, setCurrentView] = useState<'home' | 'catalog' | 'product_detail' | 'policy'>('home');
-  const [returnView, setReturnView] = useState<'home' | 'catalog' | 'product_detail'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'catalog' | 'product_detail' | 'policy' | 'article_detail'>('home');
+  const [returnView, setReturnView] = useState<'home' | 'catalog' | 'product_detail' | 'article_detail'>('home');
   const [returnToCheckout, setReturnToCheckout] = useState(false);
   const [policySection, setPolicySection] = useState<PolicySection>('terms');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedArticleSlug, setSelectedArticleSlug] = useState<string>('');
 
   // Data States
   const [categories, setCategories] = useState<Category[]>([]);
@@ -63,17 +69,23 @@ export function App() {
   const overlayHistoryPushedRef = useRef(false);
   const closingOverlayViaHistoryRef = useRef(false);
 
-  const getUrlForView = (view: 'home' | 'catalog' | 'product_detail' | 'policy', productId?: number) => {
+  const getUrlForView = (
+    view: 'home' | 'catalog' | 'product_detail' | 'policy' | 'article_detail',
+    productId?: number,
+    articleSlug?: string
+  ) => {
     if (view === 'catalog') return '/catalog';
     if (view === 'product_detail' && productId) return `/product/${productId}`;
+    if (view === 'article_detail' && articleSlug) return `/cau-chuyen/${articleSlug}`;
     if (view === 'policy') return '/chinh-sach';
     return '/';
   };
 
   const navigateTo = (
     next: {
-      view: 'home' | 'catalog' | 'product_detail' | 'policy';
+      view: 'home' | 'catalog' | 'product_detail' | 'policy' | 'article_detail';
       product?: Product | null;
+      articleSlug?: string;
       categoryId?: number;
       searchQuery?: string;
       policySection?: PolicySection;
@@ -87,6 +99,7 @@ export function App() {
           ...prevState,
           view: currentView,
           productId: selectedProduct?.id,
+          articleSlug: selectedArticleSlug,
           categoryId: selectedCategoryId,
           searchQuery,
           policySection,
@@ -97,6 +110,7 @@ export function App() {
     }
 
     const nextProduct = next.product ?? (next.view === 'product_detail' ? selectedProduct : null);
+    const nextArticleSlug = next.articleSlug ?? (next.view === 'article_detail' ? selectedArticleSlug : '');
     const nextCatId = next.categoryId;
     const nextQuery = next.searchQuery ?? '';
     const nextPolicy = next.policySection ?? policySection;
@@ -105,16 +119,20 @@ export function App() {
     if (next.view === 'product_detail') {
       setSelectedProduct(nextProduct);
     }
+    if (next.view === 'article_detail' && nextArticleSlug) {
+      setSelectedArticleSlug(nextArticleSlug);
+    }
     setSelectedCategoryId(nextCatId);
     setSearchQuery(nextQuery);
     if (next.policySection) {
       setPolicySection(next.policySection);
     }
 
-    const targetUrl = getUrlForView(next.view, nextProduct?.id);
+    const targetUrl = getUrlForView(next.view, nextProduct?.id, nextArticleSlug);
     const historyPayload = {
       view: next.view,
       productId: nextProduct?.id,
+      articleSlug: nextArticleSlug,
       categoryId: nextCatId,
       searchQuery: nextQuery,
       policySection: nextPolicy,
@@ -141,7 +159,7 @@ export function App() {
     navigateTo({ view: 'policy', policySection: section });
   };
 
-  const handleBackNavigation = (fallbackView: 'home' | 'catalog' | 'product_detail' = 'home') => {
+  const handleBackNavigation = (fallbackView: 'home' | 'catalog' | 'product_detail' | 'article_detail' = 'home') => {
     if (internalNavCountRef.current > 0) {
       window.history.back();
     } else {
@@ -166,6 +184,7 @@ export function App() {
         setLoadingCatalog(false);
         const path = window.location.pathname;
         const match = path.match(/\/product\/(\d+)/);
+        const articleMatch = path.match(/\/cau-chuyen\/([^/]+)/);
         if (match) {
           const prodId = parseInt(match[1]);
           const found = prods.find((p) => p.id === prodId);
@@ -174,6 +193,11 @@ export function App() {
             setCurrentView('product_detail');
             window.history.replaceState({ view: 'product_detail', productId: found.id, scrollY: 0 }, '', path);
           }
+        } else if (articleMatch) {
+          const slug = decodeURIComponent(articleMatch[1]);
+          setSelectedArticleSlug(slug);
+          setCurrentView('article_detail');
+          window.history.replaceState({ view: 'article_detail', articleSlug: slug, scrollY: 0 }, '', path);
         } else if (path === '/catalog') {
           setCurrentView('catalog');
           window.history.replaceState({ view: 'catalog', scrollY: 0 }, '', '/catalog');
@@ -328,8 +352,9 @@ export function App() {
       }
 
       const state = e.state as {
-        view?: 'home' | 'catalog' | 'product_detail' | 'policy';
+        view?: 'home' | 'catalog' | 'product_detail' | 'policy' | 'article_detail';
         productId?: number;
+        articleSlug?: string;
         categoryId?: number;
         searchQuery?: string;
         policySection?: PolicySection;
@@ -360,6 +385,9 @@ export function App() {
           const matched = productsRef.current.find((p) => p.id === state.productId);
           if (matched) setSelectedProduct(matched);
         }
+        if (state.view === 'article_detail' && state.articleSlug) {
+          setSelectedArticleSlug(state.articleSlug);
+        }
         const targetScroll = state.scrollY ?? 0;
         requestAnimationFrame(() => {
           window.scrollTo({ top: targetScroll, behavior: 'auto' });
@@ -370,6 +398,7 @@ export function App() {
       // Fallback: parse URL path if state is null
       const path = window.location.pathname;
       const prodMatch = path.match(/\/product\/(\d+)/);
+      const artMatch = path.match(/\/cau-chuyen\/([^/]+)/);
       if (prodMatch) {
         const pid = parseInt(prodMatch[1]);
         const matched = productsRef.current.find((p) => p.id === pid);
@@ -378,6 +407,11 @@ export function App() {
           setCurrentView('product_detail');
           return;
         }
+      }
+      if (artMatch) {
+        setSelectedArticleSlug(decodeURIComponent(artMatch[1]));
+        setCurrentView('article_detail');
+        return;
       }
       if (path === '/catalog') {
         setCurrentView('catalog');
@@ -402,6 +436,10 @@ export function App() {
 
   const handleSelectProduct = (product: Product) => {
     navigateTo({ view: 'product_detail', product });
+  };
+
+  const handleSelectArticle = (article: Article) => {
+    navigateTo({ view: 'article_detail', articleSlug: article.slug });
   };
 
   const qtyTimersRef = useRef<Record<string, number>>({});
@@ -578,41 +616,60 @@ export function App() {
             onQuickAddToCart={handleQuickAddToCart}
             onNavigateCatalog={() => navigateTo({ view: 'catalog', searchQuery: '', categoryId: undefined })}
             onSelectCategory={handleSelectCategory}
+            onSelectArticle={handleSelectArticle}
             onOpenChat={() => setIsChatOpen(true)}
           />
         )}
 
-        {currentView === 'catalog' && (
-          <CatalogPage
-            categories={categories}
-            onSelectProduct={handleSelectProduct}
-            onQuickAddToCart={handleQuickAddToCart}
-            initialSearch={searchQuery}
-            initialCategoryId={selectedCategoryId}
-          />
-        )}
+        {currentView !== 'home' && (
+          <Suspense
+            fallback={
+              <div className="min-h-[50vh] flex items-center justify-center px-4 py-16">
+                <BambooLoader size="lg" label="Đang tải trang..." />
+              </div>
+            }
+          >
+            {currentView === 'catalog' && (
+              <CatalogPage
+                categories={categories}
+                onSelectProduct={handleSelectProduct}
+                onQuickAddToCart={handleQuickAddToCart}
+                initialSearch={searchQuery}
+                initialCategoryId={selectedCategoryId}
+              />
+            )}
 
-        {currentView === 'product_detail' && selectedProduct && (
-          <ProductDetailPage
-            product={selectedProduct}
-            onBack={() => handleBackNavigation('catalog')}
-            onAddToCart={handleAddToCart}
-            onOpenChat={() => setIsChatOpen(true)}
-          />
-        )}
+            {currentView === 'product_detail' && selectedProduct && (
+              <ProductDetailPage
+                product={selectedProduct}
+                onBack={() => handleBackNavigation('catalog')}
+                onAddToCart={handleAddToCart}
+                onOpenChat={() => setIsChatOpen(true)}
+              />
+            )}
 
-        {currentView === 'policy' && (
-          <PolicyPage
-            initialSection={policySection}
-            backLabel={returnToCheckout ? 'Quay lại trang thanh toán' : 'Quay lại cửa hàng Nếp Tre'}
-            onBack={() => {
-              handleBackNavigation(returnView);
-              if (returnToCheckout) {
-                setReturnToCheckout(false);
-                setIsCheckoutOpen(true);
-              }
-            }}
-          />
+            {currentView === 'article_detail' && selectedArticleSlug && (
+              <ArticleDetailPage
+                slug={selectedArticleSlug}
+                onBack={() => handleBackNavigation('home')}
+                onSelectArticle={handleSelectArticle}
+              />
+            )}
+
+            {currentView === 'policy' && (
+              <PolicyPage
+                initialSection={policySection}
+                backLabel={returnToCheckout ? 'Quay lại trang thanh toán' : 'Quay lại cửa hàng Nếp Tre'}
+                onBack={() => {
+                  handleBackNavigation(returnView);
+                  if (returnToCheckout) {
+                    setReturnToCheckout(false);
+                    setIsCheckoutOpen(true);
+                  }
+                }}
+              />
+            )}
+          </Suspense>
         )}
       </main>
 
@@ -636,77 +693,85 @@ export function App() {
         }}
       />
 
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        items={cartItems}
-        onUpdateQuantity={handleUpdateQuantity}
-        onOrderCreated={handleOrderCreated}
-        onOpenPolicy={handleOpenPolicy}
-      />
+      <Suspense fallback={null}>
+        {isCheckoutOpen && (
+          <CheckoutModal
+            isOpen={isCheckoutOpen}
+            onClose={() => setIsCheckoutOpen(false)}
+            items={cartItems}
+            onUpdateQuantity={handleUpdateQuantity}
+            onOrderCreated={handleOrderCreated}
+            onOpenPolicy={handleOpenPolicy}
+          />
+        )}
 
-      {paymentSimData && (
-        <PaymentSimModal
-          isOpen={!!paymentSimData}
-          onClose={() => setPaymentSimData(null)}
-          order={paymentSimData.order}
-          payment={paymentSimData.payment}
-          onPaymentComplete={() => {
-            setPaymentSimData(null);
-            setIsMyOrdersOpen(true);
-          }}
-          onCancelPayment={() => {
-            const cancelledOrderId = paymentSimData.order.id;
-            setPaymentSimData(null);
-            showToast(
-              `Đã hủy thanh toán. Đơn hàng #${cancelledOrderId} vẫn được giữ ở trạng thái Chờ thanh toán.`,
-              'info'
-            );
-          }}
-        />
-      )}
+        {paymentSimData && (
+          <PaymentSimModal
+            isOpen={!!paymentSimData}
+            onClose={() => setPaymentSimData(null)}
+            order={paymentSimData.order}
+            payment={paymentSimData.payment}
+            onPaymentComplete={() => {
+              setPaymentSimData(null);
+              setIsMyOrdersOpen(true);
+            }}
+            onCancelPayment={() => {
+              const cancelledOrderId = paymentSimData.order.id;
+              setPaymentSimData(null);
+              showToast(
+                `Đã hủy thanh toán. Đơn hàng #${cancelledOrderId} vẫn được giữ ở trạng thái Chờ thanh toán.`,
+                'info'
+              );
+            }}
+          />
+        )}
 
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        initialTab="login"
-        onLoginSuccess={(user) => {
-          setCurrentUser(user);
-          api.syncLocalCartToServer().then((c) => setCartItems(c.items || [])).catch(console.error);
-        }}
-      />
+        {isAuthOpen && (
+          <AuthModal
+            isOpen={isAuthOpen}
+            onClose={() => setIsAuthOpen(false)}
+            initialTab="login"
+            onLoginSuccess={(user) => {
+              setCurrentUser(user);
+              api.syncLocalCartToServer().then((c) => setCartItems(c.items || [])).catch(console.error);
+            }}
+          />
+        )}
 
-      <MyOrdersModal
-        isOpen={isMyOrdersOpen}
-        onClose={() => setIsMyOrdersOpen(false)}
-        onSelectProduct={async (productId) => {
-          setIsMyOrdersOpen(false);
-          const found = products.find((p) => p.id === productId);
-          if (found) {
-            handleSelectProduct(found);
-            return;
-          }
-          try {
-            const list = await api.getProducts();
-            const matched = list.find((p) => p.id === productId);
-            if (matched) {
-              handleSelectProduct(matched);
-            } else {
-              showToast('Không tìm thấy sản phẩm này.', 'error');
-            }
-          } catch {
-            showToast('Không thể mở trang chi tiết sản phẩm lúc này.', 'error');
-          }
-        }}
-        onSelectOrderForPayment={async (order) => {
-          try {
-            const payment = await api.createPayment(order.id, (order as any).payment_method || 'vietqr', order.total_amount);
-            setPaymentSimData({ order, payment });
-          } catch (err: any) {
-            showToast(err?.message || 'Không thể khởi tạo thanh toán cho đơn hàng này.', 'error');
-          }
-        }}
-      />
+        {isMyOrdersOpen && (
+          <MyOrdersModal
+            isOpen={isMyOrdersOpen}
+            onClose={() => setIsMyOrdersOpen(false)}
+            onSelectProduct={async (productId) => {
+              setIsMyOrdersOpen(false);
+              const found = products.find((p) => p.id === productId);
+              if (found) {
+                handleSelectProduct(found);
+                return;
+              }
+              try {
+                const list = await api.getProducts();
+                const matched = list.find((p) => p.id === productId);
+                if (matched) {
+                  handleSelectProduct(matched);
+                } else {
+                  showToast('Không tìm thấy sản phẩm này.', 'error');
+                }
+              } catch {
+                showToast('Không thể mở trang chi tiết sản phẩm lúc này.', 'error');
+              }
+            }}
+            onSelectOrderForPayment={async (order) => {
+              try {
+                const payment = await api.createPayment(order.id, (order as any).payment_method || 'vietqr', order.total_amount);
+                setPaymentSimData({ order, payment });
+              } catch (err: any) {
+                showToast(err?.message || 'Không thể khởi tạo thanh toán cho đơn hàng này.', 'error');
+              }
+            }}
+          />
+        )}
+      </Suspense>
 
       {toast && (
         <div
@@ -729,19 +794,23 @@ export function App() {
         </div>
       )}
 
-      <UserProfileModal
-        isOpen={isUserProfileOpen}
-        onClose={() => setIsUserProfileOpen(false)}
-        currentUser={currentUser}
-        onUpdateUser={setCurrentUser}
-        onOpenMyOrders={() => setIsMyOrdersOpen(true)}
-        onLogout={() => {
-          api.clearToken();
-          setCurrentUser(null);
-          setCartItems([]);
-          localStorage.removeItem('demo_cart');
-        }}
-      />
+      {isUserProfileOpen && (
+        <Suspense fallback={null}>
+          <UserProfileModal
+            isOpen={isUserProfileOpen}
+            onClose={() => setIsUserProfileOpen(false)}
+            currentUser={currentUser}
+            onUpdateUser={setCurrentUser}
+            onOpenMyOrders={() => setIsMyOrdersOpen(true)}
+            onLogout={() => {
+              api.clearToken();
+              setCurrentUser(null);
+              setCartItems([]);
+              localStorage.removeItem('demo_cart');
+            }}
+          />
+        </Suspense>
+      )}
       {/* Live Chat Widget */}
       <ChatWidget
         isOpen={isChatOpen}

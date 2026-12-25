@@ -30,7 +30,7 @@ interface NavbarProps {
   onOpenMyOrders?: () => void;
   onOpenProfile?: () => void;
   onOpenChat?: () => void;
-  activeView?: 'home' | 'catalog' | 'product_detail' | 'policy';
+  activeView?: 'home' | 'catalog' | 'product_detail' | 'policy' | 'article_detail';
   activeQuery?: string;
   activeCategoryId?: number;
 }
@@ -139,7 +139,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', detectSection);
   }, [activeView]);
 
-  const isStoryActive = activeView === 'home' && activeHomeSection === 'village-story';
+  const isStoryActive = (activeView === 'home' && activeHomeSection === 'village-story') || activeView === 'article_detail';
   const isFundActive = activeView === 'home' && activeHomeSection === 'companion-fund';
 
   const handleSearchSubmit = (e: React.FormEvent) => {

@@ -10,6 +10,8 @@ import { Analytics } from "./components/analytics/Analytics";
 import { Settings } from "./components/settings/Settings";
 import { CategoryManagement } from "./components/categories/CategoryManagement";
 import { Vouchers } from "./components/marketing/Vouchers";
+import { Articles } from "./components/articles/Articles";
+import { ArticleEditorPage } from "./components/articles/ArticleEditorPage";
 import { Login } from "./components/auth/Login";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 
@@ -46,6 +48,9 @@ export const router = createBrowserRouter([
       { path: "products", element: <Protected Component={Products} allowedRoles={["admin", "sales", "warehouse"]} /> },
       { path: "categories", element: <Protected Component={CategoryManagement} allowedRoles={["admin", "sales"]} /> },
       { path: "vouchers", element: <Protected Component={Vouchers} allowedRoles={["admin", "sales"]} /> },
+      { path: "articles", element: <Protected Component={Articles} allowedRoles={["admin", "sales"]} /> },
+      { path: "articles/new", element: <Protected Component={ArticleEditorPage} allowedRoles={["admin", "sales"]} /> },
+      { path: "articles/:id/edit", element: <Protected Component={ArticleEditorPage} allowedRoles={["admin", "sales"]} /> },
       { path: "inventory", element: <Protected Component={Inventory} allowedRoles={["admin", "warehouse"]} /> },
       { path: "orders", element: <Protected Component={Orders} allowedRoles={["admin", "sales"]} /> },
       { path: "crm", element: <Protected Component={CRM} allowedRoles={["admin", "sales"]} /> },
