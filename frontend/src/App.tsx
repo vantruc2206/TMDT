@@ -66,7 +66,7 @@ export function App() {
   const getUrlForView = (view: 'home' | 'catalog' | 'product_detail' | 'policy', productId?: number) => {
     if (view === 'catalog') return '/catalog';
     if (view === 'product_detail' && productId) return `/product/${productId}`;
-    if (view === 'policy') return '/policy';
+    if (view === 'policy') return '/chinh-sach';
     return '/';
   };
 
@@ -177,9 +177,16 @@ export function App() {
         } else if (path === '/catalog') {
           setCurrentView('catalog');
           window.history.replaceState({ view: 'catalog', scrollY: 0 }, '', '/catalog');
-        } else if (path === '/policy') {
+        } else if (path === '/policy' || path === '/chinh-sach' || path === '/privacy') {
+          setPolicySection(path === '/privacy' ? 'privacy' : 'terms');
           setCurrentView('policy');
-          window.history.replaceState({ view: 'policy', policySection: 'terms', scrollY: 0 }, '', '/policy');
+          window.history.replaceState({ view: 'policy', policySection: path === '/privacy' ? 'privacy' : 'terms', scrollY: 0 }, '', path);
+        } else if (path === '/gioi-thieu' || path === '/about') {
+          setCurrentView('home');
+          window.history.replaceState({ view: 'home', scrollY: 0 }, '', path);
+          setTimeout(() => {
+            document.getElementById('village-story')?.scrollIntoView({ behavior: 'smooth' });
+          }, 150);
         } else {
           window.history.replaceState({ view: 'home', scrollY: 0 }, '', '/');
         }
@@ -374,7 +381,7 @@ export function App() {
       }
       if (path === '/catalog') {
         setCurrentView('catalog');
-      } else if (path === '/policy') {
+      } else if (path === '/policy' || path === '/chinh-sach' || path === '/privacy') {
         setCurrentView('policy');
       } else {
         setCurrentView('home');
