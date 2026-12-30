@@ -1,8 +1,10 @@
 [← Quay lại Mục lục tổng](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/TAI_LIEU_KY_THUAT_NEP_TRE.md)
 
-# TỪ ĐIỂN DỮ LIỆU ĐẦY ĐỦ 53/53 BẢNG
+# TỪ ĐIỂN DỮ LIỆU CHUẨN 46/46 BẢNG
 
-### Từ điển dữ liệu ĐẦY ĐỦ toàn bộ 53 bảng (trích xuất trực tiếp từ Live Supabase PostgreSQL 17)
+> **Ghi chú trung thực:** Trong quá trình phát triển từ bản nháp v2 sang MVP chạy thật, trên CSDL phát triển Supabase hiện vẫn tồn tại 7 bảng trùng/legacy (tổng 53 bảng). Tài liệu và file [schema_v2_multischema.sql](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/schema_v2_multischema.sql) đã **tinh gọn chuẩn hóa về 46 bảng / 9 schemas / 13 ENUMs**: gộp về 1 hệ kho `inventory.*` (chuyển `stock_exports` & `stock_export_items` từ `inventory_mgmt` về `inventory`, bỏ `catalog.warehouses`/`catalog.inventory` & `inventory_mgmt.*`), trỏ lại `hr.employees.warehouse_id → inventory.warehouses(id)` và gộp `system.notifications` vào `marketing.notifications`.
+
+### Từ điển dữ liệu đầy đủ 46 bảng chuẩn (9 schemas)
 
 #### Schema `iam` — Định danh, Người dùng & Phân quyền RBAC (5 bảng)
 
@@ -76,7 +78,7 @@
 | `updated_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm cập nhật gần nhất |
 | `recovery_code_hash` | `VARCHAR(255)` | NULL | — | Mã băm OTP / khóa khôi phục mật khẩu (dùng 1 lần) |
 
-#### Schema `catalog` — Danh mục, Thuộc tính động, Sản phẩm & Đánh giá (9 bảng)
+#### Schema `catalog` — Danh mục, Thuộc tính động, Sản phẩm & Đánh giá (7 bảng)
 
 **Bảng `catalog.attributes`** (5 cột)
 > Định nghĩa các thuộc tính động dùng chung (ví dụ: Kích thước, Chất liệu, Làng nghề xuất xứ, Màu sắc).
@@ -115,21 +117,6 @@
 | `attribute_id` | `bigint` | NOT NULL | — | Mã thuộc tính động liên kết (`catalog.attributes.id`) |
 | `is_required` | `boolean` | NOT NULL | — | Thuộc tính bắt buộc nhập hay không |
 | `sort_order` | `integer` | NOT NULL | — | Thứ tự sắp xếp hiển thị |
-
-**Bảng `catalog.inventory`** (7 cột)
-> Bảng tồn kho legacy trong schema `catalog` (API hiện hành sử dụng bảng `inventory.inventories`).
-- *Ràng buộc:* `PRIMARY KEY (id) | UNIQUE (sku, warehouse_id) | CHECK ((quantity >= 0)) · CHECK ((reserved_quantity >= 0))`
-- *Khóa ngoại:* `FOREIGN KEY (sku) REFERENCES catalog.product_variants(sku) ON DELETE CASCADE ; FOREIGN KEY (warehouse_id) REFERENCES catalog.warehouses(id)`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `sku` | `VARCHAR(100)` | NOT NULL | — | Mã biến thể sản phẩm duy nhất (SKU) |
-| `warehouse_id` | `bigint` | NOT NULL | — | Mã kho hàng liên kết |
-| `quantity` | `integer` | NOT NULL | `0` | Số lượng sản phẩm |
-| `reserved_quantity` | `integer` | NOT NULL | `0` | Số lượng đang tạm giữ chỗ cho đơn chờ xác nhận |
-| `version` | `integer` | NOT NULL | `0` | Số phiên bản kiểm soát đồng thời |
-| `updated_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm cập nhật gần nhất |
 
 **Bảng `catalog.product_images`** (5 cột)
 > Lưu nhiều hình ảnh cho mỗi sản phẩm (thứ tự hiển thị và cờ đánh dấu ảnh đại diện `is_primary`).
@@ -201,19 +188,7 @@
 | `is_active` | `boolean` | NOT NULL | `true` | Cờ bật/tắt hoạt động (`true` = đang hoạt động) |
 | `attribute_options` | `jsonb` | NOT NULL | `'{}'` | Tập lựa chọn biến thể khả dụng của sản phẩm (JSONB) |
 
-**Bảng `catalog.warehouses`** (5 cột)
-> Bảng kho legacy trong schema `catalog` (được giữ lại để tương thích khóa ngoại với `hr.employees` và `inventory_mgmt.*`).
-- *Ràng buộc:* `PRIMARY KEY (id)`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `name` | `VARCHAR(255)` | NOT NULL | — | Tên hiển thị |
-| `address` | `VARCHAR(500)` | NULL | — | Địa chỉ chi tiết |
-| `is_active` | `boolean` | NOT NULL | `true` | Cờ bật/tắt hoạt động (`true` = đang hoạt động) |
-| `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
-
-#### Schema `inventory` — Kho hàng, Nhà cung cấp & Nhập kho (Active API — 6 bảng)
+#### Schema `inventory` — Kho hàng, Nhà cung cấp, Nhập & Xuất kho (8 bảng)
 
 **Bảng `inventory.inventories`** (7 cột)
 > Số lượng tồn kho thực tế và số lượng đang giữ chỗ (`reserved_quantity`) theo từng cặp Kho–SKU; khả dụng = `quantity - reserved_quantity`.
@@ -306,97 +281,31 @@
 | `created_at` | `timestamp with time zone` | NULL | `now()` | Thời điểm tạo bản ghi |
 | `updated_at` | `timestamp with time zone` | NULL | `now()` | Thời điểm cập nhật gần nhất |
 
-#### Schema `inventory_mgmt` — Nhập/Xuất kho mở rộng v2 (6 bảng)
+**Bảng `inventory.stock_exports`** (6 cột)
+> Phiếu xuất kho nội bộ (hư hỏng, điều chuyển kho, trả nhà cung cấp) đã được hợp nhất từ schema mở rộng `inventory_mgmt` về `inventory`.
+- *Ràng buộc:* `PRIMARY KEY (id)`
+- *Khóa ngoại:* `FOREIGN KEY (created_by) REFERENCES iam.users(id) ; FOREIGN KEY (warehouse_id) REFERENCES inventory.warehouses(id)`
 
-**Bảng `inventory_mgmt.stock_export_items`** (4 cột)
-> Chi tiết SKU và số lượng xuất trong một phiếu xuất kho nội bộ.
+| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
+|---|---|---|---|---|
+| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
+| `warehouse_id` | `bigint` | NOT NULL | — | Mã kho hàng xuất (`inventory.warehouses.id`) |
+| `reason` | `inventory.export_reason` | NOT NULL | — | Lý do xuất kho (`damaged`, `transfer`, `return_to_supplier`, `other`) |
+| `created_by` | `bigint` | NOT NULL | — | Mã người tạo phiếu (`iam.users.id`) |
+| `note` | `text` | NULL | — | Ghi chú nghiệp vụ |
+| `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
+
+**Bảng `inventory.stock_export_items`** (4 cột)
+> Chi tiết từng dòng SKU và số lượng xuất trong một phiếu xuất kho nội bộ.
 - *Ràng buộc:* `PRIMARY KEY (id) | CHECK ((quantity > 0))`
-- *Khóa ngoại:* `FOREIGN KEY (sku) REFERENCES catalog.product_variants(sku) ; FOREIGN KEY (stock_export_id) REFERENCES inventory_mgmt.stock_exports(id) ON DELETE CASCADE`
+- *Khóa ngoại:* `FOREIGN KEY (sku) REFERENCES catalog.product_variants(sku) ; FOREIGN KEY (stock_export_id) REFERENCES inventory.stock_exports(id) ON DELETE CASCADE`
 
 | Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `stock_export_id` | `bigint` | NOT NULL | — | Mã phiếu xuất kho liên kết (`inventory_mgmt.stock_exports.id`) |
+| `stock_export_id` | `bigint` | NOT NULL | — | Mã phiếu xuất kho liên kết (`inventory.stock_exports.id`) |
 | `sku` | `VARCHAR(100)` | NOT NULL | — | Mã biến thể sản phẩm duy nhất (SKU) |
-| `quantity` | `integer` | NOT NULL | — | Số lượng sản phẩm |
-
-**Bảng `inventory_mgmt.stock_exports`** (6 cột)
-> Phiếu xuất kho nội bộ (hư hỏng, điều chuyển kho, trả nhà cung cấp).
-- *Ràng buộc:* `PRIMARY KEY (id)`
-- *Khóa ngoại:* `FOREIGN KEY (created_by) REFERENCES iam.users(id) ; FOREIGN KEY (warehouse_id) REFERENCES catalog.warehouses(id)`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `warehouse_id` | `bigint` | NOT NULL | — | Mã kho hàng liên kết |
-| `reason` | `inventory_mgmt.export_reason` | NOT NULL | — | Lý do xuất kho (`damaged`, `transfer`, `return_to_supplier`, `other`) |
-| `created_by` | `bigint` | NOT NULL | — | Mã người tạo phiếu / thực hiện thao tác |
-| `note` | `text` | NULL | — | Ghi chú nghiệp vụ |
-| `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
-
-**Bảng `inventory_mgmt.stock_import_items`** (6 cột)
-> Chi tiết mặt hàng và thành tiền (`subtotal`) của phiếu nhập kho mở rộng.
-- *Ràng buộc:* `PRIMARY KEY (id) | CHECK ((quantity > 0)) · CHECK ((unit_cost >= (0)::numeric))`
-- *Khóa ngoại:* `FOREIGN KEY (sku) REFERENCES catalog.product_variants(sku) ; FOREIGN KEY (stock_import_id) REFERENCES inventory_mgmt.stock_imports(id) ON DELETE CASCADE`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `stock_import_id` | `bigint` | NOT NULL | — | Mã phiếu nhập kho liên kết (`inventory_mgmt.stock_imports.id`) |
-| `sku` | `VARCHAR(100)` | NOT NULL | — | Mã biến thể sản phẩm duy nhất (SKU) |
-| `quantity` | `integer` | NOT NULL | — | Số lượng sản phẩm |
-| `unit_cost` | `NUMERIC(14,2)` | NOT NULL | — | Đơn giá nhập kho (VNĐ) |
-| `subtotal` | `NUMERIC(14,2)` | NOT NULL | — | Thành tiền từng dòng (`quantity × unit_cost`) |
-
-**Bảng `inventory_mgmt.stock_imports`** (11 cột)
-> Phiếu nhập kho mở rộng có thêm bước người tạo (`created_by`) và người duyệt (`approved_by`).
-- *Ràng buộc:* `PRIMARY KEY (id) | UNIQUE (code)`
-- *Khóa ngoại:* `FOREIGN KEY (approved_by) REFERENCES iam.users(id) ; FOREIGN KEY (created_by) REFERENCES iam.users(id) ; FOREIGN KEY (supplier_id) REFERENCES inventory_mgmt.suppliers(id) ; FOREIGN KEY (warehouse_id) REFERENCES catalog.warehouses(id)`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `supplier_id` | `bigint` | NULL | — | Mã nhà cung cấp / xưởng làng nghề |
-| `warehouse_id` | `bigint` | NOT NULL | — | Mã kho hàng liên kết |
-| `code` | `VARCHAR(50)` | NOT NULL | — | Mã định danh nghiệp vụ |
-| `status` | `inventory_mgmt.import_status` | NOT NULL | `'draft'::inventory_mgmt.import_status` | Trạng thái hiện tại của bản ghi |
-| `total_amount` | `NUMERIC(14,2)` | NOT NULL | `0` | Tổng giá trị tiền (VNĐ) |
-| `created_by` | `bigint` | NOT NULL | — | Mã người tạo phiếu / thực hiện thao tác |
-| `approved_by` | `bigint` | NULL | — | Mã người phê duyệt phiếu |
-| `note` | `text` | NULL | — | Ghi chú nghiệp vụ |
-| `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
-| `completed_at` | `timestamp with time zone` | NULL | — | Thời điểm hoàn tất phiếu nhập |
-
-**Bảng `inventory_mgmt.stock_movements`** (9 cột)
-> Nhật ký biến động tồn kho mở rộng có gắn loại chứng từ (`reference_type`) và người thao tác.
-- *Ràng buộc:* `PRIMARY KEY (id)`
-- *Khóa ngoại:* `FOREIGN KEY (created_by) REFERENCES iam.users(id) ; FOREIGN KEY (warehouse_id) REFERENCES catalog.warehouses(id)`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `sku` | `VARCHAR(100)` | NOT NULL | — | Mã biến thể sản phẩm duy nhất (SKU) |
-| `warehouse_id` | `bigint` | NOT NULL | — | Mã kho hàng liên kết |
-| `movement_type` | `inventory_mgmt.stock_movement_type` | NOT NULL | — | Loại biến động tồn kho (nhập, xuất, giữ, nhả, điều chỉnh) |
-| `quantity_change` | `integer` | NOT NULL | — | Mức thay đổi tồn kho (dương = nhập, âm = xuất) |
-| `reference_id` | `bigint` | NULL | — | Mã chứng từ / đơn hàng tham chiếu |
-| `reference_type` | `VARCHAR(50)` | NULL | — | Loại đối tượng tham chiếu (`order`, `import`...) |
-| `created_by` | `bigint` | NULL | — | Mã người tạo phiếu / thực hiện thao tác |
-| `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
-
-**Bảng `inventory_mgmt.suppliers`** (7 cột)
-> Danh sách nhà cung cấp thuộc schema mở rộng `inventory_mgmt` (giữ tương thích thiết kế v2 có quy trình duyệt nâng cao).
-- *Ràng buộc:* `PRIMARY KEY (id)`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `name` | `VARCHAR(255)` | NOT NULL | — | Tên hiển thị |
-| `contact_name` | `VARCHAR(255)` | NULL | — | Tên người liên hệ phía nhà cung cấp |
-| `phone` | `VARCHAR(20)` | NULL | — | Số điện thoại liên hệ |
-| `email` | `VARCHAR(255)` | NULL | — | Địa chỉ email |
-| `address` | `VARCHAR(500)` | NULL | — | Địa chỉ chi tiết |
-| `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
+| `quantity` | `integer` | NOT NULL | — | Số lượng sản phẩm xuất |
 
 #### Schema `sales` — Giỏ hàng, Đơn hàng & Transactional Outbox (6 bảng)
 
@@ -487,7 +396,7 @@
 #### Schema `logistics` — Thanh toán & Vận chuyển (2 bảng)
 
 **Bảng `logistics.payments`** (9 cột)
-> Lưu giao dịch thanh toán (COD, VietQR/SePay, VNPay, MoMo), mã đối soát ngân hàng và trạng thái thanh toán/hoàn tiền.
+> Lưu giao dịch thanh toán (đang dùng **COD** và **VietQR/SePay**; trường `provider` thiết kế sẵn để mở rộng cổng khác sau này), mã đối soát ngân hàng và trạng thái thanh toán/hoàn tiền.
 - *Ràng buộc:* `PRIMARY KEY (id) | UNIQUE (idempotency_key) · UNIQUE (transaction_id)`
 - *Khóa ngoại:* `FOREIGN KEY (order_id) REFERENCES sales.orders(id)`
 
@@ -495,7 +404,7 @@
 |---|---|---|---|---|
 | `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
 | `order_id` | `bigint` | NOT NULL | — | Mã đơn hàng liên kết (`sales.orders.id`) |
-| `provider` | `VARCHAR(50)` | NOT NULL | — | Tên cổng thanh toán / đơn vị vận chuyển (`vietqr`, `cod`, `vnpay`, `ghn`...) |
+| `provider` | `VARCHAR(50)` | NOT NULL | — | Phương thức thanh toán (`vietqr`, `cod`; sẵn sàng mở rộng cổng khác) |
 | `transaction_id` | `VARCHAR(100)` | NULL | — | Mã giao dịch từ ngân hàng / cổng thanh toán |
 | `amount` | `NUMERIC(14,2)` | NOT NULL | — | Số tiền giao dịch (VNĐ) |
 | `status` | `logistics.payment_status` | NOT NULL | `'pending'::logistics.payment_status` | Trạng thái hiện tại của bản ghi |
@@ -512,7 +421,7 @@
 |---|---|---|---|---|
 | `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
 | `order_id` | `bigint` | NOT NULL | — | Mã đơn hàng liên kết (`sales.orders.id`) |
-| `provider` | `VARCHAR(50)` | NULL | — | Tên cổng thanh toán / đơn vị vận chuyển (`vietqr`, `cod`, `vnpay`, `ghn`...) |
+| `provider` | `VARCHAR(50)` | NULL | — | Tên đơn vị vận chuyển (`ghn`, `ghtk`...) |
 | `tracking_code` | `VARCHAR(100)` | NULL | — | Mã vận đơn do đơn vị vận chuyển cấp |
 | `status` | `logistics.shipment_status` | NOT NULL | `'pending'::logistics.shipment_status` | Trạng thái hiện tại của bản ghi |
 | `shipping_fee` | `NUMERIC(14,2)` | NULL | `0` | Phí vận chuyển (VNĐ) |
@@ -746,7 +655,7 @@
 **Bảng `hr.employees`** (12 cột)
 > Hồ sơ nhân sự nội bộ (mã nhân viên, phòng ban, chức vụ, kho phụ trách, lương cơ bản và trạng thái làm việc).
 - *Ràng buộc:* `PRIMARY KEY (id) | UNIQUE (employee_code) · UNIQUE (user_id)`
-- *Khóa ngoại:* `FOREIGN KEY (user_id) REFERENCES iam.users(id) ; FOREIGN KEY (warehouse_id) REFERENCES catalog.warehouses(id)`
+- *Khóa ngoại:* `FOREIGN KEY (user_id) REFERENCES iam.users(id) ; FOREIGN KEY (warehouse_id) REFERENCES inventory.warehouses(id)`
 
 | Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
 |---|---|---|---|---|
@@ -763,7 +672,7 @@
 | `status` | `hr.employment_status` | NOT NULL | `'active'::hr.employment_status` | Trạng thái hiện tại của bản ghi |
 | `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
 
-#### Schema `system` — Nhật ký kiểm toán, Thông báo & Cấu hình (3 bảng)
+#### Schema `system` — Nhật ký kiểm toán & Cấu hình hệ thống (2 bảng)
 
 **Bảng `system.audit_logs`** (7 cột)
 > Nhật ký kiểm toán lưu vết các thao tác quan trọng trong hệ thống (ví dụ `CREATE_ORDER`) kèm dữ liệu chi tiết JSONB.
@@ -780,21 +689,6 @@
 | `details` | `jsonb` | NULL | — | Dữ liệu chi tiết bổ sung dạng JSONB |
 | `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
 
-**Bảng `system.notifications`** (7 cột)
-> Thông báo hệ thống gửi cho người dùng (ví dụ xác nhận đặt hàng thành công sinh từ `OutboxEvent`).
-- *Ràng buộc:* `PRIMARY KEY (id)`
-- *Khóa ngoại:* `FOREIGN KEY (user_id) REFERENCES iam.users(id) ON DELETE CASCADE`
-
-| Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
-|---|---|---|---|---|
-| `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `user_id` | `bigint` | NOT NULL | — | Mã người dùng liên kết (`iam.users.id`) |
-| `type` | `VARCHAR(50)` | NULL | — | Phân loại thông báo hệ thống |
-| `title` | `VARCHAR(255)` | NULL | — | Tiêu đề hiển thị |
-| `content` | `text` | NULL | — | Nội dung chi tiết |
-| `is_read` | `boolean` | NOT NULL | `false` | Đánh dấu đã đọc hay chưa |
-| `created_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm tạo bản ghi |
-
 **Bảng `system.settings`** (3 cột)
 > Cấu hình hệ thống dạng key–value JSONB (ví dụ số tiền đã giải ngân của Quỹ Đồng Hành Nếp Tre, tham số vận hành).
 - *Ràng buộc:* `PRIMARY KEY (key)`
@@ -804,6 +698,5 @@
 | `key` | `VARCHAR(100)` | NOT NULL | — | Khóa cấu hình hệ thống duy nhất |
 | `value` | `jsonb` | NOT NULL | — | Giá trị cấu hình dạng JSONB |
 | `updated_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm cập nhật gần nhất |
-
 
 ---

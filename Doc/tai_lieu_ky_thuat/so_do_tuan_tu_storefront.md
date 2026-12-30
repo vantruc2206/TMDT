@@ -62,7 +62,7 @@ sequenceDiagram
         API->>DB: COMMIT
         API->>BG: process_outbox_event_by_id(event_id)
         API-->>FE: 201 OrderDetailResponse
-        BG->>DB: Ghi system.notifications & system.audit_logs
+        BG->>DB: Ghi marketing.notifications & system.audit_logs
         BG->>DB: UPDATE outbox_events SET status='processed'
     end
 ```

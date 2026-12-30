@@ -39,7 +39,7 @@ flowchart TD
 stateDiagram-v2
     [*] --> pending_confirm : Khách đặt hàng (+reserved_quantity)
     pending_confirm --> confirmed : Admin duyệt (-quantity, -reserved)
-    pending_confirm --> paid : SePay/VNPay xác nhận (-quantity, -reserved)
+    pending_confirm --> paid : SePay (VietQR) xác nhận (-quantity, -reserved)
     pending_confirm --> cancelled_by_user : Khách/Admin hủy (release reserved)
     pending_confirm --> payment_failed : Thanh toán lỗi (release reserved)
     confirmed --> packed : Đóng gói 3 lớp

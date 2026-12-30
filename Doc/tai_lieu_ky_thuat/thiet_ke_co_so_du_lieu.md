@@ -2,7 +2,7 @@
 
 # THIẾT KẾ CƠ SỞ DỮ LIỆU
 
-> File DDL PostgreSQL chuẩn có thể chạy sạch trên database trống: [Doc/schema_v2_multischema.sql](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/schema_v2_multischema.sql) (**10 Schemas · 15 ENUMs · 53 Bảng**).
+> File DDL PostgreSQL chuẩn có thể chạy sạch trên database trống: [Doc/schema_v2_multischema.sql](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/schema_v2_multischema.sql) (**9 Schemas · 13 ENUMs · 46 Bảng chuẩn**).
 
 ## Mô hình thực thể kết hợp mức khái niệm (Conceptual ERD)
 
@@ -58,24 +58,23 @@ erDiagram
 | `users` ↔ `vouchers` | `marketing.user_vouchers` | `UNIQUE (user_id, voucher_id)` |
 | `channels` ↔ `product_variants` | `omnichannel.channel_products` | `UNIQUE (channel_id, sku)` |
 
-## Mô hình dữ liệu mức Logic (10 Schemas · 53 Bảng)
+## Mô hình dữ liệu mức Logic (9 Schemas · 46 Bảng chuẩn)
 
 | Schema | Số bảng | Trạng thái vận hành | Danh sách bảng |
 |---|---:|---|---|
 | `iam` | 5 | **Active** | `addresses`, `permissions`, `refresh_tokens`, `role_permissions`, `users` |
-| `catalog` | 9 | **Active** (`warehouses`/`inventory` legacy) | `attributes`, `categories`, `category_attributes`, `inventory`, `product_images`, `product_reviews`, `product_variants`, `products`, `warehouses` |
-| `inventory` | 6 | **Active** (API `/inventory`) | `inventories`, `stock_import_items`, `stock_imports`, `stock_movements`, `suppliers`, `warehouses` |
-| `inventory_mgmt` | 6 | *Mở rộng v2* | `stock_export_items`, `stock_exports`, `stock_import_items`, `stock_imports`, `stock_movements`, `suppliers` |
+| `catalog` | 7 | **Active** *(đã bỏ `warehouses`/`inventory` legacy)* | `attributes`, `categories`, `category_attributes`, `product_images`, `product_reviews`, `product_variants`, `products` |
+| `inventory` | 8 | **Active** *(1 hệ kho duy nhất)* | `inventories`, `stock_export_items`, `stock_exports`, `stock_import_items`, `stock_imports`, `stock_movements`, `suppliers`, `warehouses` |
 | `sales` | 6 | **Active** | `cart_items`, `carts`, `order_items`, `order_status_history`, `orders`, `outbox_events` |
 | `logistics` | 2 | **Active** | `payments`, `shipments` |
 | `omnichannel` | 5 | **Active một phần** (`chat_messages`) | `channel_products`, `channels`, `chat_messages`, `sync_logs`, `webhook_logs` |
 | `marketing` | 8 | **Active** | `articles`, `notifications`, `order_vouchers`, `review_images`, `review_replies`, `reviews`, `user_vouchers`, `vouchers` |
-| `hr` | 3 | *Nội bộ mở rộng* | `attendance_logs`, `employee_performance`, `employees` |
-| `system` | 3 | **Active** | `audit_logs`, `notifications`, `settings` |
+| `hr` | 3 | *Nội bộ mở rộng* (`warehouse_id → inventory.warehouses`) | `attendance_logs`, `employee_performance`, `employees` |
+| `system` | 2 | **Active** *(gộp thông báo vào `marketing.notifications`)* | `audit_logs`, `settings` |
 
-## Mô hình dữ liệu mức Vật lý (ENUMs, Ràng buộc, Indexes & Từ điển đầy đủ 53 bảng)
+## Mô hình dữ liệu mức Vật lý (ENUMs, Ràng buộc, Indexes & Từ điển đầy đủ 46 bảng chuẩn)
 
-### Danh sách 15 kiểu ENUM
+### Danh sách 13 kiểu ENUM
 
 | Schema.ENUM | Giá trị hợp lệ |
 |---|---|
@@ -83,9 +82,7 @@ erDiagram
 | `catalog.product_status` | `draft`, `active`, `inactive`, `deleted` |
 | `inventory.import_status` | `draft`, `pending_approval`, `approved`, `completed`, `cancelled` |
 | `inventory.movement_type` | `import_stock`, `export_order`, `adjust`, `reserve`, `release` |
-| `inventory_mgmt.export_reason` | `damaged`, `transfer`, `return_to_supplier`, `other` |
-| `inventory_mgmt.import_status` | `draft`, `pending_approval`, `approved`, `completed`, `cancelled` |
-| `inventory_mgmt.stock_movement_type` | `import`, `export`, `order_reserved`, `order_confirmed`, `order_cancelled`, `adjustment` |
+| `inventory.export_reason` | `damaged`, `transfer`, `return_to_supplier`, `other` |
 | `sales.order_status` | `pending_confirm`, `confirmed`, `paid`, `packed`, `shipping`, `delivered`, `cancelled_timeout`, `failed_out_of_stock`, `payment_failed`, `returned`, `cancelled_by_user` |
 | `sales.outbox_event_status` | `pending`, `processed`, `failed` |
 | `logistics.payment_status` | `pending`, `success`, `failed`, `refunded` |
@@ -95,14 +92,14 @@ erDiagram
 | `marketing.review_status` | `pending`, `approved`, `rejected` |
 | `hr.employment_status` | `active`, `on_leave`, `terminated` |
 
-### Sơ đồ ERD vật lý đầy đủ (10 schemas · 53 bảng)
+### Sơ đồ ERD vật lý đầy đủ (9 schemas · 46 bảng chuẩn)
 
-- [so_do_erd_ban_hang_va_kho.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_erd_ban_hang_va_kho.md) — `iam`, `catalog`, `inventory`, `inventory_mgmt`
+- [so_do_erd_ban_hang_va_kho.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_erd_ban_hang_va_kho.md) — `iam`, `catalog`, `inventory`
 - [so_do_erd_don_hang_marketing_he_thong.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_erd_don_hang_marketing_he_thong.md) — `sales`, `logistics`, `marketing`, `omnichannel`, `hr`, `system`
 
-### Từ điển dữ liệu đầy đủ 53/53 bảng
+### Từ điển dữ liệu đầy đủ 46/46 bảng chuẩn
 
-> Để tránh lag trình xem Preview, toàn bộ bảng từ điển của 53 bảng đã được tách riêng tại: [tu_dien_du_lieu_53_bang.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/tu_dien_du_lieu_53_bang.md)
+> Để tránh lag trình xem Preview, toàn bộ bảng từ điển của 46 bảng chuẩn đã được tách riêng tại: [tu_dien_du_lieu_46_bang.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/tu_dien_du_lieu_46_bang.md)
 
 ---
 

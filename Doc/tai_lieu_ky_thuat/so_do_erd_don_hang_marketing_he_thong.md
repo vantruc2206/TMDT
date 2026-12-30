@@ -256,14 +256,6 @@ erDiagram
         bigint entity_id
         jsonb details
     }
-    SYS_NOTIFICATIONS {
-        bigint id PK
-        bigint user_id FK
-        varchar type
-        varchar title
-        text content
-        boolean is_read
-    }
     SYS_SETTINGS {
         varchar key PK
         jsonb value
@@ -278,4 +270,4 @@ erDiagram
 
 ---
 
-Tiếp theo: [Từ điển dữ liệu đầy đủ 53/53 bảng](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/tu_dien_du_lieu_53_bang.md)
+Tiếp theo: [Từ điển dữ liệu chuẩn 46/46 bảng](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/tu_dien_du_lieu_46_bang.md)

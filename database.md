@@ -4,22 +4,23 @@
 > **File SQL DDL đầy đủ và có thể thực thi** cho toàn bộ hệ thống đã được đồng bộ tại: [Doc/schema_v2_multischema.sql](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/schema_v2_multischema.sql)
 > Tài liệu phân tích & thiết kế CSDL chi tiết (ERD, 1NF → 2NF → 3NF, bảng ràng buộc và từ điển dữ liệu) nằm tại: [Doc/TAI_LIEU_KY_THUAT_NEP_TRE.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/TAI_LIEU_KY_THUAT_NEP_TRE.md)
 
-## 1. Tóm tắt kiến trúc Multi-Schema (10 Schemas · 15 ENUMs · 53 Bảng)
+## 1. Tóm tắt kiến trúc Multi-Schema (9 Schemas · 13 ENUMs · 46 Bảng)
 
 | STT | Schema | Số bảng | Vai trò nghiệp vụ | Danh sách bảng |
 |---:|---|---:|---|---|
 | 1 | `iam` | 5 | Định danh, xác thực JWT, phân quyền RBAC | `users`, `addresses`, `refresh_tokens`, `permissions`, `role_permissions` |
-| 2 | `catalog` | 9 | Danh mục, thuộc tính động, sản phẩm, ảnh & đánh giá | `categories`, `attributes`, `category_attributes`, `products`, `product_images`, `product_variants`, `product_reviews`, `warehouses`, `inventory` |
-| 3 | `inventory` | 6 | Kho hàng & nhập kho đang vận hành chính (`inventory/router.py`) | `warehouses`, `suppliers`, `inventories`, `stock_imports`, `stock_import_items`, `stock_movements` |
-| 4 | `inventory_mgmt` | 6 | Nhập/xuất kho mở rộng (tương thích v2) | `suppliers`, `stock_imports`, `stock_import_items`, `stock_exports`, `stock_export_items`, `stock_movements` |
-| 5 | `sales` | 6 | Giỏ hàng, đơn hàng, lịch sử trạng thái & Outbox | `carts`, `cart_items`, `orders`, `order_items`, `order_status_history`, `outbox_events` |
-| 6 | `logistics` | 2 | Thanh toán (COD/VietQR/SePay/VNPay) & Vận chuyển | `payments`, `shipments` |
-| 7 | `omnichannel` | 5 | Tích hợp đa kênh sàn & Live Chat CSKH | `channels`, `channel_products`, `sync_logs`, `webhook_logs`, `chat_messages` |
-| 8 | `marketing` | 8 | Voucher, thông báo khuyến mãi, đánh giá & bài viết làng nghề | `vouchers`, `order_vouchers`, `user_vouchers`, `notifications`, `reviews`, `review_images`, `review_replies`, `articles` |
-| 9 | `hr` | 3 | Nhân sự, chấm công & hiệu suất đóng gói | `employees`, `attendance_logs`, `employee_performance` |
-| 10 | `system` | 3 | Nhật ký kiểm toán, thông báo & cấu hình hệ thống | `audit_logs`, `notifications`, `settings` |
+| 2 | `catalog` | 7 | Danh mục, thuộc tính động, sản phẩm, ảnh & đánh giá *(đã bỏ `warehouses`/`inventory` legacy)* | `categories`, `attributes`, `category_attributes`, `products`, `product_images`, `product_variants`, `product_reviews` |
+| 3 | `inventory` | 8 | Kho hàng, nhà cung cấp, nhập & xuất kho *(1 hệ kho duy nhất)* | `warehouses`, `suppliers`, `inventories`, `stock_imports`, `stock_import_items`, `stock_exports`, `stock_export_items`, `stock_movements` |
+| 4 | `sales` | 6 | Giỏ hàng, đơn hàng, lịch sử trạng thái & Outbox | `carts`, `cart_items`, `orders`, `order_items`, `order_status_history`, `outbox_events` |
+| 5 | `logistics` | 2 | Thanh toán (COD / VietQR / SePay) & Vận chuyển | `payments`, `shipments` |
+| 6 | `omnichannel` | 5 | Tích hợp đa kênh sàn & Live Chat CSKH | `channels`, `channel_products`, `sync_logs`, `webhook_logs`, `chat_messages` |
+| 7 | `marketing` | 8 | Voucher, thông báo khuyến mãi, đánh giá & bài viết làng nghề | `vouchers`, `order_vouchers`, `user_vouchers`, `notifications`, `reviews`, `review_images`, `review_replies`, `articles` |
+| 8 | `hr` | 3 | Nhân sự, chấm công & hiệu suất đóng gói (`warehouse_id → inventory.warehouses`) | `employees`, `attendance_logs`, `employee_performance` |
+| 9 | `system` | 2 | Nhật ký kiểm toán & cấu hình hệ thống *(gộp thông báo vào `marketing.notifications`)* | `audit_logs`, `settings` |
 
 ---
+
+> **Ghi chú:** Trên CSDL phát triển Supabase hiện vẫn còn 7 bảng trùng/legacy do tiến hóa từ bản nháp v2 (tổng 53 bảng). Bảng tóm tắt và [Doc/schema_v2_multischema.sql](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/schema_v2_multischema.sql) phản ánh **46 bảng chuẩn**.
 
 ## 2. Chi tiết tham chiếu nhanh nhóm `catalog.*` và `marketing.articles`
 
@@ -113,29 +114,6 @@ CREATE TABLE catalog.product_reviews (
   CONSTRAINT product_reviews_pkey PRIMARY KEY (id),
   CONSTRAINT product_reviews_product_id_fkey FOREIGN KEY (product_id) REFERENCES catalog.products(id) ON DELETE CASCADE,
   CONSTRAINT product_reviews_user_id_fkey FOREIGN KEY (user_id) REFERENCES iam.users(id) ON DELETE SET NULL
-);
-
-CREATE TABLE catalog.warehouses (
-  id bigint NOT NULL DEFAULT nextval('catalog.warehouses_id_seq'::regclass),
-  name character varying(255) NOT NULL,
-  address character varying(500),
-  is_active boolean NOT NULL DEFAULT true,
-  created_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT warehouses_pkey PRIMARY KEY (id)
-);
-
-CREATE TABLE catalog.inventory (
-  id bigint NOT NULL DEFAULT nextval('catalog.inventory_id_seq'::regclass),
-  sku character varying(100) NOT NULL,
-  warehouse_id bigint NOT NULL,
-  quantity integer NOT NULL DEFAULT 0 CHECK (quantity >= 0),
-  reserved_quantity integer NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0),
-  version integer NOT NULL DEFAULT 0,
-  updated_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT inventory_pkey PRIMARY KEY (id),
-  CONSTRAINT inventory_sku_fkey FOREIGN KEY (sku) REFERENCES catalog.product_variants(sku) ON DELETE CASCADE,
-  CONSTRAINT inventory_warehouse_id_fkey FOREIGN KEY (warehouse_id) REFERENCES catalog.warehouses(id),
-  CONSTRAINT inventory_sku_warehouse_id_key UNIQUE (sku, warehouse_id)
 );
 
 CREATE TABLE marketing.articles (

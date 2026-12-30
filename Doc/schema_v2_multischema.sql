@@ -1,15 +1,16 @@
 -- ============================================================================
--- DATABASE SCHEMA V3.0 (SYNCHRONIZED): HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ NẾP TRE
+-- DATABASE SCHEMA V3.1 (CHUẨN HÓA 46 BẢNG): HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ NẾP TRE
 -- Architecture: Multi-Schema (PostgreSQL 14+ / Supabase PostgreSQL 17)
 -- Synchronized from:
---   1. Live Supabase PostgreSQL dump (10 schemas, 15 ENUM types, 53 tables)
+--   1. Tinh gọn từ CSDL phát triển (53 bảng -> 46 bảng chuẩn, 9 schemas, 13 ENUM types)
 --   2. database.md (catalog.* & marketing.articles)
 --   3. Backend SQLAlchemy models (backend/app/modules/*/models.py & app/main.py)
 -- ============================================================================
 -- NOTE: Chạy an toàn trên database PostgreSQL trống theo đúng thứ tự phụ thuộc FK.
---       Các bảng `inventory.*` là schema tồn kho đang hoạt động chính của API.
---       Các bảng `catalog.inventory`, `catalog.warehouses`, `inventory_mgmt.*`
---       được giữ lại để tương thích đầy đủ khóa ngoại với `hr.employees` và v2.
+--       Đã gộp về 1 hệ kho duy nhất `inventory.*` (bổ sung stock_exports/items),
+--       loại bỏ schema trùng `inventory_mgmt.*`, bảng legacy `catalog.warehouses`/`catalog.inventory`,
+--       trỏ lại `hr.employees.warehouse_id -> inventory.warehouses(id)` và gộp `system.notifications`
+--       vào `marketing.notifications`.
 -- ============================================================================
 
 -- 0. EXTENSIONS & SCHEMAS
@@ -19,15 +20,14 @@ CREATE EXTENSION IF NOT EXISTS "unaccent";
 CREATE SCHEMA IF NOT EXISTS iam;             -- Định danh, Người dùng & Phân quyền (thay cho 'auth' để tránh xung đột Supabase)
 CREATE SCHEMA IF NOT EXISTS catalog;         -- Danh mục, Thuộc tính động, Sản phẩm, Biến thể, Ảnh & Đánh giá nhanh
 CREATE SCHEMA IF NOT EXISTS inventory;       -- Kho hàng, Nhà cung cấp, Nhập kho & Biến động tồn kho (Active API)
-CREATE SCHEMA IF NOT EXISTS inventory_mgmt;  -- Mở rộng nhập/xuất kho & kiểm duyệt (v2 compatibility)
 CREATE SCHEMA IF NOT EXISTS sales;           -- Giỏ hàng, Đơn hàng, Lịch sử trạng thái & Outbox Events
-CREATE SCHEMA IF NOT EXISTS logistics;       -- Thanh toán (VietQR/SePay/VNPay/COD) & Vận chuyển
+CREATE SCHEMA IF NOT EXISTS logistics;       -- Thanh toán (COD / VietQR / SePay) & Vận chuyển
 CREATE SCHEMA IF NOT EXISTS omnichannel;     -- Tích hợp đa kênh sàn (Shopee/Lazada/TikTok) & Live Chat
 CREATE SCHEMA IF NOT EXISTS marketing;       -- Voucher, Thông báo khuyến mãi, Đánh giá xác thực & Bài viết làng nghề
 CREATE SCHEMA IF NOT EXISTS hr;              -- Nhân sự, Chấm công & Hiệu suất đóng gói
 CREATE SCHEMA IF NOT EXISTS system;          -- Nhật ký kiểm toán (Audit Logs), Thông báo hệ thống & Cấu hình
 
-SET search_path TO iam, catalog, inventory, inventory_mgmt, sales, logistics, omnichannel, marketing, hr, system, public;
+SET search_path TO iam, catalog, inventory, sales, logistics, omnichannel, marketing, hr, system, public;
 
 
 -- ============================================================================
@@ -99,7 +99,7 @@ CREATE TABLE iam.role_permissions (
 
 -- ============================================================================
 -- 2. SCHEMA: catalog (DANH MỤC, SẢN PHẨM, BIẾN THỂ, ẢNH & ĐÁNH GIÁ)
---    (9 bảng | 1 ENUM) — Hợp nhất đầy đủ từ database.md & Live DB
+--    (7 bảng | 1 ENUM) — Đã loại bỏ 2 bảng kho legacy (dùng inventory.*)
 -- ============================================================================
 CREATE TYPE catalog.product_status AS ENUM ('draft', 'active', 'inactive', 'deleted');
 
@@ -202,38 +202,18 @@ CREATE INDEX idx_reviews_product_id ON catalog.product_reviews(product_id);
 CREATE INDEX idx_reviews_user_product ON catalog.product_reviews(user_id, product_id);
 CREATE INDEX idx_reviews_prod_approved ON catalog.product_reviews(product_id, is_approved, created_at);
 
--- Bảng kho legacy trong schema catalog (giữ để tương thích FK với hr.employees & inventory_mgmt.*)
-CREATE TABLE catalog.warehouses (
-    id              BIGSERIAL PRIMARY KEY,
-    name            VARCHAR(255) NOT NULL,
-    address         VARCHAR(500),
-    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE catalog.inventory (
-    id                  BIGSERIAL PRIMARY KEY,
-    sku                 VARCHAR(100) NOT NULL REFERENCES catalog.product_variants(sku) ON DELETE CASCADE,
-    warehouse_id        BIGINT NOT NULL REFERENCES catalog.warehouses(id),
-    quantity            INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
-    reserved_quantity   INTEGER NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0),
-    version             INTEGER NOT NULL DEFAULT 0,
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (sku, warehouse_id)
-);
-CREATE INDEX idx_catalog_inventory_sku ON catalog.inventory(sku);
-CREATE INDEX idx_catalog_inventory_warehouse ON catalog.inventory(warehouse_id);
-
-
 -- ============================================================================
--- 3. SCHEMA: inventory (KHO HÀNG, NHÀ CUNG CẤP & NHẬP KHO — ACTIVE API)
---    (6 bảng | 2 ENUM) — Khớp backend/app/modules/inventory/models.py
+-- 3. SCHEMA: inventory (KHO HÀNG, NHÀ CUNG CẤP, NHẬP & XUẤT KHO)
+--    (8 bảng | 3 ENUM) — Đã hợp nhất phiếu xuất từ inventory_mgmt
 -- ============================================================================
 CREATE TYPE inventory.import_status AS ENUM (
     'draft', 'pending_approval', 'approved', 'completed', 'cancelled'
 );
 CREATE TYPE inventory.movement_type AS ENUM (
     'import_stock', 'export_order', 'adjust', 'reserve', 'release'
+);
+CREATE TYPE inventory.export_reason AS ENUM (
+    'damaged', 'transfer', 'return_to_supplier', 'other'
 );
 
 CREATE TABLE inventory.warehouses (
@@ -302,90 +282,26 @@ CREATE TABLE inventory.stock_movements (
 );
 CREATE INDEX idx_stock_movements_sku_created ON inventory.stock_movements(sku, created_at);
 
-
--- ============================================================================
--- 4. SCHEMA: inventory_mgmt (NHẬP/XUẤT KHO MỞ RỘNG — V2 COMPATIBILITY)
---    (6 bảng | 3 ENUM)
--- ============================================================================
-CREATE TYPE inventory_mgmt.export_reason AS ENUM (
-    'damaged', 'transfer', 'return_to_supplier', 'other'
-);
-CREATE TYPE inventory_mgmt.import_status AS ENUM (
-    'draft', 'pending_approval', 'approved', 'completed', 'cancelled'
-);
-CREATE TYPE inventory_mgmt.stock_movement_type AS ENUM (
-    'import', 'export', 'order_reserved', 'order_confirmed', 'order_cancelled', 'adjustment'
-);
-
-CREATE TABLE inventory_mgmt.suppliers (
+CREATE TABLE inventory.stock_exports (
     id              BIGSERIAL PRIMARY KEY,
-    name            VARCHAR(255) NOT NULL,
-    contact_name    VARCHAR(255),
-    phone           VARCHAR(20),
-    email           VARCHAR(255),
-    address         VARCHAR(500),
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE inventory_mgmt.stock_imports (
-    id              BIGSERIAL PRIMARY KEY,
-    supplier_id     BIGINT REFERENCES inventory_mgmt.suppliers(id),
-    warehouse_id    BIGINT NOT NULL REFERENCES catalog.warehouses(id),
-    code            VARCHAR(50) NOT NULL UNIQUE,
-    status          inventory_mgmt.import_status NOT NULL DEFAULT 'draft',
-    total_amount    NUMERIC(14,2) NOT NULL DEFAULT 0,
-    created_by      BIGINT NOT NULL REFERENCES iam.users(id),
-    approved_by     BIGINT REFERENCES iam.users(id),
-    note            TEXT,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    completed_at    TIMESTAMPTZ
-);
-CREATE INDEX idx_mgmt_stock_imports_status ON inventory_mgmt.stock_imports(status);
-CREATE INDEX idx_mgmt_stock_imports_warehouse ON inventory_mgmt.stock_imports(warehouse_id);
-
-CREATE TABLE inventory_mgmt.stock_import_items (
-    id                  BIGSERIAL PRIMARY KEY,
-    stock_import_id     BIGINT NOT NULL REFERENCES inventory_mgmt.stock_imports(id) ON DELETE CASCADE,
-    sku                 VARCHAR(100) NOT NULL REFERENCES catalog.product_variants(sku),
-    quantity            INTEGER NOT NULL CHECK (quantity > 0),
-    unit_cost           NUMERIC(14,2) NOT NULL CHECK (unit_cost >= 0),
-    subtotal            NUMERIC(14,2) NOT NULL
-);
-CREATE INDEX idx_mgmt_import_items_import ON inventory_mgmt.stock_import_items(stock_import_id);
-
-CREATE TABLE inventory_mgmt.stock_exports (
-    id              BIGSERIAL PRIMARY KEY,
-    warehouse_id    BIGINT NOT NULL REFERENCES catalog.warehouses(id),
-    reason          inventory_mgmt.export_reason NOT NULL,
+    warehouse_id    BIGINT NOT NULL REFERENCES inventory.warehouses(id),
+    reason          inventory.export_reason NOT NULL,
     created_by      BIGINT NOT NULL REFERENCES iam.users(id),
     note            TEXT,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE inventory_mgmt.stock_export_items (
+CREATE TABLE inventory.stock_export_items (
     id              BIGSERIAL PRIMARY KEY,
-    stock_export_id BIGINT NOT NULL REFERENCES inventory_mgmt.stock_exports(id) ON DELETE CASCADE,
+    stock_export_id BIGINT NOT NULL REFERENCES inventory.stock_exports(id) ON DELETE CASCADE,
     sku             VARCHAR(100) NOT NULL REFERENCES catalog.product_variants(sku),
     quantity        INTEGER NOT NULL CHECK (quantity > 0)
 );
-CREATE INDEX idx_mgmt_export_items_export ON inventory_mgmt.stock_export_items(stock_export_id);
-
-CREATE TABLE inventory_mgmt.stock_movements (
-    id              BIGSERIAL PRIMARY KEY,
-    sku             VARCHAR(100) NOT NULL,
-    warehouse_id    BIGINT NOT NULL REFERENCES catalog.warehouses(id),
-    movement_type   inventory_mgmt.stock_movement_type NOT NULL,
-    quantity_change INTEGER NOT NULL,
-    reference_id    BIGINT,
-    reference_type  VARCHAR(50),
-    created_by      BIGINT REFERENCES iam.users(id),
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX idx_mgmt_stock_movements_sku ON inventory_mgmt.stock_movements(sku, created_at);
+CREATE INDEX idx_inv_export_items_export ON inventory.stock_export_items(stock_export_id);
 
 
 -- ============================================================================
--- 5. SCHEMA: sales (GIỎ HÀNG, ĐƠN HÀNG & TRANSACTIONAL OUTBOX)
+-- 4. SCHEMA: sales (GIỎ HÀNG, ĐƠN HÀNG & TRANSACTIONAL OUTBOX)
 --    (6 bảng | 2 ENUM)
 -- ============================================================================
 CREATE TYPE sales.order_status AS ENUM (
@@ -470,7 +386,7 @@ CREATE INDEX idx_outbox_status_created ON sales.outbox_events(status, created_at
 
 
 -- ============================================================================
--- 6. SCHEMA: logistics (THANH TOÁN & VẬN CHUYỂN)
+-- 5. SCHEMA: logistics (THANH TOÁN & VẬN CHUYỂN)
 --    (2 bảng | 2 ENUM)
 -- ============================================================================
 CREATE TYPE logistics.payment_status AS ENUM ('pending', 'success', 'failed', 'refunded');
@@ -504,7 +420,7 @@ CREATE INDEX idx_shipments_order ON logistics.shipments(order_id);
 
 
 -- ============================================================================
--- 7. SCHEMA: omnichannel (ĐA KÊNH SÀN & LIVE CHAT CSKH)
+-- 6. SCHEMA: omnichannel (ĐA KÊNH SÀN & LIVE CHAT CSKH)
 --    (5 bảng | 1 ENUM)
 -- ============================================================================
 CREATE TYPE omnichannel.sync_status_type AS ENUM ('synced', 'pending', 'failed', 'out_of_sync');
@@ -565,7 +481,7 @@ CREATE INDEX idx_chat_user ON omnichannel.chat_messages(user_id);
 
 
 -- ============================================================================
--- 8. SCHEMA: marketing (VOUCHER, THÔNG BÁO, ĐÁNH GIÁ & CÂU CHUYỆN LÀNG NGHỀ)
+-- 7. SCHEMA: marketing (VOUCHER, THÔNG BÁO, ĐÁNH GIÁ & CÂU CHUYỆN LÀNG NGHỀ)
 --    (8 bảng | 2 ENUM)
 -- ============================================================================
 CREATE TYPE marketing.discount_type AS ENUM ('percent', 'fixed');
@@ -664,7 +580,7 @@ CREATE INDEX idx_articles_status_created ON marketing.articles(status, created_a
 
 
 -- ============================================================================
--- 9. SCHEMA: hr (NHÂN SỰ, CHẤM CÔNG & HIỆU SUẤT)
+-- 8. SCHEMA: hr (NHÂN SỰ, CHẤM CÔNG & HIỆU SUẤT)
 --    (3 bảng | 1 ENUM)
 -- ============================================================================
 CREATE TYPE hr.employment_status AS ENUM ('active', 'on_leave', 'terminated');
@@ -675,7 +591,7 @@ CREATE TABLE hr.employees (
     employee_code       VARCHAR(50) NOT NULL UNIQUE,
     department          VARCHAR(100),
     position            VARCHAR(100),
-    warehouse_id        BIGINT REFERENCES catalog.warehouses(id),
+    warehouse_id        BIGINT REFERENCES inventory.warehouses(id),
     id_card_number      VARCHAR(50),
     hire_date           DATE NOT NULL,
     termination_date    DATE,
@@ -705,20 +621,9 @@ CREATE TABLE hr.employee_performance (
 
 
 -- ============================================================================
--- 10. SCHEMA: system (NHẬT KÝ KIỂM TOÁN, THÔNG BÁO & CẤU HÌNH HỆ THỐNG)
---     (3 bảng)
+-- 9. SCHEMA: system (NHẬT KÝ KIỂM TOÁN & CẤU HÌNH HỆ THỐNG)
+--     (2 bảng — đã gộp thông báo vào marketing.notifications)
 -- ============================================================================
-CREATE TABLE system.notifications (
-    id              BIGSERIAL PRIMARY KEY,
-    user_id         BIGINT NOT NULL REFERENCES iam.users(id) ON DELETE CASCADE,
-    type            VARCHAR(50),
-    title           VARCHAR(255),
-    content         TEXT,
-    is_read         BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX idx_notifications_user ON system.notifications(user_id, is_read);
-
 CREATE TABLE system.audit_logs (
     id              BIGSERIAL PRIMARY KEY,
     user_id         BIGINT REFERENCES iam.users(id),
@@ -739,7 +644,7 @@ CREATE TABLE system.settings (
 
 
 -- ============================================================================
--- 11. SEED DATA MẪU (IDEMPOTENT — AN TOÀN KHI CHẠY LẠI NHIỀU LẦN)
+-- 10. SEED DATA MẪU (IDEMPOTENT — AN TOÀN KHI CHẠY LẠI NHIỀU LẦN)
 -- ============================================================================
 INSERT INTO iam.permissions (code, description) VALUES
     ('product.view', 'Xem sản phẩm'),
@@ -778,10 +683,6 @@ INSERT INTO iam.role_permissions (role, permission_id)
 SELECT 'order_manager', id FROM iam.permissions
 WHERE code IN ('order.view', 'order.process', 'order.cancel', 'voucher.manage')
 ON CONFLICT DO NOTHING;
-
-INSERT INTO catalog.warehouses (name, address)
-SELECT 'Kho chính Nếp Tre', 'TP. Hồ Chí Minh'
-WHERE NOT EXISTS (SELECT 1 FROM catalog.warehouses LIMIT 1);
 
 INSERT INTO inventory.warehouses (name, code, address, is_active) VALUES
     ('Kho chính Nếp Tre', 'KHO-HCM-01', 'TP. Hồ Chí Minh', TRUE)

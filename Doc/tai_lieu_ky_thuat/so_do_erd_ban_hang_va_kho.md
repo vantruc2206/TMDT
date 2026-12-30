@@ -120,20 +120,6 @@ erDiagram
         boolean is_verified_purchase
         boolean is_approved
     }
-    CATALOG_WAREHOUSES {
-        bigint id PK
-        varchar name
-        varchar address
-        boolean is_active
-    }
-    CATALOG_INVENTORY {
-        bigint id PK
-        varchar sku FK
-        bigint warehouse_id FK
-        int quantity
-        int reserved_quantity
-        int version
-    }
 
     CATALOG_CATEGORIES ||--o{ CATALOG_CATEGORIES : "cha - con"
     CATALOG_CATEGORIES ||--o{ CATALOG_PRODUCTS : "phan loai"
@@ -142,15 +128,13 @@ erDiagram
     CATALOG_PRODUCTS ||--o{ CATALOG_PRODUCT_IMAGES : "da hinh anh"
     CATALOG_PRODUCTS ||--|{ CATALOG_PRODUCT_VARIANTS : "co bien the SKU"
     CATALOG_PRODUCTS ||--o{ CATALOG_PRODUCT_REVIEWS : "nhan danh gia"
-    CATALOG_PRODUCT_VARIANTS ||--o{ CATALOG_INVENTORY : "ton legacy"
-    CATALOG_WAREHOUSES ||--o{ CATALOG_INVENTORY : "chua legacy"
 ```
 
 ---
 
-## ERD Nhóm Kho hàng & Nhập/Xuất (`inventory` & `inventory_mgmt`)
+## ERD Nhóm Kho hàng, Nhập & Xuất kho (`inventory`)
 
-> Nhóm `inventory.*` là schema **đang hoạt động chính** trên API `/api/v1/inventory`. Nhóm `inventory_mgmt.*` là schema mở rộng v2 có quy trình duyệt & xuất kho nội bộ.
+> Đã hợp nhất về **1 hệ kho duy nhất** `inventory.*` (8 bảng, đã chuyển `stock_exports` & `stock_export_items` từ `inventory_mgmt` về đây).
 
 ```mermaid
 erDiagram
@@ -204,58 +188,28 @@ erDiagram
         timestamptz created_at
     }
 
-    MGMT_SUPPLIERS {
-        bigint id PK
-        varchar name
-        varchar phone
-    }
-    MGMT_STOCK_IMPORTS {
-        bigint id PK
-        bigint supplier_id FK
-        bigint warehouse_id FK
-        varchar code UK
-        import_status status
-        bigint created_by FK
-        bigint approved_by FK
-    }
-    MGMT_STOCK_IMPORT_ITEMS {
-        bigint id PK
-        bigint stock_import_id FK
-        varchar sku FK
-        int quantity
-        numeric unit_cost
-        numeric subtotal
-    }
-    MGMT_STOCK_EXPORTS {
+    INV_STOCK_EXPORTS {
         bigint id PK
         bigint warehouse_id FK
         export_reason reason
         bigint created_by FK
+        text note
     }
-    MGMT_STOCK_EXPORT_ITEMS {
+    INV_STOCK_EXPORT_ITEMS {
         bigint id PK
         bigint stock_export_id FK
         varchar sku FK
         int quantity
-    }
-    MGMT_STOCK_MOVEMENTS {
-        bigint id PK
-        varchar sku
-        bigint warehouse_id FK
-        stock_movement_type movement_type
-        int quantity_change
-        bigint reference_id
     }
 
     INV_WAREHOUSES ||--o{ INV_INVENTORIES : "luu ton"
     INV_WAREHOUSES ||--o{ INV_STOCK_IMPORTS : "nhap ve"
     INV_WAREHOUSES ||--o{ INV_STOCK_MOVEMENTS : "ghi nhat ky"
     INV_SUPPLIERS ||--o{ INV_STOCK_IMPORTS : "cung cap"
-    INV_STOCK_IMPORTS ||--|{ INV_STOCK_IMPORT_ITEMS : "chi tiet"
+    INV_STOCK_IMPORTS ||--|{ INV_STOCK_IMPORT_ITEMS : "chi tiet nhap"
+    INV_WAREHOUSES ||--o{ INV_STOCK_EXPORTS : "xuat tu kho"
+    INV_STOCK_EXPORTS ||--|{ INV_STOCK_EXPORT_ITEMS : "chi tiet xuat"
 
-    MGMT_SUPPLIERS ||--o{ MGMT_STOCK_IMPORTS : "cung cap v2"
-    MGMT_STOCK_IMPORTS ||--|{ MGMT_STOCK_IMPORT_ITEMS : "chi tiet nhap v2"
-    MGMT_STOCK_EXPORTS ||--|{ MGMT_STOCK_EXPORT_ITEMS : "chi tiet xuat v2"
 ```
 
 ---

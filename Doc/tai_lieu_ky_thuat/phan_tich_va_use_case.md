@@ -13,7 +13,7 @@
 | **Quản trị viên (Admin)** | Con người | `admin` | `admin` | Toàn quyền trên 10 menu Admin: Dashboard, Sản phẩm, Danh mục, Mã giảm giá, Bài viết, Kho hàng, Đơn hàng, Khách hàng/CRM, Báo cáo, Cài đặt |
 | **NV Bán hàng / CSKH** | Con người | `order_manager`, `product_manager`, `channel_manager`, `accountant` | `sales` | Truy cập 6 menu: Sản phẩm, Danh mục, Mã giảm giá, Bài viết, Đơn hàng, Khách hàng/CRM (Live Chat & đánh giá) |
 | **NV Kho** | Con người | `warehouse_staff` | `warehouse` | Truy cập 2 menu: Sản phẩm (xem/kiểm tra) và Kho hàng (tồn kho, điều chỉnh, kiểm kê, hoàn tất phiếu nhập PO) |
-| **Dịch vụ ngoài** | Hệ thống ngoài | N/A | — | **VietQR.io** (sinh ảnh QR), **SePay** (webhook/API đối soát), **VNPay** (IPN HMAC-SHA512), **Gmail SMTP** (gửi OTP) |
+| **Dịch vụ ngoài** | Hệ thống ngoài | N/A | — | **VietQR.io** (sinh ảnh QR), **SePay** (webhook/API đối soát), **Gmail SMTP** (gửi OTP). *(VNPay mới có code khung backend, chưa kích hoạt)* |
 
 ### Sơ đồ phân rã chức năng (Functional Decomposition)
 
@@ -62,7 +62,7 @@ flowchart TD
     AD4 --> AD4a["CMS Bài viết Tiptap v3 (Full-page)"]
     AD4 --> AD4b["Cài đặt Phí ship, Kho, RBAC, Giao diện"]
 
-    SYS --> S1["VietQR.io / SePay / VNPay"]
+    SYS --> S1["VietQR.io / SePay (COD & QR)"]
     SYS --> S2["Supabase PostgreSQL 17 & Storage"]
     SYS --> S3["Outbox Events & Audit Logs"]
 ```
@@ -115,7 +115,7 @@ flowchart TD
 |---|---|
 | **Hiệu năng** | Storefront code-splitting `React.lazy`, ảnh nén ~0.58 MB, preload hero LCP; Admin `apiClient.ts` cache GET 15s + gộp request trùng (`inFlightGets`) |
 | **Toàn vẹn dữ liệu** | `SELECT ... FOR UPDATE` chống bán âm kho, `Idempotency-Key` chống tạo trùng đơn, tính giá & chiết khấu voucher phía server, Outbox Event ghi cùng transaction |
-| **Bảo mật** | Bcrypt + salt, JWT HS256, thu hồi Refresh Token, kiểm tra RBAC cả Backend lẫn Frontend (`ProtectedRoute`), `hmac.compare_digest` cho SePay, HMAC-SHA512 cho VNPay |
+| **Bảo mật** | Bcrypt + salt, JWT HS256, thu hồi Refresh Token, kiểm tra RBAC cả Backend lẫn Frontend (`ProtectedRoute`), `hmac.compare_digest` cho SePay |
 | **UX & Khả năng truy cập** | WCAG AA (`≥ 4.5:1`), Mobile-First Bottom Nav, vuốt quay lại `popstate`, Dark/Light mode trên Admin Panel |
 | **Tuân thủ pháp lý** | NĐ 248/2026/NĐ-CP (thông tin chủ quản Footer), Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP (3 checkbox đồng ý chủ động + PDF pháp lý gốc) |
 
@@ -149,14 +149,13 @@ flowchart TB
     end
 
     subgraph Data["Tầng Dữ liệu (Supabase)"]
-        PG[("PostgreSQL 17 (Multi-Schema)\n10 Schemas · 15 ENUMs · 53 Bảng")]
+        PG[("PostgreSQL 17 (Multi-Schema)\n9 Schemas · 13 ENUMs · 46 Bảng")]
         ST[("Supabase Storage\nBucket: product-media")]
     end
 
     subgraph External["Dịch vụ Ngoài"]
         VQR["VietQR.io (NAPAS 247)"]
         SP["SePay.vn (Webhook & Polling API)"]
-        VNP["VNPay (HMAC-SHA512 IPN)"]
         SMTP["Gmail SMTP (OTP)"]
     end
 
@@ -166,7 +165,6 @@ flowchart TB
     FA -->|"Upload media"| ST
     FA --> VQR
     SP -->|"POST /payments/sepay-webhook"| FA
-    VNP -->|"GET /payments/vnpay-ipn"| FA
     FA --> SMTP
 ```
 
@@ -175,8 +173,8 @@ flowchart TB
 | **Storefront Frontend** | React, TypeScript, Vite, Tailwind CSS, Lucide | React `18.2`, Vite `5.4`, Tailwind `3.4`, Vercel |
 | **Admin Panel Frontend** | React, TypeScript, Vite, Tailwind CSS, Radix UI, Recharts, Tiptap v3, Sonner | React `18.3`, Vite `6`, Tailwind `4`, `StarterKit` + `Image` + `TextAlign` |
 | **Backend API** | Python FastAPI, SQLAlchemy ORM, Pydantic v2, Uvicorn | Modular Monolith (9 routers từ 8 module dưới `/api/v1`), Render |
-| **Cơ sở dữ liệu & Storage** | Supabase PostgreSQL 17, Supabase Storage | Multi-Schema (10 schemas, 53 bảng), GIN `tsvector` + `unaccent`, bucket `product-media` |
-| **Bảo mật & Tích hợp** | `bcrypt`, `python-jose`, `hmac`, VietQR.io, SePay, VNPay, SMTP | Xác thực JWT HS256, đối soát thanh toán tự động |
+| **Cơ sở dữ liệu & Storage** | Supabase PostgreSQL 17, Supabase Storage | Multi-Schema (9 schemas, 46 bảng), GIN `tsvector` + `unaccent`, bucket `product-media` |
+| **Bảo mật & Tích hợp** | `bcrypt`, `python-jose`, `hmac`, VietQR.io, SePay, SMTP | Xác thực JWT HS256, đối soát thanh toán VietQR tự động *(VNPay mới có code khung backend, chưa kích hoạt)* |
 
 ---
 
@@ -191,7 +189,7 @@ flowchart LR
     WH(["NV Kho (warehouse)"])
     Sales(["NV CSKH/Sales (sales)"])
     Admin(["Quản trị viên (admin)"])
-    PayGW(["SePay / VNPay"])
+    PayGW(["SePay (VietQR)"])
 
     subgraph UC["Hệ thống TMĐT Nếp Tre"]
         UC1(("Duyệt, lọc SP &\nXem chi tiết đa ảnh"))
@@ -251,7 +249,7 @@ flowchart LR
 | Thuộc tính | Nội dung |
 |---|---|
 | **Tác nhân** | Khách hàng thành viên, SePay Webhook/API |
-| **Luồng chính** | 1. Tại `CheckoutModal.tsx`: Nhập/chọn địa chỉ → Rà soát số lượng & tổng tiền → Chọn `vietqr`/`cod` → Chủ động tích **2 checkbox bắt buộc** (ô nhận tin làng nghề là tùy chọn).<br>2. `POST /api/v1/sales/orders` kèm `Idempotency-Key` → Backend khóa dòng tồn `with_for_update()`, kiểm tra tồn khả dụng, tăng `reserved_quantity`, tính giá/voucher phía server, ghi `sales.orders`, `order_items`, `order_status_history`, `outbox_events`.<br>3. `BackgroundTasks` xử lý `OutboxEvent` tạo `system.notifications` và `system.audit_logs`.<br>4. Nếu chọn `vietqr`, gọi `POST /sales/orders/{id}/payments` lấy ảnh QR NAPAS 247 → SePay webhook (`POST /payments/sepay-webhook`) hoặc polling (`GET /sales/payments/{id}`) xác nhận tiền vào, chuyển `paid` và khấu trừ kho thật. |
+| **Luồng chính** | 1. Tại `CheckoutModal.tsx`: Nhập/chọn địa chỉ → Rà soát số lượng & tổng tiền → Chọn `vietqr`/`cod` → Chủ động tích **2 checkbox bắt buộc** (ô nhận tin làng nghề là tùy chọn).<br>2. `POST /api/v1/sales/orders` kèm `Idempotency-Key` → Backend khóa dòng tồn `with_for_update()`, kiểm tra tồn khả dụng, tăng `reserved_quantity`, tính giá/voucher phía server, ghi `sales.orders`, `order_items`, `order_status_history`, `outbox_events`.<br>3. `BackgroundTasks` xử lý `OutboxEvent` tạo thông báo (`marketing.notifications`) và `system.audit_logs`.<br>4. Nếu chọn `vietqr`, gọi `POST /sales/orders/{id}/payments` lấy ảnh QR NAPAS 247 → SePay webhook (`POST /payments/sepay-webhook`) hoặc polling (`GET /sales/payments/{id}`) xác nhận tiền vào, chuyển `paid` và khấu trừ kho thật. |
 
 #### UC-03: Quản lý Kho, Kiểm kê & Hoàn tất Phiếu nhập (Admin)
 
