@@ -2,6 +2,8 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.modules.auth.models import User, UserRole
+from app.modules.auth.router import require_roles
 from app.modules.inventory.models import (
     Warehouse, Inventory, Supplier, StockImport, StockImportItem, StockMovement,
     ImportStatus, MovementType
@@ -24,7 +26,11 @@ def list_warehouses(db: Session = Depends(get_db)):
     return db.query(Warehouse).filter(Warehouse.is_active == True).all()
 
 @router.post("/warehouses", response_model=WarehouseResponse, status_code=status.HTTP_201_CREATED)
-def create_warehouse(wh_in: WarehouseCreate, db: Session = Depends(get_db)):
+def create_warehouse(
+    wh_in: WarehouseCreate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.warehouse_staff)),
+    db: Session = Depends(get_db)
+):
     """Tạo kho hàng mới"""
     existing_code = db.query(Warehouse).filter(Warehouse.code == wh_in.code).first()
     if existing_code:
@@ -49,7 +55,11 @@ def list_suppliers(db: Session = Depends(get_db)):
     return db.query(Supplier).filter(Supplier.is_active == True).all()
 
 @router.post("/suppliers", response_model=SupplierResponse, status_code=status.HTTP_201_CREATED)
-def create_supplier(sup_in: SupplierCreate, db: Session = Depends(get_db)):
+def create_supplier(
+    sup_in: SupplierCreate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.warehouse_staff)),
+    db: Session = Depends(get_db)
+):
     """Tạo thông tin nhà cung cấp mới"""
     existing_code = db.query(Supplier).filter(Supplier.code == sup_in.code).first()
     if existing_code:
@@ -95,7 +105,11 @@ def list_stock(
 # --- STOCK IMPORT ENDPOINTS ---
 
 @router.post("/stock-imports", response_model=StockImportResponse, status_code=status.HTTP_201_CREATED)
-def create_stock_import(import_in: StockImportCreate, db: Session = Depends(get_db)):
+def create_stock_import(
+    import_in: StockImportCreate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.warehouse_staff)),
+    db: Session = Depends(get_db)
+):
     """Tạo phiếu nhập kho (trạng thái Nháp / Draft)"""
     existing_code = db.query(StockImport).filter(StockImport.code == import_in.code).first()
     if existing_code:
@@ -142,22 +156,26 @@ def list_stock_imports(
     return query.all()
 
 @router.patch("/stock-imports/{import_id}/complete", response_model=StockImportResponse)
-def complete_stock_import(import_id: int, db: Session = Depends(get_db)):
+def complete_stock_import(
+    import_id: int,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.warehouse_staff)),
+    db: Session = Depends(get_db)
+):
     """
     Xác nhận hoàn tất nhập kho:
-    1. Đổi trạng thái phiếu nhập thành `completed`.
-    2. Tự động cộng số lượng vào bảng tồn kho `inventory`.
-    3. Ghi vết biến động kho vào bảng `stock_movements`.
+    1. Khóa dòng phiếu nhập (`with_for_update()`), chặn hoàn tất trùng/phiếu đã hủy.
+    2. Tự động cộng số lượng vào bảng tồn kho `inventory.inventories`.
+    3. Ghi vết biến động kho vào bảng `inventory.stock_movements`.
     """
-    stock_import = db.query(StockImport).filter(StockImport.id == import_id).first()
+    stock_import = db.query(StockImport).filter(StockImport.id == import_id).with_for_update().first()
     if not stock_import:
         raise HTTPException(status_code=404, detail="Không tìm thấy phiếu nhập kho")
     
-    if stock_import.status == ImportStatus.completed:
-        raise HTTPException(status_code=400, detail="Phiếu nhập kho này đã được hoàn tất trước đó")
+    if stock_import.status in (ImportStatus.completed, ImportStatus.cancelled):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Phiếu nhập kho đang ở trạng thái '{stock_import.status.value}', không thể hoàn tất")
 
-    # 1. Cập nhật tồn kho cho từng item
-    for item in stock_import.items:
+    # 1. Cập nhật tồn kho cho từng item (sắp xếp SKU tránh deadlock)
+    for item in sorted(stock_import.items, key=lambda x: x.sku):
         inv = db.query(Inventory).filter(
             Inventory.warehouse_id == stock_import.warehouse_id,
             Inventory.sku == item.sku
@@ -195,15 +213,16 @@ def complete_stock_import(import_id: int, db: Session = Depends(get_db)):
 @router.post("/movements", response_model=StockMovementResponse, status_code=status.HTTP_201_CREATED)
 def create_stock_movement(
     move_in: StockMovementCreate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.warehouse_staff)),
     db: Session = Depends(get_db)
 ):
     """Điều chỉnh tồn kho thủ công (Nhập / Xuất / Kiểm kê) và ghi nhận biến động kho"""
     inv = db.query(Inventory).filter(
         Inventory.warehouse_id == move_in.warehouse_id,
         Inventory.sku == move_in.sku
-    ).first()
+    ).with_for_update().first()
     if not inv:
-        inv = db.query(Inventory).filter(Inventory.sku == move_in.sku).first()
+        inv = db.query(Inventory).filter(Inventory.sku == move_in.sku).with_for_update().first()
 
     if not inv:
         inv = Inventory(

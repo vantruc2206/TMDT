@@ -77,6 +77,9 @@ class OrderResponse(BaseModel):
     source: str
     external_order_id: Optional[str] = None
     status: OrderStatus
+    subtotal: float = 0.0
+    discount_amount: float = 0.0
+    shipping_fee: float = 0.0
     total_amount: float
     shipping_address_id: Optional[int] = None
     note: Optional[str] = None

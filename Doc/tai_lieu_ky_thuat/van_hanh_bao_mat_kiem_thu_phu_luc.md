@@ -19,17 +19,18 @@
 |---:|---|---|---|
 | 1 | **Mã hóa mật khẩu** | Băm **Bcrypt + salt ngẫu nhiên**, cắt giới hạn 72 bytes UTF-8 | `backend/app/core/security.py` |
 | 2 | **Xác thực JWT & Phiên** | HS256 phân biệt `access`/`refresh`; Refresh Token lưu DB để thu hồi; OTP hạn 3 phút dùng 1 lần đổi `reset_token` 5 phút | `security.py`, `auth/router.py` |
-| 3 | **Phân quyền RBAC** | 7 role ở DB (`iam.user_role`), chặn `customer` ở API quản trị (`403`), Admin UI bọc `ProtectedRoute` + auto-logout `401` | `auth/models.py`, `sales/router.py`, `routes.tsx`, `apiClient.ts` |
+| 3 | **Phân quyền RBAC Backend** | 7 role ở DB (`iam.user_role`). Helper `require_roles(...)` kiểm tra vai trò chặt trên từng nhóm API ghi (`sales` → `admin`/`order_manager`; `inventory` → `admin`/`warehouse_staff`; `marketing`/`articles` → `admin`/`order_manager`/`product_manager`; `shipping-config` → chỉ `admin`). Admin UI bọc `ProtectedRoute` + auto-logout `401` | `auth/router.py`, `sales/router.py`, `inventory/router.py`, `marketing/router.py`, `articles_router.py`, `routes.tsx` |
 | 4 | **Chống SQL Injection & Validation** | SQLAlchemy ORM tham số hóa 100% + Pydantic v2 kiểm tra kiểu và miền giá trị | `backend/app/modules/*/router.py` |
-| 5 | **Toàn vẹn đơn & Chống bán âm** | `Idempotency-Key` (`UNIQUE`), khóa bi quan `with_for_update()`, tính giá & chiết khấu phía server, `OutboxEvent` & `AuditLog` | `sales/router.py`, `core/outbox.py` |
+| 5 | **Toàn vẹn đơn & Chống bán âm** | `Idempotency-Key` (`UNIQUE`), **sắp xếp SKU theo thứ tự cố định** trước `with_for_update()` (tránh deadlock), khóa dòng `Order` + whitelist `ALLOWED_ORDER_TRANSITIONS` (trả `409 Conflict`), ràng buộc DB `NOT NULL` + `UNIQUE (warehouse_id, sku)` + `CHECK >= 0` + `FK sku` trên `inventory.inventories`, snapshot `subtotal`/`discount_amount`/`shipping_fee` trên `sales.orders`, `OutboxEvent` & `AuditLog` | `sales/router.py`, `inventory/router.py`, `core/outbox.py`, `schema_v2_multischema.sql` |
 | 6 | **Bảo mật Webhook Thanh toán** | SePay `hmac.compare_digest()` + lọc `transferType == 'in'` + kiểm tra `>= total_amount`. *(Riêng `VNPayService.verify_ipn_signature` HMAC-SHA512 đã viết sẵn trong code nhưng chưa kích hoạt sử dụng)* | `sales/router.py`, `sales/payment_service.py` |
-| 7 | **Tuân thủ Pháp lý 2025–2026** | Công khai chủ quản Footer (NĐ 248/2026/NĐ-CP); **3 checkbox để trống mặc định** tại Checkout (Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP); tích hợp PDF gốc `91qh.signed.pdf` & `356-nd.signed.pdf` | `CheckoutModal.tsx`, `PolicyPage.tsx`, `frontend/public/legal/` |
+| 7 | **Chống Brute-force, XSS & CORS** | **Rate limiting** sliding window (`backend/app/core/rate_limit.py`: `/auth/login` 10 req/60s, `/forgot-password` 5 req/60s, `/verify-otp` 5 req/300s → HTTP `429`). **Lọc HTML allowlist** (`sanitize_article_html`) chặn `<script>`, `<iframe>`, `on*`, `javascript:`. **CORS** giới hạn qua `ALLOWED_ORIGINS` thay cho `"*"` | `core/rate_limit.py`, `articles_router.py`, `core/config.py`, `main.py` |
+| 8 | **Tuân thủ Pháp lý 2025–2026** | Công khai chủ quản Footer (NĐ 248/2026/NĐ-CP); **3 checkbox để trống mặc định** tại Checkout (Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP); tích hợp PDF gốc `91qh.signed.pdf` & `356-nd.signed.pdf` | `CheckoutModal.tsx`, `PolicyPage.tsx`, `frontend/public/legal/` |
 
-### Khuyến nghị gia cố bảo mật khi vận hành thương mại quy mô lớn
-- Thu hẹp `CORSMiddleware` (`allow_origins=["*"]` → domain cụ thể của Vercel Storefront và Admin Panel).
-- Thêm **Rate Limiting** (`slowapi` / WAF) cho `/auth/login`, `/auth/forgot-password`, `/auth/verify-otp`.
-- **Sanitize HTML** đầu vào bài viết `marketing.articles` bằng `bleach`/`nh3` phía backend trước khi lưu.
-- Chuyển cấu hình phí vận chuyển từ `shipping_config.json` cục bộ sang bảng `system.settings` trên PostgreSQL.
+### Lưu ý trung thực & Khuyến nghị nâng cấp tiếp khi mở rộng
+- **OTP Khôi phục mật khẩu:** Luồng backend (sinh 6 số, Bcrypt, hạn 3 phút dùng 1 lần, thu hồi Refresh Token cũ, rate limit) đã hoàn tất; ở bản demo chưa cấu hình SMTP/SMS thương mại nên đang chạy nhánh `dev_fallback` trả mã kiểm thử.
+- **Giữ chỗ đơn VietQR quá hạn:** Enum `cancelled_timeout` đã sẵn sàng, khuyến nghị bổ sung cron/worker tự hủy đơn chờ thanh toán quá 15–30 phút để nhả `reserved_quantity`.
+- **Quét lại `outbox_events` & Rate limit phân tán:** Khi chạy nhiều instance, chuyển rate limit in-memory sang Redis và bổ sung worker quét `outbox_events` còn `pending`/`failed`.
+- **Quỹ Đồng Hành 2% & `shipping_config.json`:** Nên đính kèm ảnh chứng từ giải ngân trên giao diện Quỹ 2% và chuyển cấu hình ship sang bảng `system.settings`.
 
 ---
 

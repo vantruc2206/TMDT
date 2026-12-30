@@ -191,19 +191,19 @@
 #### Schema `inventory` — Kho hàng, Nhà cung cấp, Nhập & Xuất kho (8 bảng)
 
 **Bảng `inventory.inventories`** (7 cột)
-> Số lượng tồn kho thực tế và số lượng đang giữ chỗ (`reserved_quantity`) theo từng cặp Kho–SKU; khả dụng = `quantity - reserved_quantity`.
-- *Ràng buộc:* `PRIMARY KEY (id)`
-- *Khóa ngoại:* `FOREIGN KEY (warehouse_id) REFERENCES inventory.warehouses(id) ON DELETE CASCADE`
+> Số lượng tồn kho thực tế và số lượng đang giữ chỗ (`reserved_quantity`) theo từng cặp Kho–SKU; khả dụng = `quantity - reserved_quantity`. Đã bổ sung đầy đủ ràng buộc `NOT NULL`, `UNIQUE (warehouse_id, sku)`, `CHECK >= 0`, `FK sku` và index `sku` trên Supabase live.
+- *Ràng buộc:* `PRIMARY KEY (id) | UNIQUE (warehouse_id, sku) | CHECK ((quantity >= 0)) · CHECK ((reserved_quantity >= 0))`
+- *Khóa ngoại:* `FOREIGN KEY (warehouse_id) REFERENCES inventory.warehouses(id) ON DELETE CASCADE ; FOREIGN KEY (sku) REFERENCES catalog.product_variants(sku) ON DELETE CASCADE`
 
 | Cột | Kiểu dữ liệu | Null | Mặc định | Mô tả |
 |---|---|---|---|---|
 | `id` | `bigint` | NOT NULL | `AUTO_INC` | Khóa chính tự tăng định danh bản ghi |
-| `warehouse_id` | `bigint` | NULL | — | Mã kho hàng liên kết |
+| `warehouse_id` | `bigint` | NOT NULL | — | Mã kho hàng liên kết |
 | `sku` | `VARCHAR(100)` | NOT NULL | — | Mã biến thể sản phẩm duy nhất (SKU) |
-| `quantity` | `integer` | NULL | `0` | Số lượng sản phẩm |
-| `reserved_quantity` | `integer` | NULL | `0` | Số lượng đang tạm giữ chỗ cho đơn chờ xác nhận |
-| `version` | `integer` | NULL | `1` | Số phiên bản kiểm soát đồng thời |
-| `updated_at` | `timestamp with time zone` | NULL | `now()` | Thời điểm cập nhật gần nhất |
+| `quantity` | `integer` | NOT NULL | `0` | Số lượng sản phẩm (`>= 0`) |
+| `reserved_quantity` | `integer` | NOT NULL | `0` | Số lượng đang tạm giữ chỗ cho đơn chờ xác nhận (`>= 0`) |
+| `version` | `integer` | NOT NULL | `1` | Số phiên bản kiểm soát đồng thời |
+| `updated_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm cập nhật gần nhất |
 
 **Bảng `inventory.stock_import_items`** (5 cột)
 > Chi tiết từng dòng SKU, số lượng và đơn giá nhập bên trong một phiếu nhập kho.
@@ -360,8 +360,8 @@
 | `note` | `VARCHAR(500)` | NULL | — | Ghi chú nghiệp vụ |
 | `changed_at` | `timestamp with time zone` | NOT NULL | `now()` | Thời điểm chuyển trạng thái |
 
-**Bảng `sales.orders`** (11 cột)
-> Đơn hàng đa kênh (`web`, `shopee`, `lazada`, `tiktok`), tổng tiền, trạng thái xử lý và khóa chống tạo trùng `idempotency_key`.
+**Bảng `sales.orders`** (14 cột)
+> Đơn hàng đa kênh (`web`, `shopee`, `lazada`, `tiktok`), snapshot tài chính (`subtotal`, `discount_amount`, `shipping_fee`, `total_amount`), trạng thái xử lý và khóa chống tạo trùng `idempotency_key`.
 - *Ràng buộc:* `PRIMARY KEY (id) | UNIQUE (idempotency_key) · UNIQUE (source, external_order_id)`
 - *Khóa ngoại:* `FOREIGN KEY (shipping_address_id) REFERENCES iam.addresses(id) ; FOREIGN KEY (user_id) REFERENCES iam.users(id)`
 
@@ -372,7 +372,10 @@
 | `source` | `VARCHAR(50)` | NOT NULL | `'web'` | Nguồn đơn hàng / webhook (`web`, `shopee`, `lazada`, `tiktok`) |
 | `external_order_id` | `VARCHAR(100)` | NULL | — | Mã đơn hàng gốc từ sàn thương mại điện tử |
 | `status` | `sales.order_status` | NOT NULL | `'pending_confirm'::sales.order_status` | Trạng thái hiện tại của bản ghi |
-| `total_amount` | `NUMERIC(14,2)` | NOT NULL | — | Tổng giá trị tiền (VNĐ) |
+| `subtotal` | `NUMERIC(14,2)` | NOT NULL | `0` | Tạm tính tiền hàng trước giảm giá & phí ship (VNĐ) |
+| `discount_amount` | `NUMERIC(14,2)` | NOT NULL | `0` | Tổng số tiền giảm giá từ voucher (VNĐ) |
+| `shipping_fee` | `NUMERIC(14,2)` | NOT NULL | `0` | Phí vận chuyển snapshot tại thời điểm đặt đơn (VNĐ) |
+| `total_amount` | `NUMERIC(14,2)` | NOT NULL | — | Tổng giá trị thanh toán cuối cùng (VNĐ) |
 | `idempotency_key` | `VARCHAR(100)` | NULL | — | Khóa chống gửi trùng request khi tạo đơn / thanh toán |
 | `shipping_address_id` | `bigint` | NULL | — | Mã địa chỉ giao hàng tham chiếu (`iam.addresses.id`) |
 | `note` | `text` | NULL | — | Ghi chú nghiệp vụ |

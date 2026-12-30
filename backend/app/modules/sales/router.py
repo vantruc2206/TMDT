@@ -9,7 +9,7 @@ from app.core.database import get_db
 from app.core.security import decode_token
 from app.core.outbox import record_outbox_event, process_outbox_event_by_id
 from app.modules.auth.models import User, UserRole
-from app.modules.auth.router import get_current_user
+from app.modules.auth.router import get_current_user, require_roles
 from app.modules.catalog.models import ProductVariant, Product
 from app.modules.inventory.models import Inventory, StockMovement, MovementType
 from app.modules.marketing.models import Voucher, OrderVoucher, UserVoucher, DiscountType
@@ -39,6 +39,54 @@ CONFIRMED_FULFILL_STATUSES = {
     OrderStatus.packed,
     OrderStatus.shipping,
     OrderStatus.paid
+}
+
+# Whitelist chuyển trạng thái hợp lệ (chặn tuyệt đối chuyển ngược gây trừ/hoàn kho hai lần)
+ALLOWED_ORDER_TRANSITIONS = {
+    OrderStatus.pending_confirm: {
+        OrderStatus.confirmed,
+        OrderStatus.paid,
+        OrderStatus.packed,
+        OrderStatus.shipping,
+        OrderStatus.delivered,
+        OrderStatus.cancelled_by_user,
+        OrderStatus.cancelled_timeout,
+        OrderStatus.failed_out_of_stock,
+        OrderStatus.payment_failed,
+    },
+    OrderStatus.confirmed: {
+        OrderStatus.paid,
+        OrderStatus.packed,
+        OrderStatus.shipping,
+        OrderStatus.delivered,
+        OrderStatus.cancelled_by_user,
+    },
+    OrderStatus.paid: {
+        OrderStatus.confirmed,
+        OrderStatus.packed,
+        OrderStatus.shipping,
+        OrderStatus.delivered,
+        OrderStatus.cancelled_by_user,
+        OrderStatus.returned,
+    },
+    OrderStatus.packed: {
+        OrderStatus.shipping,
+        OrderStatus.delivered,
+        OrderStatus.cancelled_by_user,
+        OrderStatus.returned,
+    },
+    OrderStatus.shipping: {
+        OrderStatus.delivered,
+        OrderStatus.returned,
+    },
+    OrderStatus.delivered: {
+        OrderStatus.returned,
+    },
+    OrderStatus.cancelled_by_user: set(),
+    OrderStatus.cancelled_timeout: set(),
+    OrderStatus.failed_out_of_stock: set(),
+    OrderStatus.payment_failed: set(),
+    OrderStatus.returned: set(),
 }
 
 def _enrich_cart_response(cart: Cart, db: Session) -> Dict[str, Any]:
@@ -240,7 +288,9 @@ def create_order(
     total_amount = 0
     order_items_data = []
 
-    for item in order_in.items:
+    # Sắp xếp SKU theo thứ tự cố định trước khi khóa dòng FOR UPDATE nhằm tránh deadlock
+    sorted_items = sorted(order_in.items, key=lambda x: x.sku)
+    for item in sorted_items:
         variant = db.query(ProductVariant).filter(ProductVariant.sku == item.sku).first()
         if variant:
             if not variant.is_active:
@@ -259,7 +309,7 @@ def create_order(
         if inv:
             available = max(0, inv.quantity - inv.reserved_quantity)
             if available < item.quantity:
-                raise HTTPException(status_code=400, detail=f"Sản phẩm SKU '{item.sku}' không đủ tồn kho khả dụng (Còn {available})")
+                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Sản phẩm SKU '{item.sku}' không đủ tồn kho khả dụng (Còn {available})")
             inv.reserved_quantity += item.quantity
             inv.version += 1
 
@@ -322,6 +372,9 @@ def create_order(
         user_id=current_user.id,
         source=order_in.source or "web",
         status=OrderStatus.pending_confirm,
+        subtotal=total_amount,
+        discount_amount=discount_applied,
+        shipping_fee=shipping_fee,
         total_amount=final_total,
         idempotency_key=key_to_use,
         shipping_address_id=order_in.shipping_address_id,
@@ -505,19 +558,16 @@ def cancel_order(
     db: Session = Depends(get_db),
 ):
     """Khách hàng tự hủy đơn hàng (Giải phóng giữ chỗ tồn kho)"""
-    order = db.query(Order).options(
-        joinedload(Order.items),
-        joinedload(Order.status_history)
-    ).filter(Order.id == order_id, Order.user_id == current_user.id).first()
+    order = db.query(Order).filter(Order.id == order_id, Order.user_id == current_user.id).with_for_update().first()
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
 
     if order.status in CANCELLED_STATUSES or order.status in {OrderStatus.shipping, OrderStatus.delivered, OrderStatus.returned}:
-        raise HTTPException(status_code=400, detail=f"Không thể hủy đơn hàng đang ở trạng thái {order.status.value}")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Không thể hủy đơn hàng đang ở trạng thái {order.status.value}")
 
     was_deducted = order.status in CONFIRMED_FULFILL_STATUSES
-    for item in order.items:
-        inv = db.query(Inventory).filter(Inventory.sku == item.sku).first()
+    for item in sorted(order.items, key=lambda x: x.sku):
+        inv = db.query(Inventory).filter(Inventory.sku == item.sku).with_for_update().first()
         if not inv:
             continue
         if was_deducted:
@@ -560,19 +610,14 @@ def cancel_order(
 def update_order_status(
     order_id: int,
     status_in: OrderStatusUpdate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager)),
     db: Session = Depends(get_db)
 ):
     """
-    Cập nhật trạng thái đơn hàng (Duyệt, Đóng gói, Vận chuyển, Giao thành công, Hủy, Trả hàng)
+    Cập nhật trạng thái đơn hàng (Duyệt, Đóng gói, Vận chuyển, Giao thành công, Hủy, Trả hàng).
+    Chỉ cho phép admin/order_manager, khóa dòng Order (FOR UPDATE) và kiểm tra whitelist trạng thái.
     """
-    if current_user.role == UserRole.customer:
-        raise HTTPException(status_code=403, detail="Chỉ nhân viên quản trị mới có quyền cập nhật trạng thái đơn hàng")
-
-    order = db.query(Order).options(
-        joinedload(Order.items),
-        joinedload(Order.status_history)
-    ).filter(Order.id == order_id).first()
+    order = db.query(Order).filter(Order.id == order_id).with_for_update().first()
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
 
@@ -580,22 +625,18 @@ def update_order_status(
     new_status = status_in.status
 
     if old_status != new_status:
-        # Chặn chuyển ngược từ trạng thái kết thúc
-        if old_status in CANCELLED_STATUSES or old_status == OrderStatus.returned:
+        allowed_next = ALLOWED_ORDER_TRANSITIONS.get(old_status, set())
+        if new_status not in allowed_next:
             raise HTTPException(
-                status_code=400,
-                detail=f"Đơn hàng đã ở trạng thái kết thúc ({old_status.value}), không thể chuyển sang {new_status.value}"
-            )
-        if old_status == OrderStatus.delivered and new_status != OrderStatus.returned:
-            raise HTTPException(
-                status_code=400,
-                detail="Đơn hàng đã giao thành công chỉ có thể chuyển sang trạng thái trả hàng (returned)"
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Không thể chuyển trạng thái đơn hàng từ '{old_status.value}' sang '{new_status.value}'"
             )
 
+        sorted_order_items = sorted(order.items, key=lambda x: x.sku)
         if new_status in CANCELLED_STATUSES:
             was_deducted = old_status in CONFIRMED_FULFILL_STATUSES
-            for item in order.items:
-                inv = db.query(Inventory).filter(Inventory.sku == item.sku).first()
+            for item in sorted_order_items:
+                inv = db.query(Inventory).filter(Inventory.sku == item.sku).with_for_update().first()
                 if not inv:
                     continue
                 if was_deducted:
@@ -620,8 +661,8 @@ def update_order_status(
                     db.add(movement)
 
         elif (new_status in CONFIRMED_FULFILL_STATUSES or new_status == OrderStatus.delivered) and old_status == OrderStatus.pending_confirm:
-            for item in order.items:
-                inv = db.query(Inventory).filter(Inventory.sku == item.sku).first()
+            for item in sorted_order_items:
+                inv = db.query(Inventory).filter(Inventory.sku == item.sku).with_for_update().first()
                 if inv:
                     inv.quantity = max(0, inv.quantity - item.quantity)
                     inv.reserved_quantity = max(0, inv.reserved_quantity - item.quantity)
@@ -635,8 +676,8 @@ def update_order_status(
                     db.add(movement)
 
         elif new_status == OrderStatus.returned and old_status != OrderStatus.returned:
-            for item in order.items:
-                inv = db.query(Inventory).filter(Inventory.sku == item.sku).first()
+            for item in sorted_order_items:
+                inv = db.query(Inventory).filter(Inventory.sku == item.sku).with_for_update().first()
                 if inv:
                     inv.quantity += item.quantity
                     movement = StockMovement(
@@ -911,7 +952,7 @@ def handle_sepay_webhook(
     if not order_id:
         return {"status": "ignored", "reason": "Không tìm thấy mã đơn hàng trong nội dung chuyển khoản"}
 
-    order = db.query(Order).filter(Order.id == order_id).first()
+    order = db.query(Order).filter(Order.id == order_id).with_for_update().first()
     if not order:
         return {"status": "error", "reason": f"Không tìm thấy đơn hàng #{order_id}"}
 
@@ -938,8 +979,8 @@ def handle_sepay_webhook(
         order.status = OrderStatus.paid
         try:
             with db.begin_nested():
-                for item in order.items:
-                    inv = db.query(Inventory).filter(Inventory.sku == item.sku).first()
+                for item in sorted(order.items, key=lambda x: x.sku):
+                    inv = db.query(Inventory).filter(Inventory.sku == item.sku).with_for_update().first()
                     if inv:
                         inv.quantity = max(0, inv.quantity - item.quantity)
                         inv.reserved_quantity = max(0, inv.reserved_quantity - item.quantity)
@@ -1077,7 +1118,7 @@ def get_payment_status(
 def refund_payment(
     payment_id: int,
     refund_in: PaymentRefundRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.accountant, UserRole.order_manager)),
     db: Session = Depends(get_db)
 ):
     """Hoàn tiền cho giao dịch thanh toán (Cập nhật PaymentStatus = refunded)"""
@@ -1109,6 +1150,7 @@ def refund_payment(
 def create_shipment(
     order_id: int,
     shipment_in: ShipmentCreate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.warehouse_staff)),
     db: Session = Depends(get_db)
 ):
     """Khởi tạo vận đơn giao hàng"""
@@ -1221,11 +1263,9 @@ def get_shipping_config():
 @router.put("/shipping-config")
 def update_shipping_config(
     payload: Dict[str, Any] = Body(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(UserRole.admin)),
 ):
-    """Cập nhật cấu hình phí vận chuyển (Chỉ Admin/Nhân viên nội bộ)"""
-    if current_user.role == UserRole.customer:
-        raise HTTPException(status_code=403, detail="Chỉ nhân viên quản trị mới có quyền chỉnh phí vận chuyển")
+    """Cập nhật cấu hình phí vận chuyển (Chỉ Admin)"""
     import json
     current = _load_shipping_config()
     try:

@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.modules.auth.models import User
-from app.modules.auth.router import get_current_user
+from app.modules.auth.models import User, UserRole
+from app.modules.auth.router import get_current_user, require_roles
 from app.modules.marketing.models import (
     Voucher, OrderVoucher, UserVoucher, Notification,
     Review, ReviewImage, ReviewReply, DiscountType, ReviewStatus
@@ -77,7 +77,11 @@ def list_vouchers(
     ]
 
 @router.post("/vouchers", response_model=VoucherResponse, status_code=status.HTTP_201_CREATED)
-def create_voucher(voucher_in: VoucherCreate, db: Session = Depends(get_db)):
+def create_voucher(
+    voucher_in: VoucherCreate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
+    db: Session = Depends(get_db)
+):
     """Tạo & đặt lịch tự động sự kiện khuyến mãi / mã giảm giá mới"""
     code_upper = voucher_in.code.strip().upper()
     existing_code = db.query(Voucher).filter(Voucher.code == code_upper).first()
@@ -112,6 +116,7 @@ def create_voucher(voucher_in: VoucherCreate, db: Session = Depends(get_db)):
 def send_voucher_notification(
     voucher_id: int,
     req: VoucherSendNotificationRequest,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
     db: Session = Depends(get_db)
 ):
     """Admin gửi thông báo tặng mã giảm giá (riêng tư / giới hạn) cho khách hàng trên web"""
@@ -287,7 +292,11 @@ def mark_all_notifications_read(
     return {"status": "success"}
 
 @router.patch("/vouchers/{voucher_id}/toggle", response_model=VoucherResponse)
-def toggle_voucher(voucher_id: int, db: Session = Depends(get_db)):
+def toggle_voucher(
+    voucher_id: int,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
+    db: Session = Depends(get_db)
+):
     """Tạm dừng hoặc kích hoạt lại sự kiện khuyến mãi"""
     voucher = db.query(Voucher).filter(Voucher.id == voucher_id).first()
     if not voucher:
@@ -298,7 +307,12 @@ def toggle_voucher(voucher_id: int, db: Session = Depends(get_db)):
     return _serialize_voucher(voucher)
 
 @router.put("/vouchers/{voucher_id}", response_model=VoucherResponse)
-def update_voucher(voucher_id: int, voucher_in: VoucherUpdate, db: Session = Depends(get_db)):
+def update_voucher(
+    voucher_id: int,
+    voucher_in: VoucherUpdate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
+    db: Session = Depends(get_db)
+):
     """Cập nhật thông tin / điều kiện / thời gian mã giảm giá"""
     voucher = db.query(Voucher).filter(Voucher.id == voucher_id).first()
     if not voucher:
@@ -343,7 +357,11 @@ def update_voucher(voucher_id: int, voucher_in: VoucherUpdate, db: Session = Dep
     return _serialize_voucher(voucher)
 
 @router.delete("/vouchers/{voucher_id}")
-def delete_voucher(voucher_id: int, db: Session = Depends(get_db)):
+def delete_voucher(
+    voucher_id: int,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
+    db: Session = Depends(get_db)
+):
     """Xóa mã giảm giá (nếu chưa phát sinh đơn hàng áp dụng mã)"""
     voucher = db.query(Voucher).filter(Voucher.id == voucher_id).first()
     if not voucher:
@@ -448,7 +466,7 @@ def get_product_reviews(product_id: int, db: Session = Depends(get_db)):
 def reply_to_review(
     review_id: int,
     reply_in: ReviewReplyCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
     db: Session = Depends(get_db)
 ):
     """Phản hồi đánh giá của khách hàng (Shop/Admin)"""

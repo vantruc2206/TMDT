@@ -1,6 +1,8 @@
+import html
 import re
 import unicodedata
 from datetime import datetime
+from html.parser import HTMLParser
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
@@ -8,9 +10,80 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, or_
 
 from app.core.database import get_db
+from app.modules.auth.models import User, UserRole
+from app.modules.auth.router import require_roles
 from app.modules.marketing.models import Article
 
 router = APIRouter(prefix="/articles", tags=["Articles / Craft Village Stories"])
+
+_ALLOWED_TAGS = {
+    "p", "br", "h2", "h3", "h4", "strong", "b", "em", "i", "u", "s",
+    "ul", "ol", "li", "blockquote", "hr", "a", "img",
+}
+_ALLOWED_ATTRS = {
+    "a": {"href", "title", "target", "rel"},
+    "img": {"src", "alt", "title", "class"},
+}
+_VOID_TAGS = {"br", "hr", "img"}
+
+
+class _ArticleHTMLSanitizer(HTMLParser):
+    """Lọc HTML allowlist bằng thư viện chuẩn (loại bỏ script, iframe, sự kiện on*, javascript:)."""
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.parts: list[str] = []
+        self._skip_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t in ("script", "style", "iframe", "object", "embed"):
+            self._skip_depth += 1
+            return
+        if self._skip_depth > 0 or t not in _ALLOWED_TAGS:
+            return
+        allowed = _ALLOWED_ATTRS.get(t, set())
+        safe_attrs = []
+        for k, v in attrs:
+            kl = k.lower()
+            if kl.startswith("on") or kl not in allowed or v is None:
+                continue
+            val = v.strip()
+            if kl in ("href", "src"):
+                low = val.lower()
+                if low.startswith(("javascript:", "vbscript:", "data:text/html")):
+                    continue
+            safe_attrs.append(f'{kl}="{html.escape(val, quote=True)}"')
+        attr_str = (" " + " ".join(safe_attrs)) if safe_attrs else ""
+        self.parts.append(f"<{t}{attr_str}>")
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if t in ("script", "style", "iframe", "object", "embed"):
+            if self._skip_depth > 0:
+                self._skip_depth -= 1
+            return
+        if self._skip_depth > 0 or t not in _ALLOWED_TAGS or t in _VOID_TAGS:
+            return
+        self.parts.append(f"</{t}>")
+
+    def handle_data(self, data):
+        if self._skip_depth == 0:
+            self.parts.append(html.escape(data, quote=False))
+
+    def handle_entityref(self, name):
+        if self._skip_depth == 0:
+            self.parts.append(f"&{name};")
+
+    def handle_charref(self, name):
+        if self._skip_depth == 0:
+            self.parts.append(f"&#{name};")
+
+
+def sanitize_article_html(raw_html: str) -> str:
+    parser = _ArticleHTMLSanitizer()
+    parser.feed(raw_html or "")
+    parser.close()
+    return "".join(parser.parts).strip()
 
 
 def slugify_vi(text: str) -> str:
@@ -122,7 +195,11 @@ def get_article(slug_or_id: str, increment_view: bool = True, db: Session = Depe
 
 
 @router.post("", response_model=ArticleOut, status_code=status.HTTP_201_CREATED)
-def create_article(payload: ArticleCreate, db: Session = Depends(get_db)):
+def create_article(
+    payload: ArticleCreate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
+    db: Session = Depends(get_db)
+):
     if not payload.title.strip():
         raise HTTPException(status_code=400, detail="Tiêu đề bài viết không được để trống")
 
@@ -141,7 +218,7 @@ def create_article(payload: ArticleCreate, db: Session = Depends(get_db)):
         slug=final_slug,
         village=(payload.village or "Thái Mỹ · Củ Chi").strip(),
         summary=payload.summary.strip(),
-        content=payload.content.strip(),
+        content=sanitize_article_html(payload.content),
         image_url=payload.image_url,
         author_name=(payload.author_name or "Ban biên tập Nếp Tre").strip(),
         is_featured=payload.is_featured,
@@ -154,7 +231,12 @@ def create_article(payload: ArticleCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{article_id}", response_model=ArticleOut)
-def update_article(article_id: int, payload: ArticleUpdate, db: Session = Depends(get_db)):
+def update_article(
+    article_id: int,
+    payload: ArticleUpdate,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
+    db: Session = Depends(get_db)
+):
     art = db.query(Article).filter(Article.id == article_id).first()
     if not art:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài viết")
@@ -172,7 +254,7 @@ def update_article(article_id: int, payload: ArticleUpdate, db: Session = Depend
     if payload.summary is not None:
         art.summary = payload.summary.strip()
     if payload.content is not None:
-        art.content = payload.content.strip()
+        art.content = sanitize_article_html(payload.content)
     if payload.image_url is not None:
         art.image_url = payload.image_url
     if payload.author_name is not None:
@@ -190,7 +272,11 @@ def update_article(article_id: int, payload: ArticleUpdate, db: Session = Depend
 
 
 @router.delete("/{article_id}")
-def delete_article(article_id: int, db: Session = Depends(get_db)):
+def delete_article(
+    article_id: int,
+    current_user: User = Depends(require_roles(UserRole.admin, UserRole.order_manager, UserRole.product_manager)),
+    db: Session = Depends(get_db)
+):
     art = db.query(Article).filter(Article.id == article_id).first()
     if not art:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài viết")

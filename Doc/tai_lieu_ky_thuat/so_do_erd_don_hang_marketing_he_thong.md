@@ -35,6 +35,9 @@ erDiagram
         varchar source
         varchar external_order_id
         order_status status
+        numeric subtotal
+        numeric discount_amount
+        numeric shipping_fee
         numeric total_amount
         varchar idempotency_key UK
         bigint shipping_address_id FK

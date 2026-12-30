@@ -241,14 +241,16 @@ CREATE TABLE inventory.suppliers (
 
 CREATE TABLE inventory.inventories (
     id                  BIGSERIAL PRIMARY KEY,
-    warehouse_id        BIGINT REFERENCES inventory.warehouses(id) ON DELETE CASCADE,
-    sku                 VARCHAR(100) NOT NULL,
-    quantity            INTEGER DEFAULT 0,
-    reserved_quantity   INTEGER DEFAULT 0,
-    version             INTEGER DEFAULT 1,
-    updated_at          TIMESTAMPTZ DEFAULT now()
+    warehouse_id        BIGINT NOT NULL REFERENCES inventory.warehouses(id) ON DELETE CASCADE,
+    sku                 VARCHAR(100) NOT NULL REFERENCES catalog.product_variants(sku) ON DELETE CASCADE,
+    quantity            INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+    reserved_quantity   INTEGER NOT NULL DEFAULT 0 CHECK (reserved_quantity >= 0),
+    version             INTEGER NOT NULL DEFAULT 1,
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_inventories_wh_sku UNIQUE (warehouse_id, sku)
 );
 CREATE INDEX idx_inventory_wh_sku ON inventory.inventories(warehouse_id, sku);
+CREATE INDEX idx_inventory_sku ON inventory.inventories(sku);
 
 CREATE TABLE inventory.stock_imports (
     id              BIGSERIAL PRIMARY KEY,
@@ -339,6 +341,9 @@ CREATE TABLE sales.orders (
     source              VARCHAR(50) NOT NULL DEFAULT 'web',
     external_order_id   VARCHAR(100),
     status              sales.order_status NOT NULL DEFAULT 'pending_confirm',
+    subtotal            NUMERIC(14,2) NOT NULL DEFAULT 0,
+    discount_amount     NUMERIC(14,2) NOT NULL DEFAULT 0,
+    shipping_fee        NUMERIC(14,2) NOT NULL DEFAULT 0,
     total_amount        NUMERIC(14,2) NOT NULL,
     idempotency_key     VARCHAR(100) UNIQUE,
     shipping_address_id BIGINT REFERENCES iam.addresses(id),

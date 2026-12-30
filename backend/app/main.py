@@ -23,10 +23,10 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# Cấu hình CORS cho phép Frontend truy cập
+# Cấu hình CORS theo danh sách origin cho phép (có thể ghi đè qua biến môi trường ALLOWED_ORIGINS)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

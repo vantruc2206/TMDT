@@ -55,7 +55,7 @@ stateDiagram-v2
     payment_failed --> [*]
 ```
 
-> **Quy tắc bảo vệ trạng thái trong code:** Mọi đơn đã ở `CANCELLED_STATUSES` hoặc `returned` bị chặn chuyển ngược (`400 Bad Request`). Đơn `delivered` chỉ được phép chuyển sang `returned` (`sales/router.py`, dòng 583–593).
+> **Quy tắc bảo vệ trạng thái trong code (`ALLOWED_ORDER_TRANSITIONS`):** Backend kiểm tra **whitelist bước chuyển hợp lệ** kèm khóa dòng `Order` (`with_for_update()`) và trả **`409 Conflict`** nếu vi phạm — chặn hoàn toàn việc chuyển ngược (ví dụ `confirmed → pending_confirm`) hoặc race condition giữa Admin duyệt và SePay webhook gây trừ kho hai lần. Hủy từ `packed`/`confirmed`/`paid`/`shipping` đều tự hoàn lại `quantity`.
 
 ---
 

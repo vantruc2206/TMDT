@@ -241,7 +241,7 @@ flowchart LR
 | **Tác nhân** | Khách vãng lai / Khách hàng / Nhân viên nội bộ |
 | **Tiền điều kiện** | Backend và Supabase PostgreSQL đang kết nối |
 | **Luồng chính** | 1. Gửi Email/Mật khẩu tới `POST /api/v1/auth/login`.<br>2. Backend xác minh mật khẩu bằng `bcrypt.checkpw()`.<br>3. Cấp `access_token` (JWT HS256) và `refresh_token` (7 ngày, lưu `iam.refresh_tokens`).<br>4. Admin/Storefront gọi `GET /api/v1/auth/me` lấy hồ sơ & vai trò (`admin` / `warehouse` / `sales` / `customer`). |
-| **Luồng phụ (OTP 3 phút)** | `POST /auth/forgot-password` (sinh OTP 6 số, hạn `180s`, băm Bcrypt) → `POST /auth/verify-otp` (dùng 1 lần, cấp `reset_token` 5 phút) → `POST /auth/reset-password` (cập nhật MK & `revoked = TRUE` toàn bộ Refresh Token cũ). |
+| **Luồng phụ (OTP 3 phút)** | `POST /auth/forgot-password` (sinh OTP 6 số, hạn `180s`, băm Bcrypt; **bản demo chưa cấu hình SMTP/SMS thật nên dùng nhánh `dev_fallback` trả `dev_otp` kiểm thử**) → `POST /auth/verify-otp` (dùng 1 lần, cấp `reset_token` 5 phút, có rate limit) → `POST /auth/reset-password` (cập nhật MK & `revoked = TRUE` toàn bộ Refresh Token cũ). |
 | **Ngoại lệ** | Sai mật khẩu (`401`), trùng email/SĐT (`400`), OTP sai hoặc quá hạn 3 phút (`400`). |
 
 #### UC-02: Đặt hàng 4 bước, Giữ chỗ tồn kho & Thanh toán VietQR / SePay

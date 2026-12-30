@@ -19,6 +19,16 @@ class Settings:
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 ngày cho dev
 
+    # Danh sách origin CORS được phép (ngăn cách bằng dấu phẩy trong .env)
+    ALLOWED_ORIGINS: list[str] = [
+        o.strip()
+        for o in os.getenv(
+            "ALLOWED_ORIGINS",
+            "https://tmdt-steel.vercel.app,http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
+        ).split(",")
+        if o.strip()
+    ]
+
     # Cấu hình Thanh Toán Thật (VietQR / SePay / VNPay)
     VIETQR_BANK_ID: str = os.getenv("VIETQR_BANK_ID", "ICB")
     VIETQR_ACCOUNT_NO: str = os.getenv("VIETQR_ACCOUNT_NO", "109889138262")

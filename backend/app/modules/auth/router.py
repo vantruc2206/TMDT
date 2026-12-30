@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.rate_limit import rate_limit
 from app.core.security import hash_password, verify_password, create_access_token, create_refresh_token, decode_token
 from app.modules.auth.models import User, Address, RefreshToken, UserRole
 from app.modules.auth.schemas import (
@@ -35,6 +36,19 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         raise credentials_exception
     return user
 
+
+def require_roles(*allowed_roles: UserRole):
+    """Dependency kiểm tra vai trò RBAC chặt chẽ ở tầng Backend API."""
+    allowed_set = set(allowed_roles)
+    def checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in allowed_set:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Bạn không có quyền thực hiện thao tác này"
+            )
+        return current_user
+    return checker
+
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserRegister, db: Session = Depends(get_db)):
     """Đăng ký tài khoản mới"""
@@ -65,7 +79,7 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
     db.refresh(new_user)
     return new_user
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(rate_limit("auth_login", 10, 60))])
 def login(credentials: UserLogin, db: Session = Depends(get_db)):
     """Đăng nhập bằng Email & Mật khẩu để nhận JWT Access Token & Refresh Token"""
     user = db.query(User).filter(User.email == credentials.email).first()
@@ -303,7 +317,7 @@ def generate_recovery_key(
     }
 
 
-@router.post("/forgot-password")
+@router.post("/forgot-password", dependencies=[Depends(rate_limit("auth_forgot", 5, 60))])
 def forgot_password(req: dict, db: Session = Depends(get_db)):
     """Gửi mã OTP khôi phục mật khẩu qua Gmail hoặc SĐT khi người dùng bấm Quên mật khẩu"""
     import os
@@ -365,7 +379,7 @@ def forgot_password(req: dict, db: Session = Depends(get_db)):
     }
 
 
-@router.post("/verify-otp")
+@router.post("/verify-otp", dependencies=[Depends(rate_limit("auth_verify_otp", 5, 300))])
 def verify_otp(req: dict, db: Session = Depends(get_db)):
     """Xác thực mã OTP (hiệu lực 3 phút, dùng 1 lần) trước khi cho nhập mật khẩu mới"""
     import time
