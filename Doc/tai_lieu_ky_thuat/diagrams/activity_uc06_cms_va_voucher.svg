@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 955" width="1020" height="955" style="background:#FFFFFF;font-family:'Be Vietnam Pro','Segoe UI',Arial,sans-serif;">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.2 L 9.4 5 L 0 8.8 z" fill="#334155"/>
+  </marker>
+</defs>
+<rect x="20" y="16" width="980" height="897" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+<rect x="20" y="16" width="325" height="34" fill="#7DD3FC" stroke="#0F172A" stroke-width="1.4"/>
+<text x="182.5" y="38.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Admin / Sales</text>
+<rect x="345" y="16" width="655" height="34" fill="#7DD3FC" stroke="#0F172A" stroke-width="1.4"/>
+<text x="672.5" y="38.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Hệ thống (CMS / Marketing API)</text>
+<line x1="345" y1="16" x2="345" y2="913" stroke="#0F172A" stroke-width="1.3"/>
+<circle cx="195" cy="78" r="10" fill="#0F172A"/>
+<polygon points="105.5,120.0 284.5,120.0 302.5,142.0 284.5,164.0 105.5,164.0 87.5,142.0" fill="#BAE6FD" stroke="#0369A1" stroke-width="1.5"/>
+<text x="195.0" y="138.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">Chọn phân hệ</text>
+<text x="195.0" y="152.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">CMS hay Voucher?</text>
+<path d="M 195.0,88.0 L 195.0,120.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="75.0" y="210.0" width="240" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="195.0" y="230.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">1A. /articles/new: tiêu đề,</text>
+<text x="195.0" y="245.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">làng nghề, sapo &amp; ảnh bìa</text>
+<path d="M 195.0,164.0 L 195.0,210.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="205.0" y="192.0" text-anchor="start" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Bài viết (CMS)</text>
+<rect x="72.5" y="290.0" width="245" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="195.0" y="310.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">2A. Soạn Rich Text Tiptap v3</text>
+<text x="195.0" y="325.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">(kéo-thả / Ctrl+V ảnh, bật Preview)</text>
+<path d="M 195.0,258.0 L 195.0,290.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="82.5" y="372.0" width="225" height="40" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="195.0" y="395.8" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">3A. Chọn Lưu nháp / Xuất bản</text>
+<path d="M 195.0,338.0 L 195.0,372.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="432.5" y="368.0" width="295" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="580.0" y="388.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">4A. Check quyền &amp; sanitize HTML</text>
+<text x="580.0" y="403.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">(lọc script, iframe, on*, js:)</text>
+<path d="M 307.5,392.0 L 432.5,392.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="427.5" y="451.0" width="305" height="46" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="580.0" y="470.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">5A. Tạo slug, lưu articles</text>
+<text x="580.0" y="485.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">published -&gt; /cau-chuyen/:slug</text>
+<path d="M 580.0,416.0 L 580.0,451.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<circle cx="580" cy="540" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+<circle cx="580" cy="540" r="6.0" fill="#0F172A"/>
+<path d="M 580.0,497.0 L 580.0,530.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="75.0" y="576.0" width="240" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="195.0" y="596.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">1B. /vouchers: mã, loại giảm,</text>
+<text x="195.0" y="611.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">public/private &amp; lịch chạy</text>
+<path d="M 87.5,142.0 L 42.0,142.0 L 42.0,600.0 L 75.0,600.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="52.0" y="380.0" text-anchor="start" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Voucher</text>
+<rect x="432.5" y="577.0" width="295" height="46" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="580.0" y="596.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">2B. Check require_roles &amp; validate</text>
+<text x="580.0" y="611.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">(trùng mã, expires_at &gt; starts_at)</text>
+<path d="M 315.0,600.0 L 432.5,600.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polygon points="488.0,657.0 672.0,657.0 690.0,678.0 672.0,699.0 488.0,699.0 470.0,678.0" fill="#BAE6FD" stroke="#0369A1" stroke-width="1.5"/>
+<text x="580.0" y="674.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">Thông tin mã</text>
+<text x="580.0" y="688.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">hợp lệ?</text>
+<path d="M 580.0,623.0 L 580.0,657.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="775.0" y="656.0" width="180" height="44" rx="10" ry="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<text x="865.0" y="674.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">2B.1. Trả lỗi 400</text>
+<text x="865.0" y="689.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">Trùng mã / sai ngày</text>
+<path d="M 690.0,678.0 L 775.0,678.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="712.0" y="672.0" text-anchor="middle" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Không</text>
+<circle cx="865" cy="738" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+<circle cx="865" cy="738" r="6.0" fill="#0F172A"/>
+<path d="M 865.0,700.0 L 865.0,728.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="447.5" y="736.0" width="265" height="40" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="580.0" y="759.8" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">3B. Lưu vào marketing.vouchers</text>
+<path d="M 580.0,699.0 L 580.0,736.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="590.0" y="720.0" text-anchor="start" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Có</text>
+<polygon points="480.5,807.0 679.5,807.0 697.5,828.0 679.5,849.0 480.5,849.0 462.5,828.0" fill="#BAE6FD" stroke="#0369A1" stroke-width="1.5"/>
+<text x="580.0" y="824.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">Mã private &amp;</text>
+<text x="580.0" y="838.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">muốn gửi TB?</text>
+<path d="M 580.0,776.0 L 580.0,807.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="765.0" y="804.0" width="200" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="865.0" y="824.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">4B. POST /send-notification</text>
+<text x="865.0" y="839.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">Lưu marketing.notifications</text>
+<path d="M 697.5,828.0 L 765.0,828.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="712.0" y="822.0" text-anchor="middle" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Có</text>
+<circle cx="580" cy="892" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+<circle cx="580" cy="892" r="6.0" fill="#0F172A"/>
+<path d="M 580.0,849.0 L 580.0,882.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="590.0" y="864.0" text-anchor="start" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Không</text>
+<path d="M 865.0,852.0 L 865.0,892.0 L 590.0,892.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="510.0" y="939.0" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Activity Diagram (UC-06) — Biên tập Bài viết Tiptap v3 &amp; Phát sóng Voucher</text>
+</svg>

@@ -21,7 +21,8 @@
 | Phần | Tệp tài liệu | Nội dung chính |
 |---|---|---|
 | **Phân tích & Use Case** | [phan_tich_va_use_case.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/phan_tich_va_use_case.md) | Tác nhân, phân rã chức năng, MoSCoW, NFRs, kiến trúc tổng thể, Use Case & 6 kịch bản (3 sơ đồ) |
-| **Hoạt động & Lớp** | [so_do_hoat_dong_va_lop.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_hoat_dong_va_lop.md) | Biểu đồ Hoạt động, Máy trạng thái đơn hàng & Class Diagram (3 sơ đồ) |
+| **Sơ đồ Hoạt động (UML)** | [so_do_hoat_dong_uc.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_hoat_dong_uc.md) | **7 sơ đồ Swimlane SVG chuẩn UML** cho đủ **UC-01A, UC-01B, UC-02, UC-03, UC-04, UC-05, UC-06** (mở tức thì, kéo thả thẳng vào Word) |
+| **Máy trạng thái & Lớp** | [so_do_hoat_dong_va_lop.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_hoat_dong_va_lop.md) | Máy trạng thái đơn hàng & Class Diagram (2 sơ đồ) |
 | **Tuần tự (Storefront)** | [so_do_tuan_tu_storefront.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_tuan_tu_storefront.md) | 3 Sequence Diagrams Storefront: Đăng nhập/OTP, Đặt hàng `FOR UPDATE`, VietQR/SePay |
 | **Tuần tự (Admin)** | [so_do_tuan_tu_admin.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_tuan_tu_admin.md) | 4 Sequence Diagrams Admin: Cập nhật đơn/kho, Live Chat → tạo đơn, Voucher broadcast, Phiếu nhập PO |
 | **Cơ sở dữ liệu (Chính)** | [thiet_ke_co_so_du_lieu.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/thiet_ke_co_so_du_lieu.md) | Conceptual ERD, chuẩn hóa 1NF → 2NF → 3NF, bảng M:N, tổng hợp 9 schemas & 13 ENUMs |

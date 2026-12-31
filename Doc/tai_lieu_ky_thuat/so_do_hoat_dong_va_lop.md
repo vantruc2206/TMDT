@@ -4,34 +4,10 @@
 
 ## Biểu đồ Hoạt động & Máy trạng thái đơn hàng
 
-### Luồng mua hàng & thanh toán 4 bước (Storefront)
+### Bộ 7 sơ đồ Activity Diagram chuẩn UML Swimlanes (đủ UC-01 đến UC-06)
 
-```mermaid
-flowchart TD
-    Start(["Bắt đầu"]) --> Browse["Duyệt SP & xem PDP đa ảnh"]
-    Browse --> AddCart["Chọn SKU & thêm vào giỏ"]
-    AddCart --> AuthQ{"Đã đăng nhập?"}
-    AuthQ -- "Chưa" --> Login["Mở AuthModal đăng nhập"]
-    Login --> OpenCart
-    AuthQ -- "Rồi" --> OpenCart["Mở Giỏ hàng (kiểm tra Freeship)"]
-    OpenCart --> VoucherQ{"Dùng Voucher?"}
-    VoucherQ -- "Có" --> ApplyV["POST /marketing/vouchers/apply"]
-    ApplyV --> Step1
-    VoucherQ -- "Không" --> Step1["Bước 1: Địa chỉ giao hàng"]
-    Step1 --> Step2["Bước 2: Rà soát số lượng & tổng tiền"]
-    Step2 --> Step3["Bước 3: Chọn COD hoặc VietQR"]
-    Step3 --> Step4["Bước 4: Tích 2 checkbox bắt buộc\n(PDPL & Điều kiện GD)"]
-    Step4 --> OkConsent{"Đủ 2 ô?"}
-    OkConsent -- "Chưa" --> Warn["Chặn đặt & cảnh báo"]
-    Warn --> Step4
-    OkConsent -- "Rồi" --> Create["POST /sales/orders\n(Idempotency-Key + FOR UPDATE)"]
-    Create --> StockQ{"Đủ tồn kho?"}
-    StockQ -- "Không" --> Fail["Rollback & báo hết hàng"]
-    StockQ -- "Có" --> MethodQ{"Phương thức?"}
-    MethodQ -- "COD" --> EndCOD["Tạo payment COD & chờ xác nhận"]
-    MethodQ -- "VietQR" --> QR["Hiện QR NAPAS 247 (DH{id})"]
-    QR --> SePay["SePay xác nhận -> PAID & trừ kho"]
-```
+> Đã vẽ lại toàn bộ theo đúng chuẩn UML có **Swimlanes**, nút bắt đầu/kết thúc, decision hexagon, merge diamond và vòng lặp lỗi — xem trọn bộ tại: [so_do_hoat_dong_uc.md](file:///c:/bài%20tập/dự%20án%20cá%20nhân/du_an_TMDT/Doc/tai_lieu_ky_thuat/so_do_hoat_dong_uc.md)
+> *(UC-01A Đăng ký · UC-01B Đăng nhập/OTP · UC-02 Đặt hàng & VietQR/SePay · UC-03 Kho & PO · UC-04 Sản phẩm đa ảnh · UC-05 Xử lý đơn & Live Chat · UC-06 CMS Tiptap v3 & Voucher)*
 
 ### Máy trạng thái Đơn hàng & Hệ quả tồn kho thực tế (`sales/router.py`)
 

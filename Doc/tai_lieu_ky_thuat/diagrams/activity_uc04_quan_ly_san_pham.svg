@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 880" width="1000" height="880" style="background:#FFFFFF;font-family:'Be Vietnam Pro','Segoe UI',Arial,sans-serif;">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.2 L 9.4 5 L 0 8.8 z" fill="#334155"/>
+  </marker>
+</defs>
+<rect x="20" y="16" width="960" height="822" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+<rect x="20" y="16" width="295" height="34" fill="#7DD3FC" stroke="#0F172A" stroke-width="1.4"/>
+<text x="167.5" y="38.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Admin / Sales</text>
+<rect x="315" y="16" width="665" height="34" fill="#7DD3FC" stroke="#0F172A" stroke-width="1.4"/>
+<text x="647.5" y="38.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Hệ thống (Admin / Catalog API)</text>
+<line x1="315" y1="16" x2="315" y2="838" stroke="#0F172A" stroke-width="1.3"/>
+<circle cx="167" cy="78" r="10" fill="#0F172A"/>
+<rect x="54.5" y="119.0" width="225" height="38" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="167.0" y="141.8" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">1. Mở /products -&gt; Thêm / Sửa SP</text>
+<path d="M 167.0,88.0 L 167.0,119.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="387.5" y="116.0" width="305" height="44" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="540.0" y="134.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">2. Tải danh mục &amp; thuộc tính động</text>
+<text x="540.0" y="149.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">(catalog.category_attributes)</text>
+<path d="M 279.5,138.0 L 387.5,138.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polygon points="167,200 179,212 167,224 155,212" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.5"/>
+<path d="M 540.0,160.0 L 540.0,212.0 L 179.0,212.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="47.0" y="258.0" width="240" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="167.0" y="278.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">3. Nhập tên, mô tả, chọn danh mục</text>
+<text x="167.0" y="293.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">&amp; chọn/tải nhiều ảnh sản phẩm</text>
+<path d="M 167.0,224.0 L 167.0,258.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="392.5" y="258.0" width="295" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="540.0" y="278.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">4. Upload từng ảnh qua POST /media/upload</text>
+<text x="540.0" y="293.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">Lưu Supabase Storage / static uploads</text>
+<path d="M 287.0,282.0 L 392.5,282.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="47.0" y="353.0" width="240" height="46" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="167.0" y="372.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">5. Chọn ảnh đại diện (is_primary),</text>
+<text x="167.0" y="387.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">sắp xếp thứ tự ảnh &amp; khai báo SKU</text>
+<path d="M 540.0,306.0 L 540.0,326.0 L 167.0,326.0 L 167.0,353.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="49.5" y="425.0" width="235" height="46" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="167.0" y="444.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">6. Thiết lập giá, thuộc tính JSON</text>
+<text x="167.0" y="459.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">từng biến thể &amp; nhấn &quot;Lưu&quot;</text>
+<path d="M 167.0,399.0 L 167.0,425.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="392.5" y="424.0" width="295" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="540.0" y="444.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">7. Tính base_price = min(giá biến thể)</text>
+<text x="540.0" y="459.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">Gọi POST/PUT /catalog/products</text>
+<path d="M 284.5,448.0 L 392.5,448.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<polygon points="428.0,512.0 652.0,512.0 670.0,534.0 652.0,556.0 428.0,556.0 410.0,534.0" fill="#BAE6FD" stroke="#0369A1" stroke-width="1.5"/>
+<text x="540.0" y="530.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">Dữ liệu &amp; mã SKU</text>
+<text x="540.0" y="544.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0F172A">hợp lệ (không trùng)?</text>
+<path d="M 540.0,472.0 L 540.0,512.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="755.0" y="510.0" width="180" height="48" rx="10" ry="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+<text x="845.0" y="530.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">7.1. Trả lỗi 400</text>
+<text x="845.0" y="545.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">Trùng SKU / thiếu tên</text>
+<path d="M 670.0,534.0 L 755.0,534.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="712.0" y="528.0" text-anchor="middle" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Không</text>
+<path d="M 845.0,510.0 L 845.0,212.0 L 179.0,212.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="665.0" y="206.0" text-anchor="middle" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">7.2. Quay lại bước 3</text>
+<rect x="367.5" y="598.0" width="345" height="48" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="540.0" y="618.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">8. Lưu catalog.products, đồng bộ product_variants</text>
+<text x="540.0" y="633.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">&amp; product_images (thứ tự, is_primary)</text>
+<path d="M 540.0,556.0 L 540.0,598.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="550.0" y="578.0" text-anchor="start" font-size="10.6" font-weight="600" fill="#0F172A" paint-order="stroke" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round">Có</text>
+<rect x="387.5" y="684.0" width="305" height="44" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="540.0" y="702.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">9. Xóa cache API (apiClient)</text>
+<text x="540.0" y="717.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">&amp; tải lại danh sách sản phẩm</text>
+<path d="M 540.0,646.0 L 540.0,684.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="54.5" y="683.0" width="225" height="46" rx="10" ry="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="1.4"/>
+<text x="167.0" y="702.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">10. Báo lưu thành công</text>
+<text x="167.0" y="717.3" text-anchor="middle" font-size="10.8" font-weight="500" fill="#0F172A">(hỗ trợ nhân bản / sửa giá / xóa)</text>
+<path d="M 387.5,706.0 L 279.5,706.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<circle cx="167" cy="774" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+<circle cx="167" cy="774" r="6.0" fill="#0F172A"/>
+<path d="M 167.0,729.0 L 167.0,764.0" fill="none" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="500.0" y="864.0" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Activity Diagram (UC-04) — Quản lý Sản phẩm đa ảnh &amp; Biến thể động</text>
+</svg>
